@@ -1,0 +1,81 @@
+.home {
+  min-height: 100dvh;
+}
+
+.home-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: min(100%, 1160px);
+  min-height: 64px;
+  margin: 0 auto;
+  padding: 0 20px;
+}
+
+.home-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+  gap: 56px;
+  align-items: center;
+  width: min(100%, 1160px);
+  margin: 0 auto;
+  padding: 48px 20px 72px;
+}
+
+@media (max-width: 860px) {
+  .home-main {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 36px;
+    padding-top: 20px;
+  }
+}
+
+.home-copy {
+  display: grid;
+  gap: 22px;
+}
+
+.home-copy h1 {
+  font-weight: 900;
+  font-stretch: 62%;
+  font-size: clamp(64px, 12vw, 96px);
+  line-height: 0.88;
+  letter-spacing: -0.015em;
+}
+
+.home-copy p {
+  max-width: 46ch;
+  color: var(--on-card-2);
+  font-size: 18px;
+}
+
+.home-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.home-card {
+  justify-self: center;
+  width: min(100%, 400px);
+  transform: rotate(-4deg);
+}
+
+.home-card .rcard {
+  --page: var(--card-deep);
+}
+
+.home-foil {
+  display: grid;
+  place-items: center;
+  min-height: 84px;
+  border-radius: var(--radius);
+  font-weight: 650;
+}
+
+.home-sample {
+  margin-top: 10px;
+  text-align: center;
+  color: var(--on-card-2);
+  font-size: 13px;
+}

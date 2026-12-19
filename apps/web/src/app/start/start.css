@@ -1,0 +1,141 @@
+.start {
+  min-height: 100dvh;
+}
+
+.start-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: min(100%, 520px);
+  min-height: 60px;
+  margin: 0 auto;
+  padding: 0 20px;
+}
+
+.start-head a {
+  text-decoration: none;
+}
+
+.start-main {
+  width: min(100%, 520px);
+  margin: 0 auto;
+  padding: 24px 20px 48px;
+}
+
+.start-panel {
+  display: grid;
+  gap: 20px;
+}
+
+.start-panel h1 {
+  font-weight: 850;
+  font-stretch: 70%;
+  font-size: clamp(40px, 11vw, 60px);
+  line-height: 0.95;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.start-panel > p {
+  color: var(--on-card-2);
+  font-size: 17px;
+  max-width: 44ch;
+}
+
+.steps {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.steps li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--on-card-2);
+  font-weight: 600;
+}
+
+.steps li[data-state="active"],
+.steps li[data-state="done"] {
+  color: var(--on-card);
+}
+
+.step-mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: rgb(255 255 255 / 0.1);
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.steps li[data-state="done"] .step-mark {
+  background: var(--green);
+}
+
+.steps li[data-state="active"] .step-mark {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.start-form {
+  display: grid;
+  gap: 12px;
+}
+
+.start .field span {
+  font-weight: 600;
+  font-size: 15px;
+}
+
+.start .field input {
+  min-height: 54px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--ink);
+  caret-color: var(--card);
+}
+
+.start .field input:focus-visible {
+  outline: 3px solid #ffffff;
+  outline-offset: 2px;
+}
+
+.start-busy {
+  min-height: 1.5em;
+  color: var(--on-card-2);
+  font-size: 15px;
+}
+
+.start-signin summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  color: var(--on-card-2);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.start-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.start-key {
+  display: grid;
+  gap: 8px;
+}
+
+.start-key-note {
+  color: var(--on-card-2);
+  font-size: 14px;
+}

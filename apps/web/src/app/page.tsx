@@ -1,0 +1,46 @@
+import Link from 'next/link'
+import { RechargeCard } from '@/components/card'
+import { SwipeMark } from '@/components/swipe-mark'
+import { isTestnet } from '@/lib/format'
+import './home.css'
+
+export default function Home() {
+  return (
+    <div className="home on-card">
+      <header className="home-head">
+        <SwipeMark />
+        {isTestnet ? <span className="net">Testnet</span> : null}
+      </header>
+      <main className="home-main">
+        <section className="home-copy">
+          <h1>Just swipe it.</h1>
+          <p>
+            Take dollars at your counter from any phone. Type the amount, show the card, and watch
+            it turn to Paid the moment the network confirms. Nobody needs crypto, a card machine or
+            gas money.
+          </p>
+          <div className="home-actions">
+            <Link className="btn btn-paper" href="/start">
+              Set up your till
+            </Link>
+            <Link className="btn btn-quiet" href="/dashboard">
+              See payments
+            </Link>
+          </div>
+        </section>
+        <div className="home-card" aria-hidden="true">
+          <RechargeCard
+            issuer="Ada's Bakery"
+            amount="12.50"
+            asset="USDC"
+            invoiceId="482915"
+            note="Two meat pies"
+          >
+            <div className="home-foil foil-texture">Waiting for payment</div>
+          </RechargeCard>
+          <p className="home-sample">Sample card</p>
+        </div>
+      </main>
+    </div>
+  )
+}

@@ -1,0 +1,129 @@
+.till {
+  min-height: 100dvh;
+}
+
+.till-main {
+  display: grid;
+  gap: 16px;
+  width: min(100%, 460px);
+  margin: 0 auto;
+  padding: 16px 16px max(24px, env(safe-area-inset-bottom));
+}
+
+@media (min-width: 960px) {
+  .till-main[data-stage="entry"] {
+    width: min(100%, 920px);
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+    gap: 40px;
+    padding-top: 48px;
+  }
+  .till-main[data-stage="sale"] {
+    padding-top: 40px;
+  }
+}
+
+.till-card .rcard {
+  --page: var(--card-deep);
+}
+
+.till-entry {
+  display: grid;
+  gap: 12px;
+}
+
+.till-note input {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--radius);
+  background: rgb(255 255 255 / 0.1);
+  color: var(--on-card);
+  caret-color: #ffffff;
+}
+
+.till-note input::placeholder {
+  color: var(--on-card-2);
+}
+
+.till-note input:focus-visible {
+  outline: 3px solid #ffffff;
+  outline-offset: 2px;
+}
+
+.keypad {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.key {
+  min-height: 60px;
+  border: 0;
+  border-radius: var(--radius);
+  background: rgb(255 255 255 / 0.08);
+  color: var(--on-card);
+  font-weight: 650;
+  font-stretch: 88%;
+  font-size: 26px;
+  display: grid;
+  place-items: center;
+  transition:
+    background-color 120ms var(--ease-out),
+    transform 100ms var(--ease-out);
+  touch-action: manipulation;
+}
+
+.key:active {
+  background: rgb(255 255 255 / 0.2);
+  transform: scale(0.97);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .key:hover {
+    background: rgb(255 255 255 / 0.14);
+  }
+}
+
+.till-charge {
+  min-height: 60px;
+  font-size: 19px;
+}
+
+.till-show {
+  text-align: center;
+  color: var(--ink-2);
+  font-size: 15px;
+  margin-top: -4px;
+}
+
+.till-exp {
+  display: block;
+  margin-top: 2px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.till-actions {
+  display: grid;
+}
+
+.till-empty {
+  display: grid;
+  gap: 14px;
+  width: min(100%, 460px);
+  margin: 0 auto;
+  padding: 56px 20px;
+}
+
+.till-empty h1 {
+  font-size: 34px;
+  font-weight: 800;
+  font-stretch: 75%;
+  line-height: 1.05;
+}
+
+.till-empty p {
+  color: var(--on-card-2);
+}

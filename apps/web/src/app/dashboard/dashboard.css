@@ -1,0 +1,335 @@
+.dash {
+  min-height: 100dvh;
+}
+
+.dash-main {
+  display: grid;
+  grid-template-columns: minmax(300px, 360px) minmax(0, 1fr);
+  gap: 32px;
+  width: min(100%, 1320px);
+  margin: 0 auto;
+  padding: 32px clamp(16px, 3vw, 32px) 48px;
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  .dash-main {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+    padding-top: 20px;
+  }
+}
+
+.dash-side {
+  display: grid;
+  gap: 24px;
+  position: sticky;
+  top: 24px;
+}
+
+@media (max-width: 900px) {
+  .dash-side {
+    position: static;
+  }
+}
+
+/* Today's total sits on two cards beneath it, like a day's takings stacked on the counter. */
+.dash-stack {
+  position: relative;
+  padding-bottom: 14px;
+}
+
+.dash-stack::before,
+.dash-stack::after {
+  content: "";
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  height: 40px;
+  bottom: 7px;
+  border-radius: var(--radius-card);
+  background: var(--card-hi);
+  box-shadow: 0 6px 14px -8px rgb(16 21 58 / 0.5);
+  z-index: 0;
+}
+
+.dash-stack::after {
+  left: 24px;
+  right: 24px;
+  bottom: 0;
+  background: var(--card-deep);
+}
+
+.dash-stack .rcard {
+  z-index: 1;
+}
+
+.dash-stack .rcard-denom {
+  font-size: clamp(56px, 6vw, 84px);
+}
+
+.dash-account {
+  display: grid;
+  gap: 12px;
+}
+
+.dash-account h2,
+.dash-tape-head h1 {
+  font-weight: 800;
+  font-stretch: 80%;
+  letter-spacing: -0.01em;
+}
+
+.dash-account h2 {
+  font-size: 20px;
+}
+
+.dash-status {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  color: var(--ink-2);
+  font-size: 14px;
+}
+
+.dot {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--foil);
+  transform: translateY(-1px);
+}
+
+.dot-on {
+  background: var(--green);
+}
+
+.dash-link {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  color: var(--card);
+  font-weight: 600;
+  font-size: 15px;
+}
+
+.dash-tape {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.dash-tape-head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.dash-tape-head h1 {
+  font-size: 34px;
+  line-height: 1;
+}
+
+.live {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--green);
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 0 0 rgb(19 120 74 / 0.5);
+  animation: pulse 2s var(--ease-out) infinite;
+}
+
+@keyframes pulse {
+  70% {
+    box-shadow: 0 0 0 8px rgb(19 120 74 / 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgb(19 120 74 / 0);
+  }
+}
+
+.dash-new {
+  margin-left: auto;
+  min-height: 46px;
+  font-size: 16px;
+}
+
+.table-wrap {
+  overflow-x: auto;
+  border-radius: var(--radius-card);
+  background: #ffffff;
+  box-shadow:
+    0 1px 2px rgb(16 21 58 / 0.08),
+    0 10px 30px -20px rgb(16 21 58 / 0.35);
+}
+
+.tape {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+}
+
+.tape th {
+  position: sticky;
+  top: 0;
+  padding: 12px 16px;
+  background: var(--card);
+  color: var(--on-card-2);
+  font-size: 13px;
+  font-weight: 650;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.tape td {
+  padding: 13px 16px;
+  border-top: 1px solid var(--line);
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.tape tbody tr:first-child td {
+  border-top: 0;
+}
+
+.tape .num {
+  text-align: right;
+}
+
+.tape .amount {
+  font-weight: 750;
+  font-stretch: 80%;
+  font-size: 18px;
+}
+
+.tape .for {
+  max-width: 280px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.muted {
+  color: var(--ink-2);
+}
+
+.tape tr[data-status="expired"],
+.tape tr[data-status="cancelled"] {
+  color: var(--ink-2);
+}
+
+.tape tr[data-status="expired"] .amount,
+.tape tr[data-status="cancelled"] .amount {
+  text-decoration: line-through;
+  text-decoration-thickness: 1.5px;
+}
+
+/* A row that just changed gets a foil sweep across it, once. */
+.tape tbody tr[data-fresh] td {
+  background-image: linear-gradient(
+    100deg,
+    transparent 0%,
+    rgb(201 204 211 / 0.55) 40%,
+    rgb(242 243 245 / 0.9) 50%,
+    rgb(201 204 211 / 0.55) 60%,
+    transparent 100%
+  );
+  background-size: 300% 100%;
+  background-repeat: no-repeat;
+  animation: sweep 1.2s var(--ease-out) both;
+}
+
+@keyframes sweep {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -50% 0;
+  }
+}
+
+.chip {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.chip-paid {
+  background: var(--green-wash);
+  color: var(--green);
+}
+
+.chip-requires_payment {
+  background: #e7e9ee;
+  color: var(--foil-ink);
+}
+
+.chip-expired,
+.chip-cancelled {
+  background: transparent;
+  color: var(--ink-2);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.chip-warn {
+  background: var(--amber-wash);
+  color: var(--amber);
+}
+
+.proof {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  color: var(--card);
+  font-weight: 600;
+}
+
+.dash-empty {
+  display: grid;
+  gap: 4px;
+  padding: 40px 24px;
+  border-radius: var(--radius-card);
+  background: #ffffff;
+  font-weight: 650;
+}
+
+.dash-note {
+  margin-top: -4px;
+}
+
+.dash-empty-page {
+  display: grid;
+  gap: 16px;
+  justify-items: start;
+  width: min(100%, 520px);
+  margin: 0 auto;
+  padding: 64px 20px;
+}
+
+.dash-empty-page h1 {
+  font-size: 32px;
+  font-weight: 800;
+  font-stretch: 80%;
+  line-height: 1.05;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tape tbody tr[data-fresh] td {
+    animation: none;
+    background: rgb(201 204 211 / 0.35);
+  }
+  .live-dot {
+    animation: none;
+  }
+}

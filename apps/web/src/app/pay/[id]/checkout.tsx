@@ -1,0 +1,273 @@
+'use client'
+
+import { assets } from '@swipe/chain/browser'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Foil, RechargeCard } from '@/components/card'
+import { CopyValue } from '@/components/copy'
+import { External, Wallet as WalletIcon } from '@/components/icons'
+import { Qr } from '@/components/qr'
+import { SwipeToPay } from '@/components/swipe'
+import { SwipeMark } from '@/components/swipe-mark'
+import { api, type CheckoutView, SwipeApiError } from '@/lib/api'
+import { dollars, isTestnet, shortAddress, txUrl } from '@/lib/format'
+import { connectSaved, createWallet, savedWallet, signPayment, type Wallet } from '@/lib/wallet'
+import '../pay.css'
+
+type Phase = 'idle' | 'busy' | 'done'
+
+export function Checkout({ id }: { id: string }) {
+  const [view, setView] = useState<CheckoutView | null>(null)
+  const [missing, setMissing] = useState(false)
+  const [phase, setPhase] = useState<Phase>('idle')
+  const [step, setStep] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const [hasWallet, setHasWallet] = useState<string | null>(null)
+  const watching = useRef(false)
+
+  const load = useCallback(async () => {
+    try {
+      const v = await api<CheckoutView>(`/v1/checkout/${id}`)
+      setView(v)
+      return v
+    } catch (err) {
+      if (err instanceof SwipeApiError && err.status === 404) setMissing(true)
+      return null
+    }
+  }, [id])
+
+  useEffect(() => {
+    void load()
+    setHasWallet(savedWallet()?.contractId ?? null)
+  }, [load])
+
+  // Keep looking while the card is open: a wallet payment can land at any moment.
+  useEffect(() => {
+    if (view?.status !== 'requires_payment') return
+    const t = setInterval(load, phase === 'busy' ? 1500 : 4000)
+    return () => clearInterval(t)
+  }, [view, phase, load])
+
+  useEffect(() => {
+    if (view?.status === 'paid') setPhase('done')
+  }, [view?.status])
+
+  async function pay() {
+    if (!view || watching.current) return
+    watching.current = true
+    setError(null)
+    setPhase('busy')
+    try {
+      let wallet: Wallet | null = null
+      let fresh = false
+      setStep('Opening your Swipe account…')
+      try {
+        wallet = await connectSaved()
+      } catch {
+        wallet = null
+      }
+      if (!wallet) {
+        setStep('Use your fingerprint or face to make your account…')
+        wallet = await createWallet('Swipe account')
+        fresh = true
+        setHasWallet(wallet.contractId)
+      }
+      if (fresh && isTestnet) await testDollars(wallet)
+
+      setStep('Preparing the payment…')
+      let prepared: { func: string; auth: string[]; latest_ledger: number }
+      try {
+        prepared = await prepare(wallet)
+      } catch (err) {
+        if (!(isTestnet && !fresh && /enough dollars/i.test(String((err as Error).message))))
+          throw err
+        await testDollars(wallet)
+        prepared = await prepare(wallet)
+      }
+
+      setStep('Approve with your fingerprint or face…')
+      const auth = await signPayment(wallet, prepared.auth, prepared.latest_ledger)
+
+      setStep('Sending…')
+      await api(`/v1/checkout/${id}/submit`, {
+        method: 'POST',
+        json: { func: prepared.func, auth },
+      })
+      setStep('Waiting for the network to confirm…')
+      // The watcher marks it paid from the chain; the poll above picks that up.
+    } catch (err) {
+      setPhase('idle')
+      setError(message(err))
+      void load()
+    } finally {
+      watching.current = false
+    }
+  }
+
+  async function prepare(wallet: Wallet) {
+    return api<{ func: string; auth: string[]; latest_ledger: number }>(
+      `/v1/checkout/${id}/prepare`,
+      { method: 'POST', json: { payer: wallet.contractId } },
+    )
+  }
+
+  async function testDollars(wallet: Wallet) {
+    setStep('Adding 5 test dollars to your new account…')
+    try {
+      await api('/v1/faucet', { method: 'POST', json: { account: wallet.contractId } })
+    } catch (err) {
+      if (err instanceof SwipeApiError && err.code === 'already_funded')
+        throw new Error(
+          'This account has used its test dollars. Pay from a Stellar wallet instead.',
+        )
+      throw err
+    }
+  }
+
+  if (missing)
+    return (
+      <Shell>
+        <div className="pay-gone">
+          <h1>This payment link does not exist.</h1>
+          <p className="hint">Check the link with the business that sent it.</p>
+        </div>
+      </Shell>
+    )
+
+  if (!view)
+    return (
+      <Shell>
+        <div
+          className="rcard rcard-skeleton"
+          role="status"
+          aria-busy="true"
+          aria-label="Loading payment"
+        />
+      </Shell>
+    )
+
+  const amount = dollars(view.amount)
+  const paid = view.status === 'paid'
+  const closed = view.status === 'expired' || view.status === 'cancelled'
+  const issuer = assets[view.asset.toLowerCase() as 'usdc' | 'eurc']?.split(':')[1] ?? ''
+
+  return (
+    <Shell>
+      <h1 className="pay-title">
+        Pay <span>{view.business.name}</span>
+      </h1>
+      <RechargeCard
+        issuer={view.business.name}
+        amount={view.amount}
+        asset={view.asset}
+        invoiceId={view.invoice_id}
+        note={view.description}
+        void={closed}
+        labelledBy="pay-amount"
+      >
+        {paid ? (
+          <Foil scraped label="">
+            <Receipt view={view} />
+          </Foil>
+        ) : closed ? (
+          <p className="pay-closed">
+            {view.status === 'expired'
+              ? 'This payment link has expired. Ask the business for a new one.'
+              : 'The business cancelled this payment.'}
+          </p>
+        ) : (
+          <>
+            <p className="pay-lead">
+              {hasWallet
+                ? `Paying from your Swipe account ${shortAddress(hasWallet)}.`
+                : 'Your fingerprint or face makes a Swipe account. No app to install, no fees.'}
+            </p>
+            <SwipeToPay
+              label={`Swipe to pay $${amount}`}
+              busyLabel={step}
+              doneLabel="Paid"
+              phase={phase}
+              onCommit={pay}
+            />
+            {error ? (
+              <p className="error" role="alert">
+                {error}
+              </p>
+            ) : null}
+            <details className="pay-wallet">
+              <summary>
+                <WalletIcon size={20} />
+                Pay from a Stellar wallet instead
+              </summary>
+              <div className="pay-wallet-body">
+                <p>
+                  Send exactly{' '}
+                  <strong>
+                    {view.amount} {view.asset}
+                  </strong>{' '}
+                  to this address. The address carries the invoice number, so the payment finds this
+                  card by itself.
+                </p>
+                <Qr value={view.pay_to} label="QR code of the payment address" size={184} />
+                <CopyValue label="Address" value={view.pay_to} />
+                <CopyValue
+                  label="Amount"
+                  value={view.amount}
+                  display={`${view.amount} ${view.asset}`}
+                />
+                <p className="hint">
+                  {view.asset} issued by <span className="mono">{shortAddress(issuer)}</span>
+                  {isTestnet ? ' on testnet' : ''}. Any other amount or asset is not accepted.
+                </p>
+              </div>
+            </details>
+          </>
+        )}
+      </RechargeCard>
+      <p className="pay-foot">
+        Swipe pays the network fee.{' '}
+        {isTestnet ? 'Testnet: these are test dollars with no value.' : ''}
+      </p>
+    </Shell>
+  )
+}
+
+function Receipt({ view }: { view: CheckoutView }) {
+  return (
+    <div className="paid-stamp">
+      <span className="paid-word">PAID</span>
+      <span className="paid-detail">
+        {view.paid_at ? new Date(view.paid_at).toLocaleString('en-GB') : ''}
+        {view.paid_tx ? (
+          <>
+            {' · '}
+            <a href={txUrl(view.paid_tx)} target="_blank" rel="noreferrer">
+              See it on the network <External size={14} />
+            </a>
+          </>
+        ) : null}
+      </span>
+    </div>
+  )
+}
+
+function Shell({ children }: { children: React.ReactNode }) {
+  return (
+    <main className="pay">
+      <header className="pay-head">
+        <SwipeMark />
+        {isTestnet ? <span className="net">Testnet</span> : null}
+      </header>
+      {children}
+    </main>
+  )
+}
+
+function message(err: unknown): string {
+  if (err instanceof SwipeApiError) return err.message
+  const m = err instanceof Error ? err.message : String(err)
+  if (/NotAllowed|abort|cancel/i.test(m))
+    return 'The passkey request was cancelled. Swipe again when ready.'
+  if (/not supported|PublicKeyCredential/i.test(m))
+    return 'This browser cannot make passkeys. Pay from a Stellar wallet instead.'
+  return m || 'Something went wrong. Try again.'
+}

@@ -1,0 +1,213 @@
+'use client'
+
+import Link from 'next/link'
+import { useRouter } from 'next/navigation'
+import { useState } from 'react'
+import { CopyValue } from '@/components/copy'
+import { Check, Fingerprint } from '@/components/icons'
+import { SwipeMark } from '@/components/swipe-mark'
+import { api, SwipeApiError } from '@/lib/api'
+import { isTestnet, shortAddress } from '@/lib/format'
+import { useBusiness } from '@/lib/session'
+import { addInvoicingKey, createWallet } from '@/lib/wallet'
+import './start.css'
+
+type Step = 'name' | 'account' | 'invoicing' | 'done'
+
+export function Start() {
+  const router = useRouter()
+  const existing = useBusiness()
+  const [name, setName] = useState('')
+  const [step, setStep] = useState<Step>('name')
+  const [busy, setBusy] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [apiKey, setApiKey] = useState<string | null>(null)
+  const [account, setAccount] = useState<string | null>(null)
+  const [signInKey, setSignInKey] = useState('')
+
+  async function setUp(e: React.FormEvent) {
+    e.preventDefault()
+    if (!name.trim() || busy) return
+    setError(null)
+    try {
+      setStep('account')
+      setBusy('Use your fingerprint or face to make the business account…')
+      const wallet = await createWallet(name.trim())
+      setAccount(wallet.contractId)
+
+      setBusy('Registering your business…')
+      const res = await fetch('/api/session', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ name: name.trim(), account: wallet.contractId }),
+      })
+      const reg = (await res.json()) as {
+        api_key?: string
+        invoicing_key?: { public_key: string }
+        error?: { message?: string }
+      }
+      if (!res.ok || !reg.invoicing_key)
+        throw new Error(reg.error?.message ?? 'Could not register.')
+      setApiKey(reg.api_key ?? null)
+
+      setStep('invoicing')
+      setBusy('Approve once more so Swipe can issue invoices for you…')
+      const ruleId = await addInvoicingKey(reg.invoicing_key.public_key)
+      setBusy('Checking it on the network…')
+      await api('/v1/business/activate', { method: 'POST', json: { rule_id: ruleId } })
+      setStep('done')
+    } catch (err) {
+      setError(message(err))
+      setStep((s) => (s === 'account' ? 'name' : s))
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  async function signIn(e: React.FormEvent) {
+    e.preventDefault()
+    setError(null)
+    const res = await fetch('/api/session', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ api_key: signInKey.trim() }),
+    })
+    if (res.ok) router.push('/till')
+    else setError('That key is not a Swipe business key.')
+  }
+
+  return (
+    <div className="start on-card">
+      <header className="start-head">
+        <Link href="/" aria-label="Swipe home">
+          <SwipeMark />
+        </Link>
+        {isTestnet ? <span className="net">Testnet</span> : null}
+      </header>
+      <main className="start-main">
+        {existing && step === 'name' ? (
+          <section className="start-panel">
+            <h1>You are set up as {existing.name}.</h1>
+            <div className="start-row">
+              <Link className="btn btn-paper" href="/till">
+                Open the till
+              </Link>
+              <Link className="btn btn-quiet" href="/dashboard">
+                See payments
+              </Link>
+            </div>
+          </section>
+        ) : step === 'done' ? (
+          <section className="start-panel">
+            <h1>Your till is ready.</h1>
+            <p>
+              Account <span className="mono">{account ? shortAddress(account) : ''}</span> takes
+              dollars now. Swipe can issue invoices for it, and nothing else: moving money always
+              needs your passkey.
+            </p>
+            {apiKey ? (
+              <div className="start-key">
+                <p className="start-key-note">
+                  Your secret API key, for developers. Shown once; keep it private.
+                </p>
+                <CopyValue label="Secret key" value={apiKey} display={`${apiKey.slice(0, 12)}…`} />
+              </div>
+            ) : null}
+            <Link className="btn btn-paper btn-block" href="/till">
+              Open the till
+            </Link>
+          </section>
+        ) : (
+          <section className="start-panel">
+            <h1>Take dollars at your counter.</h1>
+            <p>
+              Your business account lives on Stellar and opens with your fingerprint or face. No
+              card machine, no seed phrase, and Swipe pays every network fee.
+            </p>
+            <ol className="steps">
+              <li data-state={stepState(step, 'account')}>
+                <span className="step-mark">
+                  {stepState(step, 'account') === 'done' ? <Check size={16} /> : '1'}
+                </span>
+                Make the business account with a passkey
+              </li>
+              <li data-state={stepState(step, 'invoicing')}>
+                <span className="step-mark">
+                  {stepState(step, 'invoicing') === 'done' ? <Check size={16} /> : '2'}
+                </span>
+                Let Swipe issue invoices (it can never move money)
+              </li>
+            </ol>
+            <form onSubmit={setUp} className="start-form">
+              <label className="field">
+                <span>Business name</span>
+                <input
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="Ada's Bakery"
+                  autoComplete="organization"
+                  maxLength={80}
+                  required
+                  disabled={Boolean(busy)}
+                />
+              </label>
+              <button
+                type="submit"
+                className="btn btn-paper btn-block"
+                disabled={!name.trim() || Boolean(busy)}
+              >
+                <Fingerprint size={22} />
+                {busy ? 'Working…' : 'Make my business account'}
+              </button>
+              <p className="start-busy" aria-live="polite">
+                {busy}
+              </p>
+              {error ? (
+                <p className="error" role="alert">
+                  {error}
+                </p>
+              ) : null}
+            </form>
+            <details className="start-signin">
+              <summary>Already have a Swipe business key?</summary>
+              <form onSubmit={signIn} className="start-form">
+                <label className="field">
+                  <span>Secret key</span>
+                  <input
+                    value={signInKey}
+                    onChange={(e) => setSignInKey(e.target.value)}
+                    placeholder="sk_…"
+                    autoComplete="off"
+                    spellCheck={false}
+                  />
+                </label>
+                <button
+                  type="submit"
+                  className="btn btn-quiet btn-block"
+                  disabled={!signInKey.trim()}
+                >
+                  Sign in
+                </button>
+              </form>
+            </details>
+          </section>
+        )}
+      </main>
+    </div>
+  )
+}
+
+const order: Step[] = ['name', 'account', 'invoicing', 'done']
+function stepState(current: Step, step: Step) {
+  const c = order.indexOf(current)
+  const s = order.indexOf(step)
+  return c > s ? 'done' : c === s ? 'active' : 'todo'
+}
+
+function message(err: unknown) {
+  if (err instanceof SwipeApiError) return err.message
+  const m = err instanceof Error ? err.message : String(err)
+  if (/NotAllowed|abort|cancel/i.test(m))
+    return 'The passkey request was cancelled. Try again when ready.'
+  return m || 'Something went wrong. Try again.'
+}

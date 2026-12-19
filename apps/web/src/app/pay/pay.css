@@ -1,0 +1,102 @@
+.pay {
+  display: grid;
+  gap: 16px;
+  width: min(100%, 460px);
+  margin: 0 auto;
+  padding: max(16px, env(safe-area-inset-top)) 16px max(28px, env(safe-area-inset-bottom));
+}
+
+.pay-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  color: var(--card);
+}
+
+.pay-title {
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.pay-title span {
+  color: var(--ink);
+}
+
+.pay-lead {
+  color: var(--ink-2);
+  font-size: 15px;
+}
+
+.pay-closed {
+  padding: 8px 0;
+  font-weight: 600;
+}
+
+.pay-wallet {
+  border-top: 1px solid var(--paper-edge);
+  padding-top: 6px;
+}
+
+.pay-wallet summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  font-weight: 650;
+  color: var(--card);
+  cursor: pointer;
+  list-style: none;
+}
+
+.pay-wallet summary::-webkit-details-marker {
+  display: none;
+}
+
+.pay-wallet summary::after {
+  content: "";
+  margin-left: auto;
+  width: 9px;
+  height: 9px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg) translate(-2px, -2px);
+  transition: transform 200ms var(--ease-out);
+}
+
+.pay-wallet[open] summary::after {
+  transform: rotate(-135deg) translate(-2px, -2px);
+}
+
+.pay-wallet-body {
+  display: grid;
+  gap: 12px;
+  padding: 4px 0 4px;
+}
+
+.pay-foot {
+  color: var(--ink-2);
+  font-size: 14px;
+  text-align: center;
+}
+
+.pay-gone {
+  display: grid;
+  gap: 8px;
+  padding: 40px 4px;
+}
+
+.pay-gone h1 {
+  font-size: 26px;
+  font-weight: 750;
+  line-height: 1.15;
+}
+
+.rcard-skeleton {
+  height: 420px;
+  background:
+    linear-gradient(var(--card), var(--card)) 0 0 / 100% 210px no-repeat,
+    var(--paper);
+  opacity: 0.6;
+}
