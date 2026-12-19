@@ -1,0 +1,13 @@
+import { createHash, randomBytes } from 'node:crypto'
+import { uuidv7 } from '@swipe/util'
+
+/** Prefixed, time-ordered ids: pi_..., biz_..., prod_..., evt_... */
+export const newId = (prefix: string) => `${prefix}_${uuidv7().replaceAll('-', '')}`
+
+/** A secret API key, shown once. Only its hash is stored. */
+export const newApiKey = () => `sk_test_${randomBytes(24).toString('base64url')}`
+export const newWebhookSecret = () => `whsec_${randomBytes(24).toString('base64url')}`
+export const sha256 = (s: string) => createHash('sha256').update(s).digest('hex')
+
+/** A random 63-bit invoice id (fits u64, stays positive everywhere). */
+export const newInvoiceId = () => randomBytes(8).readBigUInt64BE() & 0x7fff_ffff_ffff_ffffn

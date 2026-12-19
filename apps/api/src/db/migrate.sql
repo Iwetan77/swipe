@@ -2,7 +2,7 @@
 CREATE TABLE IF NOT EXISTS businesses (
   id TEXT PRIMARY KEY,
   name TEXT NOT NULL,
-  account TEXT NOT NULL UNIQUE,
+  account TEXT NOT NULL,
   api_key_hash TEXT NOT NULL UNIQUE,
   invoicing_secret TEXT NOT NULL,
   invoicing_rule_id INTEGER,
@@ -10,6 +10,8 @@ CREATE TABLE IF NOT EXISTS businesses (
   webhook_secret TEXT NOT NULL,
   created_at INTEGER NOT NULL
 );
+-- One activated business per account; unactivated claims can't squat an account.
+CREATE UNIQUE INDEX IF NOT EXISTS business_account_active ON businesses (account) WHERE invoicing_rule_id IS NOT NULL;
 CREATE TABLE IF NOT EXISTS products (
   id TEXT PRIMARY KEY,
   business_id TEXT NOT NULL REFERENCES businesses(id),

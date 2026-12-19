@@ -62,21 +62,20 @@ export async function addScopedKey(
 }
 
 /**
- * Call `contract.fn(args)` with `account` authorizing through the scoped key's rule, with the
- * fee sponsored. The account owner isn't asked; the chain refuses if the call needs more
- * than the rule allows.
+ * Build `contract.fn(args)` with `account` authorizing through the scoped key's rule. Returns
+ * the call and its signed authorizations, ready for a sponsor to submit.
  */
-export async function invokeWithScopedKey(
+export async function signWithScopedKey(
   account: string,
   ruleId: number,
   secret: string,
   contract: string,
   fn: string,
   args: xdr.ScVal[],
-  sponsor: Keypair,
-): Promise<Submitted> {
+  feeSource: string,
+): Promise<{ func: xdr.HostFunction; auth: xdr.SorobanAuthorizationEntry[] }> {
   const s = server()
-  const tx = new TransactionBuilder(await s.getAccount(sponsor.publicKey()), {
+  const tx = new TransactionBuilder(await s.getAccount(feeSource), {
     fee: '1000000',
     networkPassphrase: network.passphrase,
   })
@@ -102,5 +101,51 @@ export async function invokeWithScopedKey(
     )
   }
   const op = tx.operations[0] as Operation.InvokeHostFunction
-  return submitSponsored(op.func, auth, sponsor)
+  return { func: op.func, auth }
+}
+
+/**
+ * Call `contract.fn(args)` with `account` authorizing through the scoped key's rule, with the
+ * fee sponsored. The account owner isn't asked; the chain refuses if the call needs more
+ * than the rule allows.
+ */
+export async function invokeWithScopedKey(
+  account: string,
+  ruleId: number,
+  secret: string,
+  contract: string,
+  fn: string,
+  args: xdr.ScVal[],
+  sponsor: Keypair,
+): Promise<Submitted> {
+  const { func, auth } = await signWithScopedKey(
+    account,
+    ruleId,
+    secret,
+    contract,
+    fn,
+    args,
+    sponsor.publicKey(),
+  )
+  return submitSponsored(func, auth, sponsor)
+}
+
+/**
+ * Simulate a signed call in enforcing mode without submitting it. Resolves true when the chain
+ * would accept it (signatures and rules included), false when it would refuse.
+ */
+export async function wouldAccept(
+  func: xdr.HostFunction,
+  auth: xdr.SorobanAuthorizationEntry[],
+  feeSource: string,
+): Promise<boolean> {
+  const s = server()
+  const tx = new TransactionBuilder(await s.getAccount(feeSource), {
+    fee: '1000000',
+    networkPassphrase: network.passphrase,
+  })
+    .addOperation(Op.invokeHostFunction({ func, auth }))
+    .setTimeout(60)
+    .build()
+  return !rpc.Api.isSimulationError(await simulate(tx))
 }

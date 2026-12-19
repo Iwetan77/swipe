@@ -10,7 +10,7 @@ export const businesses = sqliteTable('businesses', {
   id: text('id').primaryKey(),
   name: text('name').notNull(),
   /** The business's smart account (C...), where payments land. */
-  account: text('account').notNull().unique(),
+  account: text('account').notNull(),
   /** sha256 of the secret API key; the key itself is shown once. */
   apiKeyHash: text('api_key_hash').notNull().unique(),
   /**

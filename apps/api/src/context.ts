@@ -1,0 +1,18 @@
+import type { ChainPort } from './chain-port.js'
+import type { Db } from './db/index.js'
+import type { businesses } from './db/schema.js'
+
+/** What every route needs: the database, the chain, and a nudge for the watcher. */
+export interface Deps {
+  db: Db
+  chain: ChainPort
+  /** Ask the watcher to look at the chain now (after a payment is submitted). */
+  poke: () => void
+  /** Called when an intent changes, for live dashboards. */
+  publish: (businessId: string, event: { type: string; data: unknown }) => void
+  now: () => number
+}
+
+export type Business = typeof businesses.$inferSelect
+
+export type Env = { Variables: { business: Business } }
