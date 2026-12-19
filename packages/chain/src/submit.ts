@@ -93,9 +93,12 @@ async function viaChannels(
   } catch (err) {
     const e = err as { message: string; errorDetails?: unknown; code?: string }
     const detail = JSON.stringify(e.errorDetails ?? '')
-    // Channels reports a contract refusal as a simulation or on-chain failure.
+    // Channels reports a refusal by the contract or the account's auth check as a simulation
+    // or on-chain failure. Those are final; retrying elsewhere would only fail again.
     if (
-      /SIMULATION_FAILED|ONCHAIN_FAILED|Error\(Contract/i.test(`${e.message} ${e.code} ${detail}`)
+      /SIMULATION_FAILED|ONCHAIN_FAILED|enforce simulation|Error\((Contract|Auth)/i.test(
+        `${e.message} ${e.code} ${detail}`,
+      )
     )
       throw new ChainRejected(`${e.message} ${detail}`)
     throw err

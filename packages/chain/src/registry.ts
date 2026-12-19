@@ -9,6 +9,7 @@ import {
   type xdr,
 } from '@stellar/stellar-sdk'
 import { contracts, network } from './network.js'
+import { invokeWithScopedKey } from './scoped-keys.js'
 import { ChainRejected, invokeAs, server, simulate } from './submit.js'
 
 /** Error numbers from contracts/invoice-registry (stable). */
@@ -166,4 +167,39 @@ export async function tokenBalance(
 /** Move a token from a classic account (which signs and pays its own fee). */
 export function transferFrom(from: Keypair, token: string, to: string, amount: bigint) {
   return invokeAs(from, token, 'transfer', [addr(from.publicKey()), addr(to), i128(amount)])
+}
+
+/** A business (smart account) creates an invoice through its scoped invoicing key. */
+export function createInvoiceScoped(
+  business: { account: string; ruleId: number; secret: string },
+  t: Omit<InvoiceTerms, 'merchant'>,
+  expiresAt: bigint,
+  sponsor: Keypair,
+) {
+  return invokeWithScopedKey(
+    business.account,
+    business.ruleId,
+    business.secret,
+    contracts.invoiceRegistry,
+    'create',
+    [addr(business.account), u64(t.id), addr(t.token), i128(t.amount), u64(expiresAt)],
+    sponsor,
+  )
+}
+
+/** A business cancels an open invoice through its scoped invoicing key. */
+export function cancelInvoiceScoped(
+  business: { account: string; ruleId: number; secret: string },
+  id: bigint,
+  sponsor: Keypair,
+) {
+  return invokeWithScopedKey(
+    business.account,
+    business.ruleId,
+    business.secret,
+    contracts.invoiceRegistry,
+    'cancel',
+    [addr(business.account), u64(id)],
+    sponsor,
+  )
 }
