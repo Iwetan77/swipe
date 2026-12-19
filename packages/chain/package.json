@@ -1,0 +1,18 @@
+{
+  "name": "@swipe/chain",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@openzeppelin/relayer-plugin-channels": "^0.21.1",
+    "@stellar/stellar-sdk": "^17.5.0",
+    "smart-account-kit": "0.11.1"
+  }
+}

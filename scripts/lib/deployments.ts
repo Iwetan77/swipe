@@ -16,18 +16,28 @@ export interface RejectionRecord {
 }
 
 export interface Deployments {
-  network: 'testnet'
+  network: 'testnet' | 'mainnet'
   contracts: Record<string, { id: string; wasmHash: string; deployTx: string; at: string }>
   external: Record<string, string>
   transactions: Record<string, TxRecord>
   rejections: Record<string, RejectionRecord>
 }
 
-const FILE = 'DEPLOYMENTS.json'
+/** DEPLOYMENTS.json for testnet, DEPLOYMENTS.mainnet.json for mainnet. */
+const FILE =
+  (process.env.STELLAR_NETWORK ?? 'testnet').trim().toLowerCase() === 'mainnet'
+    ? 'DEPLOYMENTS.mainnet.json'
+    : 'DEPLOYMENTS.json'
 
 export function readDeployments(): Deployments {
   if (!existsSync(FILE))
-    return { network: 'testnet', contracts: {}, external: {}, transactions: {}, rejections: {} }
+    return {
+      network: FILE.includes('mainnet') ? 'mainnet' : 'testnet',
+      contracts: {},
+      external: {},
+      transactions: {},
+      rejections: {},
+    }
   const d = JSON.parse(readFileSync(FILE, 'utf8')) as Deployments
   d.external ??= {}
   d.transactions ??= {}

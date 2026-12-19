@@ -29,6 +29,18 @@ importers:
 
   apps/api: {}
 
+  packages/chain:
+    dependencies:
+      '@openzeppelin/relayer-plugin-channels':
+        specifier: ^0.21.1
+        version: 0.21.1
+      '@stellar/stellar-sdk':
+        specifier: ^17.5.0
+        version: 17.5.0
+      smart-account-kit:
+        specifier: 0.11.1
+        version: 0.11.1
+
   packages/cli: {}
 
   packages/sdk: {}
@@ -51,6 +63,12 @@ importers:
   packages/util: {}
 
 packages:
+
+  '@actions/exec@1.1.1':
+    resolution: {integrity: sha512-+sCcHHbVdk93a0XT19ECtO/gIXoxvdsgQLzb2fE2/5sIZmWQuluYyjPQtrtTHdU1YzTZ7bAPN4sITq2xi1679w==}
+
+  '@actions/io@1.1.3':
+    resolution: {integrity: sha512-wi9JjgKLYS7U/z8PPbco+PvTb/nRWjeoFlJ1Qer83k/3C5PHQi28hiVdeE2kHXmIL99mQFawx8qt/JPjZilJ8Q==}
 
   '@biomejs/biome@2.6.11':
     resolution: {integrity: sha512-wq+B0OXvf8+cCQZmkkxA86PGQnzoDnfi5H3fKGMxVSR01eM9ujMHddkTbxGjt1uiUey/H7R6+7NJo7Z6HMY3uA==}
@@ -590,6 +608,14 @@ packages:
     resolution: {integrity: sha512-mhnBGOEFngMqupzVZ3fN0kiDrb5SMM9mXnG3FE4FlUSR+wRlaUr1P5GGvTc7aaiZfW5ZtDwPMILuy7IyNpIE4g==}
     engines: {node: '>= 20.19.0'}
 
+  '@openzeppelin/relayer-plugin-channels@0.21.1':
+    resolution: {integrity: sha512-nCRPwLXlLcp6Z/quCpgpjz5PVARCPRiZatiECvhJqOebEV3fyDeS0aYiATjWxFUwuM69jKC0UzsXqJ00rkPK7w==}
+    engines: {node: '>=22.18.0', npm: use pnpm, pnpm: '>=9', yarn: use pnpm}
+
+  '@openzeppelin/relayer-sdk@1.11.0':
+    resolution: {integrity: sha512-kei/DgrWEFUl54xV1zcK5GlpuldEl1QQAoXe8XTD3ouSKKkby2Gb62gMUzzxVr/WuLMbLh3CXCWEDGeG6teFEQ==}
+    engines: {node: '>=22.14.0', npm: use pnpm, pnpm: '>=9', yarn: use pnpm}
+
   '@oxc-project/types@0.163.0':
     resolution: {integrity: sha512-qhrnX/CaAe5hmDfzReWpZifJ7hJ7hfR4ChsDF355GjyoQAJjB2wXy5aFvJqpNCu1sEevUO45REl7JgtF1X+y8w==}
 
@@ -696,6 +722,9 @@ packages:
 
   '@rolldown/pluginutils@1.1.2':
     resolution: {integrity: sha512-9r1cDtD0TxNBF9lVoW3Xj29xy+K+6581w4SN++wpqCDp+PG7i6hL1iU6H3pxy0ULkApALahn4s8uvN/AsKAIWA==}
+
+  '@simplewebauthn/browser@13.3.0':
+    resolution: {integrity: sha512-BE/UWv6FOToAdVk0EokzkqQQDOWtNydYlY6+OrmiZ5SCNmb41VehttboTetUM3T/fr6EAFYVXjz4My2wg230rQ==}
 
   '@stellar/js-xdr@5.0.0':
     resolution: {integrity: sha512-HBDNKnxr+ecdaEmbZ0mcKkirOF8tXXEbWSw34P3wT40Tn3g+u+cCH17xAWZymzscq8cojHB8340pR8QNVaD32w==}
@@ -1091,6 +1120,20 @@ packages:
       '@types/node':
         optional: true
 
+  smart-account-kit-bindings@0.6.0:
+    resolution: {integrity: sha512-xjlX58NNYLNK7OJnn3rwjs/NWuWE6+4b+pM6CaG6M7IVX8N7laQ2LTYXIaxe/rSzCjKXrJZGQ8k1eMrn0XOQ/A==}
+    peerDependencies:
+      '@stellar/stellar-sdk': ^17.4.0
+
+  smart-account-kit@0.11.1:
+    resolution: {integrity: sha512-R9lqv4u35cEmKgJFGF+9pXlf/A5Mx8zkopUfYfWpR1AmdIg7J6mqo9Qz44zOvYkAxXRP+cRYaTzAsC7929CSPA==}
+    engines: {node: '>=22.12.0', pnpm: '>=10.0.0'}
+    peerDependencies:
+      '@creit-tech/stellar-wallets-kit': '>=2.6.0 <3.0.0'
+    peerDependenciesMeta:
+      '@creit-tech/stellar-wallets-kit':
+        optional: true
+
   smol-toml@1.9.1:
     resolution: {integrity: sha512-j7WyPdf0CJoutMzMoPLF/bVXHtKZIT9Rb4eGeEbWw8X2t5oirjPgpL+OpaENZrILYaXqYwnVH+qgUwVbl+pUJQ==}
     engines: {node: '>= 18'}
@@ -1237,6 +1280,12 @@ packages:
     hasBin: true
 
 snapshots:
+
+  '@actions/exec@1.1.1':
+    dependencies:
+      '@actions/io': 1.1.3
+
+  '@actions/io@1.1.3': {}
 
   '@biomejs/biome@2.6.11':
     optionalDependencies:
@@ -1561,6 +1610,23 @@ snapshots:
 
   '@noble/hashes@2.5.1': {}
 
+  '@openzeppelin/relayer-plugin-channels@0.21.1':
+    dependencies:
+      '@actions/exec': 1.1.1
+      '@openzeppelin/relayer-sdk': 1.11.0
+      '@stellar/stellar-sdk': 17.5.0
+      axios: 1.20.0
+    transitivePeerDependencies:
+      - debug
+      - supports-color
+
+  '@openzeppelin/relayer-sdk@1.11.0':
+    dependencies:
+      axios: 1.20.0
+    transitivePeerDependencies:
+      - debug
+      - supports-color
+
   '@oxc-project/types@0.163.0': {}
 
   '@rolldown/binding-android-arm-eabi@1.5.1':
@@ -1614,6 +1680,8 @@ snapshots:
     optional: true
 
   '@rolldown/pluginutils@1.1.2': {}
+
+  '@simplewebauthn/browser@13.3.0': {}
 
   '@stellar/js-xdr@5.0.0': {}
 
@@ -2026,6 +2094,19 @@ snapshots:
       '@img/sharp-win32-x64': 0.35.6
       '@types/node': 22.20.8
     optional: true
+
+  smart-account-kit-bindings@0.6.0(@stellar/stellar-sdk@17.5.0):
+    dependencies:
+      '@stellar/stellar-sdk': 17.5.0
+
+  smart-account-kit@0.11.1:
+    dependencies:
+      '@simplewebauthn/browser': 13.3.0
+      '@stellar/stellar-sdk': 17.5.0
+      smart-account-kit-bindings: 0.6.0(@stellar/stellar-sdk@17.5.0)
+    transitivePeerDependencies:
+      - debug
+      - supports-color
 
   smol-toml@1.9.1: {}
 

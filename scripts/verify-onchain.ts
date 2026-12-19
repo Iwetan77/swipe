@@ -1,5 +1,5 @@
 /**
- * Reads DEPLOYMENTS.json and confirms against testnet that every contract exists (and runs the
+ * Reads the selected network's deployments file and confirms against that network that every contract exists (and runs the
  * wasm we recorded), and every transaction hash exists with the outcome we claim. Exits 1 on
  * the first thing it can't confirm, so a stale or made-up entry fails loudly.
  */
@@ -91,4 +91,4 @@ if (failures.length) {
   console.error(`\nverify:onchain: ${failures.length} problem(s)`)
   process.exit(1)
 }
-console.log('\nverify:onchain: everything recorded is on testnet')
+console.log(`\nverify:onchain: everything recorded is on ${d.network}`)

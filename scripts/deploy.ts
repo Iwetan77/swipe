@@ -1,5 +1,6 @@
 /**
- * Build and deploy Swipe's contracts to testnet, and record their ids in DEPLOYMENTS.json.
+ * Build and deploy Swipe's contracts to the selected network (STELLAR_NETWORK, default testnet)
+ * and record their ids in DEPLOYMENTS.json (or DEPLOYMENTS.mainnet.json).
  *
  *   pnpm deploy:contracts            deploy every contract not yet deployed with this wasm
  *   pnpm deploy:contracts --force    redeploy everything
@@ -15,12 +16,19 @@ const CONTRACTS: Record<string, string> = {
   invoiceRegistry: 'invoice-registry',
 }
 
-const ASSETS = {
-  usdc: 'USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5',
-  eurc: 'EURC:GB3Q6QDZYTHWT7E5PVS3W7FUT5GVAFC5KSZFFLPU25GO7VTC3NM2ZTVO',
-}
-
 loadEnv()
+/** Circle's issuers on each network (checked on Horizon: home_domain, no clawback). */
+const ASSETS =
+  NETWORK() === 'mainnet'
+    ? {
+        usdc: 'USDC:GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN',
+        eurc: 'EURC:GDHU6WRG4IEQXM5NZ4BMPKOXHW76MZM4Y2IEMFDVXBSDP6SJY4ITNPP2',
+      }
+    : {
+        usdc: 'USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5',
+        eurc: 'EURC:GB3Q6QDZYTHWT7E5PVS3W7FUT5GVAFC5KSZFFLPU25GO7VTC3NM2ZTVO',
+      }
+
 const force = process.argv.includes('--force')
 const deployer = await testnetKey('SWIPE_DEPLOYER_SECRET')
 const net = ['--rpc-url', RPC_URL(), '--network-passphrase', PASSPHRASE()]

@@ -5,6 +5,28 @@ Format: **decision**, why, cost.
 
 ---
 
+### 2026-12-19: One switch between testnet and mainnet
+
+**Decision.** `STELLAR_NETWORK=testnet|mainnet` (default testnet) selects RPC, Horizon,
+passphrase, explorer, asset issuers, smart-account contracts and the deployments file
+(`DEPLOYMENTS.json` for testnet, `DEPLOYMENTS.mainnet.json` for mainnet). Mainnet issuers were
+checked on Horizon: USDC `GA5ZSEJY…KZVN` and EURC `GDHU6WRG…NPP2`, both `home_domain`
+circle.com, revocable, no clawback. On mainnet nothing is created or funded automatically and
+`STELLAR_RPC_URL` is required.
+**Why.** Agba asked for a toggle rather than a testnet-only build. Testnet stays the default
+because the submission is judged on testnet and the smart-account kit is unaudited.
+**Cost.** Nothing is deployed to mainnet yet; `DEPLOYMENTS.mainnet.json` lists only Circle's
+asset contracts, and `verify:onchain` on mainnet fails until contracts are deployed there.
+
+### 2026-12-19: Scripts buy real testnet USDC on the testnet DEX
+
+**Decision.** Scripts fund demo accounts with Circle testnet USDC by a path payment from
+Friendbot XLM on the testnet DEX (about 22.5 XLM bought 50 USDC on 2026-12-19). EURC has no DEX
+path on testnet, so EURC flows need Circle's faucet by hand.
+**Why.** Circle's faucet can't be scripted; the DEX can, and it gives the real asset.
+**Cost.** Depends on someone keeping offers on the testnet DEX; if the path dries up, the
+script fails loudly and says so.
+
 ### 2026-12-19: Contracts on soroban-sdk 30.0.0, CLI 30.0.1, JS SDK 17.4.x
 
 **Decision.** Contracts build with `soroban-sdk` 30.0.0 for `wasm32v1-none` using Stellar CLI
