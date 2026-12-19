@@ -15,6 +15,27 @@
     "eurcAsset": "EURC:GB3Q6QDZYTHWT7E5PVS3W7FUT5GVAFC5KSZFFLPU25GO7VTC3NM2ZTVO",
     "deployer": "GBCSZEDDVK6DOAH4DSPLOTYSUK7HCEFU36FK3RILXU3XXV3LQLIUNV3K"
   },
-  "transactions": {},
+  "transactions": {
+    "passkeyAccountDeployOwnSponsor": {
+      "hash": "a06f538cb5b5965ac6c15d9136714cb02a422797ca7be76375b5110fc4144c99",
+      "what": "deploy a passkey smart account (CAX4C4QXI44GR5R5CHAV2I4BBAPCH6JKJSJWQITUGAG47E6ZZFOA7LHT), fee sponsored via sponsor",
+      "at": "2026-12-19T20:12:44.384Z"
+    },
+    "sponsoredPayOwnSponsor": {
+      "hash": "3433f22c260f538da7cbe4db279844e7569501612563b39148eadf481608936f",
+      "what": "zero-XLM passkey account pays invoice 8103932109768578949 through the registry, fee sponsored via sponsor",
+      "at": "2026-12-19T20:12:44.386Z"
+    },
+    "passkeyAccountDeploy": {
+      "hash": "679061ecfba3fc6b1a7db88c51a96220b68c1f48388b296c5bc0c6658abaa343",
+      "what": "deploy a passkey smart account (CD33AFDFUFL42ZDGC3ZEOIM6VJQKMKPJAEFY3DZ3S76YO43VP2H2ECIJ), fee sponsored via channels",
+      "at": "2026-12-19T20:14:14.390Z"
+    },
+    "sponsoredPay": {
+      "hash": "f4ff764bb721d0f0af45d92b812b960f107ede1522b9b738b8d82ce7b7f0c27a",
+      "what": "zero-XLM passkey account pays invoice 1603064034574757978 through the registry, fee sponsored via channels",
+      "at": "2026-12-19T20:14:14.393Z"
+    }
+  },
   "rejections": {}
 }

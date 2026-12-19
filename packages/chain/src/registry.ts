@@ -1,0 +1,169 @@
+import {
+  Address,
+  type Keypair,
+  nativeToScVal,
+  Operation,
+  rpc,
+  scValToNative,
+  TransactionBuilder,
+  type xdr,
+} from '@stellar/stellar-sdk'
+import { contracts, network } from './network.js'
+import { ChainRejected, invokeAs, server, simulate } from './submit.js'
+
+/** Error numbers from contracts/invoice-registry (stable). */
+export const REGISTRY_ERRORS: Record<number, string> = {
+  1: 'AlreadyExists',
+  2: 'NotFound',
+  3: 'NotOpen',
+  4: 'WrongToken',
+  5: 'WrongAmount',
+  6: 'Expired',
+  7: 'InvalidAmount',
+}
+
+/** Turn "Error(Contract, #5)" in a simulation error into "WrongAmount". */
+export function registryError(message: string): string | undefined {
+  const n = /Error\(Contract, #(\d+)\)/.exec(message)?.[1]
+  return n ? REGISTRY_ERRORS[Number(n)] : undefined
+}
+
+const addr = (a: string) => new Address(a).toScVal()
+const u64 = (n: bigint) => nativeToScVal(n, { type: 'u64' })
+const i128 = (n: bigint) => nativeToScVal(n, { type: 'i128' })
+
+export interface InvoiceTerms {
+  merchant: string
+  id: bigint
+  token: string
+  amount: bigint
+}
+
+/** The business records an invoice, signing with a classic key (its own account). */
+export function createInvoice(
+  merchant: Keypair,
+  t: Omit<InvoiceTerms, 'merchant'>,
+  expiresAt = 0n,
+) {
+  return invokeAs(merchant, contracts.invoiceRegistry, 'create', [
+    addr(merchant.publicKey()),
+    u64(t.id),
+    addr(t.token),
+    i128(t.amount),
+    u64(expiresAt),
+  ])
+}
+
+/**
+ * Build `pay(payer, merchant, id, token, amount)` and simulate it to learn which authorizations
+ * it needs. Returns the call and the unsigned auth entries; the payer signs those (with a
+ * passkey, say) and a sponsor submits. `feeSource` only fills the simulated envelope.
+ */
+export async function preparePay(
+  payer: string,
+  t: InvoiceTerms,
+  feeSource: string,
+): Promise<{
+  func: xdr.HostFunction
+  auth: xdr.SorobanAuthorizationEntry[]
+  latestLedger: number
+}> {
+  const s = server()
+  const source = await s.getAccount(feeSource)
+  const tx = new TransactionBuilder(source, {
+    fee: '1000000',
+    networkPassphrase: network.passphrase,
+  })
+    .addOperation(
+      Operation.invokeContractFunction({
+        contract: contracts.invoiceRegistry,
+        function: 'pay',
+        args: [addr(payer), addr(t.merchant), u64(t.id), addr(t.token), i128(t.amount)],
+      }),
+    )
+    .setTimeout(60)
+    .build()
+  const sim = await simulate(tx)
+  if (rpc.Api.isSimulationError(sim)) {
+    const name = registryError(sim.error)
+    throw new ChainRejected(name ? `invoice registry refused: ${name}` : sim.error)
+  }
+  const op = tx.operations[0] as Operation.InvokeHostFunction
+  return { func: op.func, auth: sim.result?.auth ?? [], latestLedger: sim.latestLedger }
+}
+
+export interface OnChainInvoice {
+  token: string
+  amount: bigint
+  expiresAt: bigint
+  status: 'Open' | 'Paid' | 'Cancelled'
+  payer: string | null
+}
+
+/** Read an invoice from the registry (a free simulation; nothing is submitted). */
+export async function readInvoice(
+  merchant: string,
+  id: bigint,
+  feeSource: string,
+): Promise<OnChainInvoice> {
+  const s = server()
+  const tx = new TransactionBuilder(await s.getAccount(feeSource), {
+    fee: '100',
+    networkPassphrase: network.passphrase,
+  })
+    .addOperation(
+      Operation.invokeContractFunction({
+        contract: contracts.invoiceRegistry,
+        function: 'get',
+        args: [addr(merchant), u64(id)],
+      }),
+    )
+    .setTimeout(30)
+    .build()
+  const sim = await simulate(tx)
+  if (rpc.Api.isSimulationError(sim)) throw new ChainRejected(registryError(sim.error) ?? sim.error)
+  const v = scValToNative(sim.result!.retval) as {
+    token: string
+    amount: bigint
+    expires_at: bigint
+    status: [string]
+    payer?: string
+  }
+  return {
+    token: v.token,
+    amount: v.amount,
+    expiresAt: v.expires_at,
+    status: v.status[0] as OnChainInvoice['status'],
+    payer: v.payer ?? null,
+  }
+}
+
+/** A token balance read straight from its contract (works for G and C addresses). */
+export async function tokenBalance(
+  token: string,
+  holder: string,
+  feeSource: string,
+): Promise<bigint> {
+  const s = server()
+  const tx = new TransactionBuilder(await s.getAccount(feeSource), {
+    fee: '100',
+    networkPassphrase: network.passphrase,
+  })
+    .addOperation(
+      Operation.invokeContractFunction({
+        contract: token,
+        function: 'balance',
+        args: [addr(holder)],
+      }),
+    )
+    .setTimeout(30)
+    .build()
+  const sim = await simulate(tx)
+  if (rpc.Api.isSimulationError(sim)) throw new Error(sim.error)
+  return BigInt(scValToNative(sim.result!.retval) as bigint)
+}
+
+/** Move a token from a classic account (which signs and pays its own fee). */
+export function transferFrom(from: Keypair, token: string, to: string, amount: bigint) {
+  return invokeAs(from, token, 'transfer', [addr(from.publicKey()), addr(to), i128(amount)])
+}

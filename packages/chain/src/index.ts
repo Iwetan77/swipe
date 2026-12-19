@@ -1,2 +1,6 @@
+export * from './account.js'
+export * from './fund.js'
 export * from './network.js'
+export * from './registry.js'
+export * from './submit.js'
 export { VirtualPasskey } from './virtual-passkey.js'
