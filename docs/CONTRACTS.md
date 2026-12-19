@@ -5,11 +5,11 @@ limits come from OpenZeppelin's audited-lineage smart-account contracts (see `DE
 Swipe adds only what those don't do. Contract ids on testnet are in `DEPLOYMENTS.json`, and
 `pnpm verify:onchain` checks them against the chain.
 
-| Contract | Folder | Status |
-|---|---|---|
+| Contract         | Folder                       | Status              |
+| ---------------- | ---------------------------- | ------------------- |
 | Invoice registry | `contracts/invoice-registry` | deployed to testnet |
-| Spend policy | `contracts/spend-policy` | Phase 5 |
-| Payout batch | `contracts/payout-batch` | Phase 6 |
+| Spend policy     | `contracts/spend-policy`     | Phase 5             |
+| Payout batch     | `contracts/payout-batch`     | Phase 6             |
 
 ---
 
@@ -22,12 +22,12 @@ round. Its `invoice_paid` event is the receipt anyone can check.
 
 **Functions.**
 
-| Function | Who must sign | What it does |
-|---|---|---|
-| `create(merchant, id, token, amount, expires_at)` | the business | Records an open invoice. Fails if the id is taken or the amount isn't positive. |
-| `pay(payer, merchant, id, token, amount)` | the payer | Checks the invoice is open, the token and amount match exactly and it hasn't expired; marks it paid; transfers; emits `invoice_paid`. |
-| `cancel(merchant, id)` | the business | Closes an open invoice so it can't be paid. |
-| `get(merchant, id)` | nobody | Reads an invoice. |
+| Function                                          | Who must sign | What it does                                                                                                                          |
+| ------------------------------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `create(merchant, id, token, amount, expires_at)` | the business  | Records an open invoice. Fails if the id is taken or the amount isn't positive.                                                       |
+| `pay(payer, merchant, id, token, amount)`         | the payer     | Checks the invoice is open, the token and amount match exactly and it hasn't expired; marks it paid; transfers; emits `invoice_paid`. |
+| `cancel(merchant, id)`                            | the business  | Closes an open invoice so it can't be paid.                                                                                           |
+| `get(merchant, id)`                               | nobody        | Reads an invoice.                                                                                                                     |
 
 **Why the payer repeats the token and amount.** The contract already knows them. But a payer's
 signature covers the function's arguments, so by passing them the payer signs "12.50 USDC to
@@ -69,7 +69,7 @@ The Rust ideas this contract uses, in the order you meet them:
 - **`#[derive(Clone, Debug, Eq, PartialEq)]`** asks the compiler to write standard behaviour for
   a type: copy it (`Clone`), print it in tests (`Debug`), compare it with `==` (`PartialEq`).
 - **`enum`** with plain variants (`Status::Open`) is a closed set of choices. `DataKey` is an enum
-  whose variant *carries data* (`Invoice(Address, u64)`): that's how one storage key type can
+  whose variant _carries data_ (`Invoice(Address, u64)`): that's how one storage key type can
   hold different kinds of keys.
 - **`struct`** groups named fields, like a TypeScript interface that is also a value.
 - **`Option<Address>`** is "an address or nothing" (`Some(addr)` / `None`). Rust has no `null`.
