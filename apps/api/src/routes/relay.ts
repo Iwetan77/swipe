@@ -1,0 +1,70 @@
+import { StrKey, xdr } from '@stellar/stellar-sdk'
+import { ChainRejected, isMainnet, smartAccounts } from '@swipe/chain'
+import { eq } from 'drizzle-orm'
+import { Hono } from 'hono'
+import { z } from 'zod'
+import type { Deps } from '../context.js'
+import { kv } from '../db/schema.js'
+import { ApiError } from '../errors.js'
+import { classifyRelay, rateLimit } from '../relay.js'
+
+const Relay = z.object({ func: z.string(), auth: z.array(z.string()).max(10) })
+const Faucet = z.object({
+  account: z.string().refine((a) => StrKey.isValidContract(a), 'must be an account address (C...)'),
+})
+
+/** Test dollars per account from the testnet faucet: 5 USDC. */
+export const FAUCET_UNITS = 50_000_000n
+
+export function relayRoutes(deps: Deps) {
+  const app = new Hono()
+  const relayLimit = rateLimit(30, 60 * 60_000, deps.now)
+  const faucetLimit = rateLimit(5, 60 * 60_000, deps.now)
+  const ip = (h: (n: string) => string | undefined) =>
+    h('x-forwarded-for')?.split(',')[0]?.trim() || 'local'
+
+  /** Submit a passkey account's deploy or self-admin call with the fee sponsored. */
+  app.post('/v1/relay', async (c) => {
+    relayLimit(ip((n) => c.req.header(n)))
+    const body = Relay.parse(await c.req.json())
+    let func: xdr.HostFunction
+    let auth: xdr.SorobanAuthorizationEntry[]
+    try {
+      func = xdr.HostFunction.fromXdr(body.func, 'base64')
+      auth = body.auth.map((a) => xdr.SorobanAuthorizationEntry.fromXdr(a, 'base64'))
+    } catch {
+      throw new ApiError(400, 'invalid_xdr', 'func and auth must be base64 XDR.')
+    }
+    const call = classifyRelay(func, auth, smartAccounts.accountWasmHash)
+    if (
+      call.kind === 'account_admin' &&
+      (await deps.chain.contractWasm(call.account)) !== smartAccounts.accountWasmHash
+    )
+      throw new ApiError(400, 'not_relayable', 'Swipe only sponsors calls on Swipe accounts.')
+    try {
+      const sent = await deps.chain.submitSponsored(func, auth)
+      return c.json({ hash: sent.hash, ledger: sent.ledger ?? null, kind: call.kind })
+    } catch (err) {
+      if (err instanceof ChainRejected) throw new ApiError(422, 'refused', err.message)
+      throw err
+    }
+  })
+
+  /** Testnet only: 5 test USDC, once per Swipe account, so a new payer can try a payment. */
+  app.post('/v1/faucet', async (c) => {
+    if (isMainnet) throw new ApiError(404, 'not_found', 'There is no faucet on mainnet.')
+    faucetLimit(ip((n) => c.req.header(n)))
+    const { account } = Faucet.parse(await c.req.json())
+    const key = `faucet:${account}`
+    const [seen] = await deps.db.select().from(kv).where(eq(kv.key, key))
+    if (seen)
+      throw new ApiError(409, 'already_funded', 'This account already got its test dollars.')
+    if ((await deps.chain.contractWasm(account)) !== smartAccounts.accountWasmHash)
+      throw new ApiError(400, 'not_a_swipe_account', 'Test dollars go to Swipe accounts only.')
+    await deps.db.insert(kv).values({ key, value: String(deps.now()) })
+    const sent = await deps.chain.sendTestDollars(account, FAUCET_UNITS)
+    return c.json({ hash: sent.hash, amount: '5', asset: 'USDC' })
+  })
+
+  return app
+}

@@ -22,7 +22,11 @@ export interface ChainPort {
   submitSponsored(
     func: xdr.HostFunction,
     auth: xdr.SorobanAuthorizationEntry[],
-  ): Promise<{ hash: string; route: string }>
+  ): Promise<{ hash: string; route: string; ledger?: number }>
+  /** The wasm hash a contract runs ('sac' for an asset contract), or null if it doesn't exist. */
+  contractWasm(id: string): Promise<string | null>
+  /** Testnet only: send test USDC to an account from the sponsor. */
+  sendTestDollars(to: string, units: bigint): Promise<{ hash: string }>
 }
 
 export interface ScopedBusiness {

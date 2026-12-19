@@ -14,7 +14,13 @@ export function fakeChain(overrides: Partial<ChainPort> = {}) {
     ),
     checkInvoicingKey: async () => true,
     preparePay: async () => ({ func: 'AAAA', auth: [], latestLedger: 1 }),
-    submitSponsored: async () => ({ hash: 'h-pay', route: 'test' }),
+    submitSponsored: async (...args) => (
+      calls.push({ fn: 'submitSponsored', args }), { hash: 'h-pay', route: 'test', ledger: 7 }
+    ),
+    contractWasm: async () => null,
+    sendTestDollars: async (...args) => (
+      calls.push({ fn: 'sendTestDollars', args }), { hash: 'h-faucet' }
+    ),
     ...overrides,
   }
   return { chain, calls }

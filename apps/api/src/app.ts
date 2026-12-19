@@ -9,6 +9,7 @@ import { businessRoutes } from './routes/businesses.js'
 import { checkoutRoutes } from './routes/checkout.js'
 import { intentRoutes } from './routes/intents.js'
 import { productRoutes } from './routes/products.js'
+import { relayRoutes } from './routes/relay.js'
 
 /** Live listeners per business, for the dashboard's tape (Server-Sent Events). */
 export type Listeners = Map<string, Set<(e: { type: string; data: unknown }) => void>>
@@ -45,6 +46,7 @@ export function createApp(deps: Deps, listeners: Listeners = new Map()) {
   app.route('/', productRoutes(deps))
   app.route('/', intentRoutes(deps))
   app.route('/', checkoutRoutes(deps))
+  app.route('/', relayRoutes(deps))
 
   /** Live events for one business: payments created and paid, as they happen. */
   app.get('/v1/events', requireBusiness(deps), (c) => {

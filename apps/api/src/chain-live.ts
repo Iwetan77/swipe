@@ -2,8 +2,10 @@ import { Address, nativeToScVal, type xdr } from '@stellar/stellar-sdk'
 import {
   cancelInvoiceScoped,
   contracts,
+  contractWasm,
   createInvoiceScoped,
   preparePay,
+  sendTestDollars,
   signWithScopedKey,
   submitSponsored,
   wouldAccept,
@@ -13,6 +15,9 @@ import { sponsorKeypair } from './config.js'
 
 /** The ChainPort that talks to Stellar. */
 export const liveChain: ChainPort = {
+  contractWasm,
+  sendTestDollars: (to, units) => sendTestDollars(sponsorKeypair(), to, units),
+
   createInvoice: (business, inv) =>
     createInvoiceScoped(
       business,
