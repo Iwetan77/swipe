@@ -1,11 +1,11 @@
 import { contracts, payToAddress } from '@swipe/chain'
 import { toBaseUnits } from '@swipe/sdk'
-import { and, desc, eq, inArray } from 'drizzle-orm'
+import { and, asc, desc, eq, inArray } from 'drizzle-orm'
 import { Hono } from 'hono'
 import { z } from 'zod'
 import { requireActive, requireBusiness } from '../auth.js'
 import type { Business, Deps, Env } from '../context.js'
-import { isUniqueViolation, paymentIntents, products } from '../db/index.js'
+import { chainPayments, isUniqueViolation, paymentIntents, products } from '../db/index.js'
 import { ApiError } from '../errors.js'
 import { newId, newInvoiceId, sha256 } from '../ids.js'
 import { intentJson } from '../serialize.js'
@@ -128,6 +128,36 @@ export function intentRoutes(deps: Deps) {
       )
     if (!row) throw new ApiError(404, 'not_found', 'No such payment intent.')
     return c.json(intentJson(row))
+  })
+
+  /** Every on-chain payment seen for this intent and its outcome (settled, duplicate, wrong_amount…). */
+  app.get('/v1/payment_intents/:id/payments', async (c) => {
+    const [row] = await deps.db
+      .select({ id: paymentIntents.id })
+      .from(paymentIntents)
+      .where(
+        and(
+          eq(paymentIntents.id, c.req.param('id')),
+          eq(paymentIntents.businessId, c.get('business').id),
+        ),
+      )
+    if (!row) throw new ApiError(404, 'not_found', 'No such payment intent.')
+    const rows = await deps.db
+      .select()
+      .from(chainPayments)
+      .where(eq(chainPayments.intentId, row.id))
+      .orderBy(asc(chainPayments.ledger))
+    return c.json({
+      data: rows.map((p) => ({
+        event_id: p.eventId,
+        kind: p.kind,
+        tx_hash: p.txHash,
+        ledger: p.ledger,
+        from: p.from,
+        amount_units: p.amount,
+        outcome: p.outcome,
+      })),
+    })
   })
 
   return app

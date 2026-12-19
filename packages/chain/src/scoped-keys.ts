@@ -1,5 +1,5 @@
 import {
-  type Keypair,
+  Keypair,
   Operation as Op,
   type Operation,
   rpc,
@@ -38,12 +38,16 @@ const signScheme = () => {
 export async function addScopedKey(
   kit: SmartAccountKit,
   contract: string,
-  key: Keypair,
+  /** The key's public key (G...). Only the public half is needed to add it. */
+  publicKey: string,
   name: string,
   sponsor: Keypair,
   validUntilLedger?: number,
 ): Promise<{ ruleId: number; tx: Submitted }> {
-  const signer = createEd25519Signer(smartAccounts.ed25519Verifier, key.rawPublicKey())
+  const signer = createEd25519Signer(
+    smartAccounts.ed25519Verifier,
+    Keypair.fromPublicKey(publicKey).rawPublicKey(),
+  )
   const assembled = await kit.rules.add(
     createCallContractContext(contract),
     name,
