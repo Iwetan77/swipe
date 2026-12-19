@@ -1,5 +1,6 @@
 import { Asset, Horizon, type Keypair, Operation, TransactionBuilder } from '@stellar/stellar-sdk'
-import { assets, isMainnet, network } from './network.js'
+import { assets, contracts, isMainnet, network } from './network.js'
+import { transferFrom } from './registry.js'
 
 const horizon = () => new Horizon.Server(network.horizonUrl)
 const usdcAsset = () => {
@@ -81,4 +82,14 @@ function toUnits(s: string): bigint {
 }
 function fromUnits(u: bigint): string {
   return `${u / 10_000_000n}.${(u % 10_000_000n).toString().padStart(7, '0')}`
+}
+
+/**
+ * Testnet only: give an account `units` of test USDC from the sponsor, buying more for the
+ * sponsor on the testnet DEX when it runs low. Real Circle testnet USDC, worth nothing.
+ */
+export async function sendTestDollars(sponsor: Keypair, to: string, units: bigint) {
+  if (isMainnet) throw new Error('test dollars exist only on testnet')
+  if ((await usdcBalance(sponsor.publicKey())) < units * 2n) await ensureUsdc(sponsor, units * 20n)
+  return transferFrom(sponsor, contracts.usdc, to, units)
 }

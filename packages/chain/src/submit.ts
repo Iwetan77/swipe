@@ -175,3 +175,17 @@ export async function waitFor(hash: string): Promise<{ ledger: number }> {
   if (res.status === 'FAILED') throw new ChainRejected(`failed on chain`, hash)
   throw new Error(`transaction ${hash} not found after 30s`)
 }
+
+/** The wasm hash (hex) a deployed contract runs, 'sac' for an asset contract, or null if none. */
+export async function contractWasm(id: string): Promise<string | 'sac' | null> {
+  let instance: Awaited<ReturnType<rpc.Server['getContractInstance']>>
+  try {
+    instance = await server().getContractInstance(id)
+  } catch {
+    return null
+  }
+  const exec = instance.executable
+  if (exec.type === 'contractExecutableStellarAsset') return 'sac'
+  if (exec.type === 'contractExecutableWasm') return exec.wasmHash.toXdr('hex')
+  return null
+}
