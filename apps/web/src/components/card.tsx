@@ -38,10 +38,11 @@ export function RechargeCard(props: {
         <dl className="rcard-meta">
           <div>
             <dt>{props.serialText ? 'Date' : 'Serial'}</dt>
-            <dd className="mono">
-              {props.serialText ??
-                (props.invoiceId ? serial(props.invoiceId) : 'Issued when you charge')}
-            </dd>
+            {props.serialText || props.invoiceId ? (
+              <dd className="mono">{props.serialText ?? serial(props.invoiceId as string)}</dd>
+            ) : (
+              <dd className="rcard-pending">Issued when you charge</dd>
+            )}
           </div>
           {props.note ? (
             <div>
@@ -51,8 +52,12 @@ export function RechargeCard(props: {
           ) : null}
         </dl>
       </div>
-      <div className="rcard-perf" aria-hidden="true" />
-      {props.children ? <div className="rcard-stub">{props.children}</div> : null}
+      {props.children ? (
+        <>
+          <div className="rcard-perf" aria-hidden="true" />
+          <div className="rcard-stub">{props.children}</div>
+        </>
+      ) : null}
     </article>
   )
 }

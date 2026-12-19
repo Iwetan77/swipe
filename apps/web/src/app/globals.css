@@ -340,6 +340,10 @@ html {
   font-weight: 600;
 }
 
+.rcard-pending {
+  color: var(--on-card-2);
+}
+
 .rcard-meta dd {
   margin: 0;
   font-size: 15px;

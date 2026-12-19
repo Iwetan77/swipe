@@ -39,7 +39,7 @@ export function SwipeToPay(props: {
   const paint = useCallback((v: number) => {
     x.current = v
     if (thumb.current) thumb.current.style.transform = `translate3d(${v}px,0,0)`
-    if (foil.current) foil.current.style.clipPath = `inset(0 0 0 ${Math.max(0, v + 28)}px)`
+    if (foil.current) foil.current.style.clipPath = `inset(0 0 0 ${Math.max(0, v)}px)`
   }, [])
 
   /** A damped spring from the current x to `to`, starting at `v0` px/ms. Interruptible. */

@@ -127,3 +127,9 @@
 .till-empty p {
   color: var(--on-card-2);
 }
+
+.rcard-loading {
+  height: 260px;
+  background: var(--card);
+  opacity: 0.5;
+}

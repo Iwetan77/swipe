@@ -79,7 +79,12 @@ export function Dashboard() {
     return { count: paid.length, amount: `${whole}.${frac}` }
   }, [rows])
 
-  if (business === undefined) return <div className="dash" aria-busy="true" />
+  if (business === undefined)
+    return (
+      <div className="dash" aria-busy="true">
+        <TopBar current="dashboard" />
+      </div>
+    )
   if (!business)
     return (
       <div className="dash">
@@ -161,9 +166,13 @@ export function Dashboard() {
                     <th scope="col" className="num">
                       Amount
                     </th>
-                    <th scope="col">For</th>
+                    <th scope="col" className="opt">
+                      For
+                    </th>
                     <th scope="col">Status</th>
-                    <th scope="col">Paid with</th>
+                    <th scope="col" className="opt">
+                      Paid with
+                    </th>
                     <th scope="col">Proof</th>
                   </tr>
                 </thead>
@@ -172,13 +181,13 @@ export function Dashboard() {
                     <tr key={r.id} data-fresh={fresh.has(r.id) || undefined} data-status={r.status}>
                       <td className="mono">{clock(r.paid_at ?? r.created_at)}</td>
                       <td className="num amount">${dollars(r.amount)}</td>
-                      <td className="for">
+                      <td className="for opt">
                         {r.description ?? <span className="muted">Till sale</span>}
                       </td>
                       <td>
                         <Status status={r.status} flag={flags[r.id]} />
                       </td>
-                      <td>
+                      <td className="opt">
                         {r.paid_via === 'transfer' ? 'Stellar wallet' : r.paid_via ? 'Swipe' : ''}
                       </td>
                       <td>

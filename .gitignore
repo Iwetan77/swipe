@@ -20,3 +20,5 @@ playwright-report/
 *.tsbuildinfo
 test_snapshots/
 data/
+apps/web/AGENTS.md
+*.tsbuildinfo

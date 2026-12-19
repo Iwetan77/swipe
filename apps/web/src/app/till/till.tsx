@@ -84,7 +84,15 @@ export function Till() {
     return () => clearInterval(t)
   }, [sale])
 
-  if (business === undefined) return <div className="till on-card" aria-busy="true" />
+  if (business === undefined)
+    return (
+      <div className="till on-card" aria-busy="true">
+        <TopBar current="till" />
+        <main className="till-main">
+          <div className="rcard rcard-loading" />
+        </main>
+      </div>
+    )
 
   if (!business)
     return (
