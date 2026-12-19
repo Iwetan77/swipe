@@ -13,7 +13,16 @@
     "typecheck": "pnpm -r --if-present run typecheck",
     "lint": "biome check .",
     "format": "biome check --write .",
-    "test": "pnpm -r --if-present run test"
+    "test": "pnpm -r --if-present run test",
+    "contracts:test": "cd contracts && cargo test --workspace",
+    "contracts:build": "cd contracts && stellar contract build",
+    "verify:onchain": "tsx scripts/not-built.ts verify:onchain",
+    "e2e:sponsored-pay": "tsx scripts/not-built.ts e2e:sponsored-pay",
+    "e2e:accept": "tsx scripts/not-built.ts e2e:accept",
+    "e2e:web": "tsx scripts/not-built.ts e2e:web",
+    "e2e:control": "tsx scripts/not-built.ts e2e:control",
+    "e2e:move": "tsx scripts/not-built.ts e2e:move",
+    "demo": "tsx scripts/not-built.ts demo"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",
