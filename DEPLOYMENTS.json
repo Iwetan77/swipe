@@ -55,6 +55,11 @@
       "hash": "1837286ced63864538664f35d2f3f03922cb5375820176668a4ceda89d679874",
       "what": "business adds Swipe's invoicing key as a rule scoped to the invoice registry",
       "at": "2026-12-19T21:45:44.354Z"
+    },
+    "webCheckoutPay": {
+      "hash": "c916992e7874e7aa390e2d33872779ca6af675ef8d5c82582431d03cf2ab00e3",
+      "what": "browser passkey account pays a till charge by swipe (Phase 4 web gate)",
+      "at": "2026-12-19T23:47:10.634Z"
     }
   },
   "rejections": {
