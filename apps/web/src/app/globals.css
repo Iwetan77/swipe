@@ -1,0 +1,731 @@
+/*
+ * Swipe's visual system. A payment is a recharge card: deep card blue, card-stock paper, a
+ * silver foil panel, a red denomination tab. Archivo carries everything; its width axis gives
+ * the condensed denominations. Figures are always tabular.
+ */
+
+:root {
+  --card: #1e2b78;
+  --card-deep: #141c55;
+  --card-hi: #2b3ca0;
+  --on-card: #ffffff;
+  --on-card-2: #c9d0f5;
+  --paper: #f7f4ec;
+  --paper-edge: #e6e1d3;
+  --ground: #eceef3;
+  --ink: #10153a;
+  --ink-2: #4a5070;
+  --line: #d5d8e2;
+  --foil: #c9ccd3;
+  --foil-ink: #3e4350;
+  --red: #d3302a;
+  --green: #13784a;
+  --green-wash: #e3f1e9;
+  --amber: #8a4f00;
+  --amber-wash: #f8ecd6;
+  --error: #b3261e;
+
+  --page: var(--ground);
+  --focus: var(--card);
+  --radius-card: 14px;
+  --radius: 10px;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --sans: var(--font-archivo), system-ui, sans-serif;
+  --mono: var(--font-martian), ui-monospace, monospace;
+
+  color-scheme: light;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--page);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 16px;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+::selection {
+  background: var(--card);
+  color: var(--on-card);
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+a {
+  color: inherit;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+input,
+textarea {
+  font: inherit;
+  font-size: 16px; /* no zoom on focus in mobile Safari */
+}
+
+.mono {
+  font-family: var(--mono);
+  font-size: 0.8125em;
+  letter-spacing: 0;
+}
+
+.vh {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+html {
+  scrollbar-color: var(--foil) transparent;
+}
+
+/* ---------- Surfaces ---------- */
+
+.on-card {
+  --page: var(--card-deep);
+  --focus: #ffffff;
+  background: var(--card-deep);
+  color: var(--on-card);
+}
+
+/* ---------- Buttons ---------- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: var(--radius);
+  font-weight: 650;
+  font-size: 17px;
+  text-decoration: none;
+  transition:
+    background-color 160ms var(--ease-out),
+    transform 120ms var(--ease-out),
+    box-shadow 160ms var(--ease-out);
+  user-select: none;
+}
+
+.btn:active {
+  transform: scale(0.98);
+}
+
+.btn[disabled],
+.btn[aria-disabled="true"] {
+  cursor: not-allowed;
+  opacity: 0.55;
+  transform: none;
+}
+
+.btn-primary {
+  background: var(--card);
+  color: var(--on-card);
+  box-shadow:
+    0 1px 0 rgb(255 255 255 / 0.12) inset,
+    0 6px 16px -8px rgb(20 28 85 / 0.6);
+}
+
+.btn-paper {
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 6px 18px -10px rgb(0 0 0 / 0.55);
+}
+
+.btn-quiet {
+  background: transparent;
+  color: inherit;
+  box-shadow: inset 0 0 0 1.5px currentColor;
+}
+
+.btn-block {
+  width: 100%;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .btn-primary:hover:not([disabled]) {
+    background: var(--card-hi);
+  }
+  .btn-paper:hover:not([disabled]) {
+    background: #ffffff;
+  }
+}
+
+/* ---------- Fields ---------- */
+
+.field {
+  display: grid;
+  gap: 6px;
+}
+
+.field label {
+  font-weight: 600;
+  font-size: 15px;
+}
+
+.field input {
+  min-height: 52px;
+  padding: 0 14px;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius);
+  background: #ffffff;
+  color: var(--ink);
+  caret-color: var(--card);
+}
+
+.field input:focus-visible {
+  outline: none;
+  border-color: var(--card);
+  box-shadow: 0 0 0 3px rgb(30 43 120 / 0.22);
+}
+
+.hint {
+  color: var(--ink-2);
+  font-size: 14px;
+}
+
+.error {
+  color: var(--error);
+  font-weight: 600;
+  font-size: 15px;
+}
+
+.on-card .error {
+  color: #ffd0cc;
+}
+
+/* ---------- The recharge card ---------- */
+
+.rcard {
+  position: relative;
+  width: 100%;
+  border-radius: var(--radius-card);
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow:
+    0 1px 2px rgb(16 21 58 / 0.18),
+    0 18px 40px -18px rgb(16 21 58 / 0.55);
+  overflow: hidden;
+  isolation: isolate;
+  transition: filter 400ms var(--ease-out);
+}
+
+.rcard[data-void] {
+  filter: grayscale(1) contrast(0.9);
+}
+
+.rcard-face {
+  position: relative;
+  padding: 18px 20px 20px;
+  background:
+    radial-gradient(120% 80% at 100% 0%, rgb(255 255 255 / 0.1), transparent 60%), var(--card);
+  color: var(--on-card);
+}
+
+/* A fine printed line pattern, like the security print on a card face. */
+.rcard-face::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    -58deg,
+    rgb(255 255 255 / 0.035) 0 2px,
+    transparent 2px 9px
+  );
+  pointer-events: none;
+}
+
+.rcard-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.rcard-tab {
+  flex: none;
+  padding: 3px 10px 3px;
+  border-radius: 6px;
+  background: var(--red);
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  font-stretch: 112%;
+}
+
+.rcard-issuer {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--on-card-2);
+  font-weight: 600;
+  font-size: 15px;
+}
+
+.rcard-denom {
+  margin-top: 14px;
+  font-weight: 850;
+  font-stretch: 62%;
+  font-size: clamp(64px, 22vw, 96px);
+  line-height: 0.9;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+.rcard-cur {
+  display: inline-block;
+  margin-right: 0.04em;
+  font-size: 0.52em;
+  vertical-align: 0.62em;
+  font-weight: 700;
+  color: var(--on-card-2);
+}
+
+.rcard-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 22px;
+  margin: 16px 0 0;
+}
+
+.rcard-meta div {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.rcard-meta dt {
+  color: var(--on-card-2);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.rcard-meta dd {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* The tear line between face and stub: holes punched in a row, notches at both edges. */
+.rcard-perf {
+  position: relative;
+  height: 14px;
+  background:
+    radial-gradient(circle at 50% 50%, var(--paper-edge) 0 2.2px, transparent 2.7px) 0 50% / 12px
+    14px repeat-x,
+    linear-gradient(var(--card), var(--card)) 0 0 / 100% 7px no-repeat,
+    var(--paper);
+}
+
+.rcard-perf::before,
+.rcard-perf::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  width: 16px;
+  height: 16px;
+  margin-top: -8px;
+  border-radius: 50%;
+  background: var(--page);
+}
+
+.rcard-perf::before {
+  left: -8px;
+}
+
+.rcard-perf::after {
+  right: -8px;
+}
+
+.rcard-stub {
+  padding: 16px 20px 20px;
+  display: grid;
+  gap: 16px;
+}
+
+/* ---------- Foil ---------- */
+
+.foil-texture,
+.foil {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.55 0 0 0 0.35 0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E"),
+    linear-gradient(
+      112deg,
+      #b7bbc4 0%,
+      #e7e9ed 18%,
+      #c1c5cd 36%,
+      #f2f3f5 52%,
+      #b4b8c1 70%,
+      #dadde2 86%,
+      #c3c6cd 100%
+    );
+  color: var(--foil-ink);
+}
+
+.foil-wrap {
+  position: relative;
+  min-height: 92px;
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.foil-under {
+  display: grid;
+  place-items: center;
+  min-height: 92px;
+  padding: 14px 16px;
+  border-radius: var(--radius);
+  background: var(--green-wash);
+  text-align: center;
+}
+
+.foil {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 12px 16px;
+  border-radius: var(--radius);
+  clip-path: inset(0 0 0 0);
+  transition: clip-path 900ms cubic-bezier(0.65, 0, 0.35, 1);
+  text-align: center;
+}
+
+.foil-label {
+  font-weight: 650;
+  font-size: 16px;
+}
+
+.foil-wrap[data-scraped] .foil {
+  clip-path: inset(0 0 0 100%);
+}
+
+.paid-stamp {
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  color: var(--green);
+}
+
+.paid-word {
+  font-weight: 900;
+  font-stretch: 62%;
+  font-size: 56px;
+  line-height: 0.9;
+  letter-spacing: 0.02em;
+}
+
+.paid-detail {
+  color: var(--ink);
+  font-size: 14px;
+}
+
+.paid-detail a {
+  font-weight: 600;
+}
+
+/* ---------- Swipe to pay ---------- */
+
+.swipe {
+  position: relative;
+  height: 68px;
+  border-radius: 14px;
+  background: var(--card);
+  color: var(--on-card);
+  overflow: hidden;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.swipe-under {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 0 76px;
+  font-weight: 650;
+  font-size: 17px;
+  text-align: center;
+}
+
+.swipe-busy {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.swipe-foil {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 0 20px 0 76px;
+  font-weight: 700;
+  font-size: 17px;
+  will-change: clip-path;
+}
+
+.swipe-thumb {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border: 0;
+  border-radius: 11px;
+  background: var(--card);
+  color: var(--on-card);
+  box-shadow: 0 4px 12px -4px rgb(0 0 0 / 0.5);
+  touch-action: none;
+  cursor: grab;
+  will-change: transform;
+}
+
+.swipe-thumb:active {
+  cursor: grabbing;
+}
+
+.swipe-thumb:focus-visible {
+  outline-color: var(--red);
+}
+
+.swipe[data-disabled] .swipe-thumb {
+  cursor: default;
+}
+
+.swipe[data-phase="done"] {
+  background: var(--green);
+}
+
+.swipe[data-phase="done"] .swipe-thumb {
+  background: #ffffff;
+  color: var(--green);
+}
+
+.dots {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2.5px solid rgb(255 255 255 / 0.35);
+  border-top-color: #ffffff;
+  animation: spin 800ms linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ---------- QR, copy ---------- */
+
+.qr {
+  display: block;
+  margin: 0 auto;
+  padding: 10px;
+  border-radius: var(--radius);
+  background: #ffffff;
+  box-shadow: inset 0 0 0 1px var(--paper-edge);
+}
+
+.qr svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.copy {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 12px;
+  align-items: center;
+  padding: 10px 10px 10px 14px;
+  border-radius: var(--radius);
+  background: #ffffff;
+  box-shadow: inset 0 0 0 1px var(--paper-edge);
+}
+
+.copy-label {
+  grid-column: 1;
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.copy-value {
+  grid-column: 1;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.copy-btn {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--ground);
+  color: var(--ink);
+  font-weight: 600;
+  font-size: 14px;
+}
+
+/* ---------- Owner top bar ---------- */
+
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  min-height: 60px;
+  padding: 0 clamp(16px, 4vw, 32px);
+  background: var(--card);
+  color: var(--on-card);
+  --focus: #ffffff;
+}
+
+.topbar-brand {
+  text-decoration: none;
+}
+
+.mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 850;
+  font-stretch: 75%;
+  font-size: 24px;
+  letter-spacing: -0.01em;
+}
+
+.topbar-nav {
+  display: flex;
+  gap: 4px;
+}
+
+.topbar-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 8px;
+  color: var(--on-card-2);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.topbar-nav a[aria-current="page"] {
+  background: rgb(255 255 255 / 0.12);
+  color: var(--on-card);
+}
+
+.topbar-end {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-left: auto;
+  min-width: 0;
+}
+
+.topbar-biz {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.net {
+  flex: none;
+  padding: 3px 9px;
+  border-radius: 6px;
+  background: var(--red);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+@media (max-width: 560px) {
+  .topbar {
+    gap: 10px;
+  }
+  .topbar-biz {
+    display: none;
+  }
+  .topbar-nav a {
+    padding: 0 10px;
+  }
+}
+
+/* ---------- Motion preferences ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .btn,
+  .rcard,
+  .key {
+    transition: none;
+  }
+  .btn:active,
+  .key:active {
+    transform: none;
+  }
+  /* The foil goes in one quiet fade instead of a scrape. */
+  .foil {
+    transition: opacity 150ms linear;
+  }
+  .foil-wrap[data-scraped] .foil {
+    clip-path: inset(0 0 0 0);
+    opacity: 0;
+  }
+  .dots {
+    animation-duration: 2.4s;
+  }
+}

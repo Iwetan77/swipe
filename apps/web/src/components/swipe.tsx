@@ -1,0 +1,159 @@
+'use client'
+
+import { useCallback, useEffect, useRef } from 'react'
+import { ArrowRight, Check } from './icons'
+
+/*
+ * Swipe to pay. While the finger is down, the thumb IS the finger (direct transform writes, no
+ * React state per move); the foil to its left scrapes off as it goes. On release, a spring
+ * seeded with the release velocity either carries it home (commit) or snaps it back. Commits on
+ * distance (60% of the track) or on a quick flick past a quarter. Keyboard: the thumb is a
+ * button; Enter or Space pays. A pointer tap without a drag does nothing, so nobody pays by
+ * brushing the screen.
+ */
+
+type Phase = 'idle' | 'busy' | 'done'
+
+export function SwipeToPay(props: {
+  label: string
+  busyLabel: string
+  doneLabel: string
+  phase: Phase
+  disabled?: boolean
+  onCommit: () => void
+}) {
+  const track = useRef<HTMLDivElement>(null)
+  const thumb = useRef<HTMLButtonElement>(null)
+  const foil = useRef<HTMLDivElement>(null)
+  const x = useRef(0)
+  const anim = useRef<number | null>(null)
+  const { phase, onCommit } = props
+  const live = phase === 'idle' && !props.disabled
+
+  const max = useCallback(() => {
+    const t = track.current
+    const th = thumb.current
+    return t && th ? t.clientWidth - th.offsetWidth - 8 : 0
+  }, [])
+
+  const paint = useCallback((v: number) => {
+    x.current = v
+    if (thumb.current) thumb.current.style.transform = `translate3d(${v}px,0,0)`
+    if (foil.current) foil.current.style.clipPath = `inset(0 0 0 ${Math.max(0, v + 28)}px)`
+  }, [])
+
+  /** A damped spring from the current x to `to`, starting at `v0` px/ms. Interruptible. */
+  const springTo = useCallback(
+    (to: number, v0: number, done?: () => void) => {
+      if (anim.current) cancelAnimationFrame(anim.current)
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        paint(to)
+        done?.()
+        return
+      }
+      const k = 0.0009 // stiffness, per ms²
+      const c = 0.055 // damping, per ms
+      let v = v0
+      let last = performance.now()
+      const step = (now: number) => {
+        const dt = Math.min(32, now - last)
+        last = now
+        const a = -k * (x.current - to) - c * v
+        v += a * dt
+        const next = x.current + v * dt
+        if (Math.abs(next - to) < 0.5 && Math.abs(v) < 0.02) {
+          paint(to)
+          anim.current = null
+          done?.()
+          return
+        }
+        paint(next)
+        anim.current = requestAnimationFrame(step)
+      }
+      anim.current = requestAnimationFrame(step)
+    },
+    [paint],
+  )
+
+  // Busy or done: park the thumb at the end. Back to idle (an error): spring home.
+  useEffect(() => {
+    if (phase === 'idle') springTo(0, 0)
+    else paint(max())
+  }, [phase, max, paint, springTo])
+
+  useEffect(
+    () => () => {
+      if (anim.current) cancelAnimationFrame(anim.current)
+    },
+    [],
+  )
+
+  const onPointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (!live) return
+    e.currentTarget.setPointerCapture(e.pointerId)
+    if (anim.current) cancelAnimationFrame(anim.current)
+    const startX = e.clientX - x.current
+    const m = max()
+    let samples: { t: number; x: number }[] = [{ t: e.timeStamp, x: x.current }]
+    const move = (ev: PointerEvent) => {
+      let v = ev.clientX - startX
+      // Rubber band past either end: a fraction of the distance, never a dead stop.
+      if (v < 0) v *= 0.2
+      if (v > m) v = m + (v - m) * 0.2
+      paint(v)
+      samples.push({ t: ev.timeStamp, x: v })
+      samples = samples.filter((s) => ev.timeStamp - s.t < 80)
+    }
+    const up = (ev: PointerEvent) => {
+      thumb.current?.removeEventListener('pointermove', move)
+      thumb.current?.removeEventListener('pointerup', up)
+      thumb.current?.removeEventListener('pointercancel', up)
+      const first = samples[0]
+      const dt = first ? ev.timeStamp - first.t : 0
+      const vel = first && dt > 0 ? (x.current - first.x) / dt : 0
+      const commit =
+        ev.type === 'pointerup' && (x.current > m * 0.6 || (vel > 0.6 && x.current > m * 0.25))
+      if (commit) springTo(m, Math.max(vel, 0), onCommit)
+      else springTo(0, Math.min(vel, 0))
+    }
+    thumb.current?.addEventListener('pointermove', move)
+    thumb.current?.addEventListener('pointerup', up)
+    thumb.current?.addEventListener('pointercancel', up)
+  }
+
+  const onClick = (e: React.MouseEvent) => {
+    // detail 0: keyboard or assistive tech. A real tap does not pay; the swipe does.
+    if (e.detail === 0 && live) springTo(max(), 0, onCommit)
+  }
+
+  return (
+    <div className="swipe" ref={track} data-phase={phase} data-disabled={!live || undefined}>
+      <div className="swipe-under" aria-live="polite">
+        {phase === 'busy' ? (
+          <span className="swipe-busy">
+            <span className="dots" aria-hidden="true" />
+            {props.busyLabel}
+          </span>
+        ) : phase === 'done' ? (
+          <span>{props.doneLabel}</span>
+        ) : (
+          <span>Let go to pay</span>
+        )}
+      </div>
+      <div className="swipe-foil foil-texture" ref={foil} aria-hidden="true">
+        <span>{props.label}</span>
+      </div>
+      <button
+        type="button"
+        className="swipe-thumb"
+        ref={thumb}
+        onPointerDown={onPointerDown}
+        onClick={onClick}
+        aria-label={`${props.label}. Press Enter to pay.`}
+        aria-disabled={!live}
+      >
+        {phase === 'done' ? <Check size={24} /> : <ArrowRight size={24} />}
+      </button>
+    </div>
+  )
+}

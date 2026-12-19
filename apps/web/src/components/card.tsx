@@ -1,0 +1,75 @@
+import type { ReactNode } from 'react'
+import { dollars, serial } from '@/lib/format'
+
+/**
+ * A payment as a recharge card: the denomination you can read across a counter, a serial that
+ * matches the invoice on the chain, and a paper stub below the perforation for whatever the
+ * payer needs (a QR, the swipe, the receipt).
+ */
+export function RechargeCard(props: {
+  issuer: string
+  amount: string
+  asset: string
+  /** The registry invoice id; null before the card is issued. */
+  invoiceId: string | null
+  /** Shown instead of the serial (e.g. a date on a summary card). */
+  serialText?: string
+  note?: string | null
+  /** Grayscale: the card is spent or void (expired, cancelled). */
+  void?: boolean
+  children?: ReactNode
+  labelledBy?: string
+}) {
+  return (
+    <article
+      className="rcard"
+      data-void={props.void || undefined}
+      aria-labelledby={props.labelledBy}
+    >
+      <div className="rcard-face">
+        <header className="rcard-top">
+          <span className="rcard-tab">{props.asset}</span>
+          <span className="rcard-issuer">{props.issuer}</span>
+        </header>
+        <p className="rcard-denom" id={props.labelledBy}>
+          <span className="rcard-cur">$</span>
+          {dollars(props.amount)}
+        </p>
+        <dl className="rcard-meta">
+          <div>
+            <dt>{props.serialText ? 'Date' : 'Serial'}</dt>
+            <dd className="mono">
+              {props.serialText ??
+                (props.invoiceId ? serial(props.invoiceId) : 'Issued when you charge')}
+            </dd>
+          </div>
+          {props.note ? (
+            <div>
+              <dt>For</dt>
+              <dd>{props.note}</dd>
+            </div>
+          ) : null}
+        </dl>
+      </div>
+      <div className="rcard-perf" aria-hidden="true" />
+      {props.children ? <div className="rcard-stub">{props.children}</div> : null}
+    </article>
+  )
+}
+
+/**
+ * The silver panel. It covers the result until the chain says so, then scrapes away left to
+ * right. Under it: whatever the card reveals (PAID, a receipt).
+ */
+export function Foil(props: { scraped: boolean; label: ReactNode; children: ReactNode }) {
+  return (
+    <div className="foil-wrap" data-scraped={props.scraped || undefined}>
+      <div className="foil-under" aria-hidden={!props.scraped}>
+        {props.children}
+      </div>
+      <div className="foil" aria-hidden={props.scraped}>
+        <span className="foil-label">{props.label}</span>
+      </div>
+    </div>
+  )
+}
