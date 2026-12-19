@@ -35,7 +35,38 @@
       "hash": "f4ff764bb721d0f0af45d92b812b960f107ede1522b9b738b8d82ce7b7f0c27a",
       "what": "zero-XLM passkey account pays invoice 1603064034574757978 through the registry, fee sponsored via channels",
       "at": "2026-12-19T20:14:14.393Z"
+    },
+    "acceptCheckoutPay": {
+      "hash": "c14da7b7cc847e00e33ca7f21f8a8712fca4cabf347965e128b5741cdb3d436d",
+      "what": "checkout: passkey account pays intent A through the registry (fee sponsored)",
+      "at": "2026-12-19T20:35:24.412Z"
+    },
+    "acceptPlainTransfer": {
+      "hash": "81f808805fee54c65e05c91f38eb62888ea11d40bb9a3de0b1b92953dcc5a118",
+      "what": "plain wallet pays intent B by USDC transfer to its muxed address WDEAM4RGRCP3WHV6JWWIKSZXRQA5DDHWVAMS2XD6TPXGFFKWLSIR27WQVV3GUI4GERDUO",
+      "at": "2026-12-19T20:35:24.414Z"
+    },
+    "acceptWrongAmountTransfer": {
+      "hash": "5521791c8eb2e08214d7fbe3494c0e0d61800bf1e1b0702dea04585133474795",
+      "what": "plain wallet sends 1 unit short to intent C; Swipe records wrong_amount and does not settle",
+      "at": "2026-12-19T20:35:24.470Z"
+    },
+    "invoicingKeyRule": {
+      "hash": "aeda155e66cde1c903e6d523e6cb7c0529d07215a65e9e8987e8d6cae0d87919",
+      "what": "business adds Swipe's invoicing key as a rule scoped to the invoice registry",
+      "at": "2026-12-19T20:35:24.472Z"
     }
   },
-  "rejections": {}
+  "rejections": {
+    "replayPayment": {
+      "what": "paying an already-paid invoice through the registry",
+      "reason": "Error(Contract, #3) NotOpen",
+      "at": "2026-12-19T20:35:24.474Z"
+    },
+    "wrongAmountPayment": {
+      "what": "paying an invoice with the wrong amount through the registry",
+      "reason": "Error(Contract, #5) WrongAmount",
+      "at": "2026-12-19T20:35:24.474Z"
+    }
+  }
 }
