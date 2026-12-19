@@ -1,5 +1,6 @@
 export * from './account.js'
 export * from './fund.js'
+export * from './muxed.js'
 export * from './network.js'
 export * from './registry.js'
 export * from './submit.js'
