@@ -1,0 +1,76 @@
+import { Hono } from 'hono'
+import { cors } from 'hono/cors'
+import { streamSSE } from 'hono/streaming'
+import { ZodError } from 'zod'
+import { requireBusiness } from './auth.js'
+import type { Deps, Env } from './context.js'
+import { ApiError, onError } from './errors.js'
+import { businessRoutes } from './routes/businesses.js'
+import { checkoutRoutes } from './routes/checkout.js'
+import { intentRoutes } from './routes/intents.js'
+import { productRoutes } from './routes/products.js'
+
+/** Live listeners per business, for the dashboard's tape (Server-Sent Events). */
+export type Listeners = Map<string, Set<(e: { type: string; data: unknown }) => void>>
+
+export function createApp(deps: Deps, listeners: Listeners = new Map()) {
+  const app = new Hono<Env>()
+  app.use(
+    '*',
+    cors({
+      origin: (o) => o,
+      allowHeaders: ['authorization', 'content-type', 'idempotency-key'],
+      exposeHeaders: ['idempotent-replayed'],
+    }),
+  )
+  app.onError((err, c) => {
+    if (err instanceof ZodError)
+      return onError(
+        new ApiError(
+          400,
+          'invalid_request',
+          err.issues.map((i) => `${i.path.join('.') || 'body'}: ${i.message}`).join('; '),
+        ),
+        c,
+      )
+    if (err instanceof SyntaxError)
+      return onError(new ApiError(400, 'invalid_json', 'The body is not valid JSON.'), c)
+    if (err instanceof RangeError)
+      return onError(new ApiError(400, 'invalid_request', err.message), c)
+    return onError(err, c)
+  })
+
+  app.get('/health', (c) => c.json({ ok: true, service: 'swipe-api' }))
+  app.route('/', businessRoutes(deps))
+  app.route('/', productRoutes(deps))
+  app.route('/', intentRoutes(deps))
+  app.route('/', checkoutRoutes(deps))
+
+  /** Live events for one business: payments created and paid, as they happen. */
+  app.get('/v1/events', requireBusiness(deps), (c) => {
+    const id = c.get('business').id
+    return streamSSE(c, async (stream) => {
+      const send = (e: { type: string; data: unknown }) =>
+        void stream.writeSSE({ event: e.type, data: JSON.stringify(e.data) })
+      const set = listeners.get(id) ?? new Set()
+      set.add(send)
+      listeners.set(id, set)
+      stream.onAbort(() => {
+        set.delete(send)
+      })
+      while (!stream.aborted) {
+        await stream.writeSSE({ event: 'ping', data: '{}' })
+        await stream.sleep(15_000)
+      }
+    })
+  })
+
+  app.notFound((c) => c.json({ error: { code: 'not_found', message: 'No such route.' } }, 404))
+  return app
+}
+
+export function publisher(listeners: Listeners) {
+  return (businessId: string, event: { type: string; data: unknown }) => {
+    for (const send of listeners.get(businessId) ?? []) send(event)
+  }
+}

@@ -19,3 +19,4 @@ playwright-report/
 .DS_Store
 *.tsbuildinfo
 test_snapshots/
+data/
