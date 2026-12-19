@@ -1,0 +1,7 @@
+#!/bin/sh
+# Rejects any commit message that credits a tool or assistant as an author.
+# This pattern is the one place these words are allowed to appear in the repo.
+if grep -qiE 'co-authored-by|claude|anthropic|generated with' "$1"; then
+  echo "commit-msg: attribution lines are not allowed in this repo" >&2
+  exit 1
+fi
