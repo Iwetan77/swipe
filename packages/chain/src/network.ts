@@ -70,7 +70,7 @@ const base = NETWORKS[networkName]
 
 export const network = {
   name: networkName,
-  rpcUrl: process.env.STELLAR_RPC_URL || base.rpcUrl,
+  rpcUrl: process.env.STELLAR_RPC_URL || process.env.NEXT_PUBLIC_STELLAR_RPC_URL || base.rpcUrl,
   horizonUrl: process.env.STELLAR_HORIZON_URL || base.horizonUrl,
   passphrase: base.passphrase,
   explorer: base.explorer,
