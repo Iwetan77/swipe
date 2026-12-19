@@ -16,18 +16,18 @@ pay staff and suppliers.
 
 ## Status
 
-| Feature                                                          | Status    |
-| ---------------------------------------------------------------- | --------- |
-| Invoice registry contract (pay once, emits receipt event)        | not built |
-| Passkey business account, zero-XLM sponsored payment             | not built |
-| Payment intents, hosted checkout, chain watcher, signed webhooks | not built |
-| Payments from outside wallets (muxed address) settle             | not built |
-| Phone till, dashboard live tape                                  | not built |
-| Staff / agent / card keys with on-chain spend policy             | not built |
-| Agent payments over x402                                         | not built |
-| Invoices anyone can pay, batch payouts                           | not built |
-| Naira cash-out (Daya)                                            | not built |
-| Money in from other chains (CCTP)                                | not built |
+| Feature                                                          | Status                                                                                 |
+| ---------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| Invoice registry contract (pay once, emits receipt event)        | **live** on testnet                                                                    |
+| Passkey account pays an invoice holding zero XLM, fee sponsored  | **live** on testnet, by script (`pnpm e2e:sponsored-pay`); in the browser from Phase 4 |
+| Payment intents, hosted checkout, chain watcher, signed webhooks | not built                                                                              |
+| Payments from outside wallets (muxed address) settle             | not built                                                                              |
+| Phone till, dashboard live tape                                  | not built                                                                              |
+| Staff / agent / card keys with on-chain spend policy             | not built                                                                              |
+| Agent payments over x402                                         | not built                                                                              |
+| Invoices anyone can pay, batch payouts                           | not built                                                                              |
+| Naira cash-out (Daya)                                            | not built                                                                              |
+| Money in from other chains (CCTP)                                | not built                                                                              |
 
 ## How to run
 
@@ -37,6 +37,16 @@ pnpm check
 ```
 
 `pnpm demo` (one command for the whole demo) arrives with Phase 7.
+
+## How the zero-XLM payment works
+
+A passkey account is a smart contract (OpenZeppelin stellar-accounts v0.8.0). It never signs a
+transaction envelope; it signs only the authorization for the exact call (`pay` this invoice,
+and the USDC transfer inside it). OpenZeppelin Channels, or Swipe's own sponsor account if
+Channels is unavailable, wraps that in a transaction and pays the fee. `pnpm e2e:sponsored-pay`
+proves it on testnet: it checks the account holds 0 XLM before and after paying. In scripts
+the passkey is a software P-256 key (`packages/chain/src/virtual-passkey.ts`) checked by the same
+on-chain WebAuthn verifier; in the browser it is the device's own passkey.
 
 ## Security
 
