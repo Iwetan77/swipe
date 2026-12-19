@@ -19,7 +19,7 @@
     "verify:onchain": "tsx scripts/verify-onchain.ts",
     "e2e:sponsored-pay": "tsx scripts/e2e/sponsored-pay.ts",
     "e2e:accept": "tsx scripts/e2e/accept.ts",
-    "e2e:web": "tsx scripts/not-built.ts e2e:web",
+    "e2e:web": "tsx scripts/e2e/web.ts",
     "e2e:control": "tsx scripts/not-built.ts e2e:control",
     "e2e:move": "tsx scripts/not-built.ts e2e:move",
     "demo": "tsx scripts/not-built.ts demo",
@@ -27,12 +27,13 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",
+    "@playwright/test": "1.66.1",
     "@stellar/stellar-sdk": "^17.5.0",
+    "@swipe/chain": "workspace:*",
+    "@swipe/sdk": "workspace:*",
     "@types/node": "^22.19.0",
     "tsx": "4.23.16",
     "typescript": "6.0.3",
-    "vitest": "5.1.2",
-    "@swipe/chain": "workspace:*",
-    "@swipe/sdk": "workspace:*"
+    "vitest": "5.1.2"
   }
 }

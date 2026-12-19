@@ -1,0 +1,60 @@
+/**
+ * Phase 4 gate: the web app end to end on testnet, in a real browser with virtual passkey
+ * devices. An owner sets up a business and charges on the till; a customer pays on the
+ * hosted checkout by swiping; the till flips to Paid and the dashboard tape updates live.
+ * Screenshots land in docs/screenshots.
+ */
+import '../lib/load-env.js'
+import { type ChildProcess, spawn, spawnSync } from 'node:child_process'
+import { startApi } from '../lib/api-process.js'
+
+const API_PORT = 8799
+const WEB_PORT = 3100
+const WEB_URL = `http://localhost:${WEB_PORT}`
+const API_URL = `http://localhost:${API_PORT}`
+
+const step = (s: string) => console.log(`\nweb: ${s}`)
+
+step('building the web app')
+const build = spawnSync('pnpm', ['--filter', '@swipe/web', 'build'], {
+  stdio: 'inherit',
+  env: { ...process.env, API_URL },
+})
+if (build.status !== 0) process.exit(build.status ?? 1)
+
+step('starting the API on a fresh database')
+const api = await startApi(API_PORT, { WEB_URL })
+
+step('starting the web app')
+const web: ChildProcess = spawn(
+  'pnpm',
+  ['--filter', '@swipe/web', 'exec', 'next', 'start', '--port', String(WEB_PORT)],
+  {
+    env: { ...process.env, API_URL, PORT: String(WEB_PORT) },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  },
+)
+web.stderr?.on('data', (c: Buffer) => process.stderr.write(`    [web] ${c}`))
+let up = false
+for (let i = 0; i < 120 && !up; i++) {
+  try {
+    up = (await fetch(`${WEB_URL}/`)).ok
+  } catch {}
+  if (!up) await new Promise((r) => setTimeout(r, 500))
+}
+
+let code = 1
+try {
+  if (!up) throw new Error('web app did not start')
+  step('running the browser test')
+  const run = spawnSync('pnpm', ['exec', 'playwright', 'test'], {
+    stdio: 'inherit',
+    env: { ...process.env, WEB_URL, API_URL },
+  })
+  code = run.status ?? 1
+} finally {
+  web.kill('SIGTERM')
+  api.stop()
+}
+console.log(code === 0 ? '\nweb: passed' : '\nweb: FAILED')
+process.exit(code)
