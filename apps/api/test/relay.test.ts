@@ -29,12 +29,14 @@ function invoke(contract: string, fn: string) {
 
 function opFunc(op: unknown): xdr.HostFunction {
   // Operation builders return an xdr.Operation; its body carries the host function.
-  const built = op as xdr.Operation
-  return built.body.invokeHostFunctionOp.hostFunction
+  const body = (op as xdr.Operation).body
+  if (body.type !== 'invokeHostFunction') throw new Error('not a host function operation')
+  return body.invokeHostFunctionOp.hostFunction
 }
 
 /** An auth entry signed (in shape) by `address` for `func`. */
 function authBy(address: string, func: xdr.HostFunction) {
+  if (func.type !== 'hostFunctionTypeInvokeContract') throw new Error('not a contract call')
   return new xdr.SorobanAuthorizationEntry({
     credentials: xdr.SorobanCredentials.sorobanCredentialsAddress(
       new xdr.SorobanAddressCredentials({
