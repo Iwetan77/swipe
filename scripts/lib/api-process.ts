@@ -24,12 +24,9 @@ export async function startApi(port: number, extraEnv: Record<string, string> = 
       stdio: ['ignore', 'pipe', 'pipe'],
     },
   )
-  const prefix = (chunk: Buffer) =>
-    chunk
-      .toString()
-      .split('\n')
-      .filter(Boolean)
-      .forEach((l) => console.log(`    [api] ${l}`))
+  const prefix = (chunk: Buffer) => {
+    for (const line of chunk.toString().split('\n')) if (line) console.log(`    [api] ${line}`)
+  }
   child.stdout?.on('data', prefix)
   child.stderr?.on('data', prefix)
   const url = `http://localhost:${port}`

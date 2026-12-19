@@ -16,18 +16,18 @@ pay staff and suppliers.
 
 ## Status
 
-| Feature                                                          | Status                                                                                 |
-| ---------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| Invoice registry contract (pay once, emits receipt event)        | **live** on testnet                                                                    |
-| Passkey account pays an invoice holding zero XLM, fee sponsored  | **live** on testnet, by script (`pnpm e2e:sponsored-pay`); in the browser from Phase 4 |
-| Payment intents, hosted checkout, chain watcher, signed webhooks | not built                                                                              |
-| Payments from outside wallets (muxed address) settle             | not built                                                                              |
-| Phone till, dashboard live tape                                  | not built                                                                              |
-| Staff / agent / card keys with on-chain spend policy             | not built                                                                              |
-| Agent payments over x402                                         | not built                                                                              |
-| Invoices anyone can pay, batch payouts                           | not built                                                                              |
-| Naira cash-out (Daya)                                            | not built                                                                              |
-| Money in from other chains (CCTP)                                | not built                                                                              |
+| Feature                                                                               | Status                                                                                       |
+| ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Invoice registry contract (pay once, emits receipt event)                             | **live** on testnet                                                                          |
+| Passkey account pays an invoice holding zero XLM, fee sponsored                       | **live** on testnet, by script (`pnpm e2e:sponsored-pay`); in the browser from Phase 4       |
+| Payment intents (Idempotency-Key, server-side prices), chain watcher, signed webhooks | **live** on testnet via the API and SDK (`pnpm e2e:accept`); hosted checkout page in Phase 4 |
+| Payments from any wallet to the invoice's muxed address settle                        | **live** on testnet (`pnpm e2e:accept`)                                                      |
+| Phone till, dashboard live tape                                                       | not built                                                                                    |
+| Staff / agent / card keys with on-chain spend policy                                  | not built                                                                                    |
+| Agent payments over x402                                                              | not built                                                                                    |
+| Invoices anyone can pay, batch payouts                                                | not built                                                                                    |
+| Naira cash-out (Daya)                                                                 | not built                                                                                    |
+| Money in from other chains (CCTP)                                                     | not built                                                                                    |
 
 ## How to run
 
