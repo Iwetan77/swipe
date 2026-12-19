@@ -18,7 +18,7 @@
     "contracts:build": "cd contracts && stellar contract build",
     "verify:onchain": "tsx scripts/verify-onchain.ts",
     "e2e:sponsored-pay": "tsx scripts/e2e/sponsored-pay.ts",
-    "e2e:accept": "tsx scripts/not-built.ts e2e:accept",
+    "e2e:accept": "tsx scripts/e2e/accept.ts",
     "e2e:web": "tsx scripts/not-built.ts e2e:web",
     "e2e:control": "tsx scripts/not-built.ts e2e:control",
     "e2e:move": "tsx scripts/not-built.ts e2e:move",
@@ -32,6 +32,7 @@
     "tsx": "4.23.16",
     "typescript": "6.0.3",
     "vitest": "5.1.2",
-    "@swipe/chain": "workspace:*"
+    "@swipe/chain": "workspace:*",
+    "@swipe/sdk": "workspace:*"
   }
 }

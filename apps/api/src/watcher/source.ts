@@ -51,7 +51,10 @@ export function toPayment(e: rpc.Api.EventResponse): PaymentEvent | null {
     // A plain transfer carries an invoice id only when it was sent to a muxed address:
     // then the data is { amount, to_muxed_id }. A bare amount has no invoice to match.
     if (typeof value !== 'object' || value === null || !('to_muxed_id' in value)) return null
-    const data = value as { amount: bigint; to_muxed_id: bigint }
+    const data = value as { amount: unknown; to_muxed_id: unknown }
+    // A classic payment with a text or hash memo reports that memo as to_muxed_id (a string or
+    // bytes). Only a numeric id can be an invoice id; anything else isn't for an invoice.
+    if (typeof data.to_muxed_id !== 'bigint' || typeof data.amount !== 'bigint') return null
     return {
       ...base,
       kind: 'transfer',
@@ -84,7 +87,16 @@ export async function readEvents(
     limit: 200,
     ...('cursor' in from ? { cursor: from.cursor } : { startLedger: from.startLedger }),
   })
-  const payments = res.events.map(toPayment).filter((p): p is PaymentEvent => p !== null)
+  const payments: PaymentEvent[] = []
+  for (const e of res.events) {
+    // One event we can't read must never stall the watcher: log it and move on.
+    try {
+      const p = toPayment(e)
+      if (p) payments.push(p)
+    } catch (err) {
+      console.warn(`watcher: skipped unreadable event ${e.id}: ${(err as Error).message}`)
+    }
+  }
   return {
     payments,
     cursor: res.cursor,

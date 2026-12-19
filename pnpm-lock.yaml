@@ -17,6 +17,9 @@ importers:
       '@swipe/chain':
         specifier: workspace:*
         version: link:packages/chain
+      '@swipe/sdk':
+        specifier: workspace:*
+        version: link:packages/sdk
       '@types/node':
         specifier: ^22.19.0
         version: 22.20.8
