@@ -16,27 +16,47 @@ pay staff and suppliers.
 
 ## Status
 
-| Feature                                                                               | Status                                                                                       |
-| ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| Invoice registry contract (pay once, emits receipt event)                             | **live** on testnet                                                                          |
-| Passkey account pays an invoice holding zero XLM, fee sponsored                       | **live** on testnet, by script (`pnpm e2e:sponsored-pay`); in the browser from Phase 4       |
-| Payment intents (Idempotency-Key, server-side prices), chain watcher, signed webhooks | **live** on testnet via the API and SDK (`pnpm e2e:accept`); hosted checkout page in Phase 4 |
-| Payments from any wallet to the invoice's muxed address settle                        | **live** on testnet (`pnpm e2e:accept`)                                                      |
-| Phone till, dashboard live tape                                                       | not built                                                                                    |
-| Staff / agent / card keys with on-chain spend policy                                  | not built                                                                                    |
-| Agent payments over x402                                                              | not built                                                                                    |
-| Invoices anyone can pay, batch payouts                                                | not built                                                                                    |
-| Naira cash-out (Daya)                                                                 | not built                                                                                    |
-| Money in from other chains (CCTP)                                                     | not built                                                                                    |
+| Feature                                                                               | Status                                                                                        |
+| ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Invoice registry contract (pay once, emits receipt event)                             | **live** on testnet                                                                           |
+| Passkey account pays an invoice holding zero XLM, fee sponsored                       | **live** on testnet, in the browser (`pnpm e2e:web`) and by script (`pnpm e2e:sponsored-pay`) |
+| Payment intents (Idempotency-Key, server-side prices), chain watcher, signed webhooks | **live** on testnet via the API and SDK (`pnpm e2e:accept`)                                   |
+| Payments from any wallet to the invoice's muxed address settle                        | **live** on testnet (`pnpm e2e:accept`)                                                       |
+| Hosted checkout: swipe to pay with a passkey, or pay from any Stellar wallet          | **live** on testnet (`pnpm e2e:web` covers the passkey path)                                  |
+| Phone till (keypad, QR, flips to Paid from the chain) and dashboard with a live tape  | **live** on testnet (`pnpm e2e:web`)                                                          |
+| Test dollars for a new payer's account                                                | **testnet only**: 5 test USDC once per account, from Swipe's sponsor                          |
+| Staff / agent / card keys with on-chain spend policy                                  | not built                                                                                     |
+| Agent payments over x402                                                              | not built                                                                                     |
+| Invoices anyone can pay, batch payouts                                                | not built                                                                                     |
+| Naira cash-out (Daya)                                                                 | not built                                                                                     |
+| Money in from other chains (CCTP)                                                     | not built                                                                                     |
 
 ## How to run
 
 ```bash
 pnpm install
+pnpm setup                  # makes .env and funds testnet keys with Friendbot
 pnpm check
+pnpm --filter @swipe/api dev   # API on :8787
+pnpm --filter @swipe/web dev   # web on :3000: /start, /till, /pay/<id>, /dashboard
 ```
 
-`pnpm demo` (one command for the whole demo) arrives with Phase 7.
+Passkeys need a secure origin: `localhost` works; to use a phone, serve the web app over HTTPS
+(any tunnel). `pnpm demo` (one command for the whole demo) arrives with Phase 7.
+
+## The web app
+
+- `/start`: an owner makes a business account with a passkey (one approval to create it, one
+  to let Swipe issue invoices for it). Swipe pays both network fees.
+- `/till`: type an amount, show the card's QR. The foil scrapes away to **PAID** when the chain
+  watcher sees the payment, with a link to the transaction.
+- `/pay/<id>`: the customer swipes to pay. A first-time payer's passkey makes their account on
+  the spot. Payers with a Stellar wallet send the exact amount to the invoice's address instead.
+- `/dashboard`: today's takings and a live tape of payments with proof links.
+
+The business's secret API key stays in an httpOnly cookie; the web server adds it to API calls.
+Swipe sponsors fees only for an allowlist of calls: deploying a Swipe passkey account, an
+account adding a rule to itself, and paying a checkout's exact invoice.
 
 ## How the zero-XLM payment works
 
