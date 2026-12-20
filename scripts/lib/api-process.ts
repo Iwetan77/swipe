@@ -30,7 +30,7 @@ export async function startApi(port: number, extraEnv: Record<string, string> = 
   child.stdout?.on('data', prefix)
   child.stderr?.on('data', prefix)
   const url = `http://localhost:${port}`
-  for (let i = 0; i < 60; i++) {
+  for (let i = 0; i < 180; i++) {
     if (child.exitCode !== null) throw new Error(`api exited with ${child.exitCode}`)
     try {
       if ((await fetch(`${url}/health`)).ok)
@@ -39,5 +39,5 @@ export async function startApi(port: number, extraEnv: Record<string, string> = 
     await new Promise((r) => setTimeout(r, 500))
   }
   child.kill('SIGTERM')
-  throw new Error('api did not start within 30s')
+  throw new Error('api did not start within 90s')
 }

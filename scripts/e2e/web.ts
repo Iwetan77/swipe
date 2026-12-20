@@ -8,7 +8,8 @@ import '../lib/load-env.js'
 import { type ChildProcess, spawn, spawnSync } from 'node:child_process'
 import { startApi } from '../lib/api-process.js'
 
-const API_PORT = 8799
+// Override when something else on the machine already listens on 8799.
+const API_PORT = Number(process.env.E2E_API_PORT ?? 8799)
 const WEB_PORT = 3100
 const WEB_URL = `http://localhost:${WEB_PORT}`
 const API_URL = `http://localhost:${API_PORT}`
