@@ -64,7 +64,7 @@ test('till charges, checkout pays by swipe, tape updates live', async ({ browser
   await ownerPage.screenshot({ path: `${SHOTS}/till-entry-390.png` })
   await ownerPage.getByRole('button', { name: 'Charge $1.25' }).click()
   await expect(ownerPage.getByText('Waiting for payment')).toBeVisible({ timeout: 120_000 })
-  const link = (await ownerPage.locator('.copy-value').first().textContent())?.trim()
+  const link = await ownerPage.locator('.copy[data-value]').first().getAttribute('data-value')
   expect(link).toMatch(/\/pay\/pi_/)
   await ownerPage.screenshot({ path: `${SHOTS}/till-waiting-390.png` })
 
