@@ -26,6 +26,7 @@ export type Outcome =
   | 'wrong_amount'
   | 'wrong_token'
   | 'expired'
+  | 'canceled'
   | 'unknown_invoice'
   | 'not_ours'
   | 'already_seen'
@@ -83,6 +84,8 @@ function settleInTx(sqlite: DatabaseSync, ev: PaymentEvent, now: number): Settle
   else if (ev.token !== intent.token) outcome = 'wrong_token'
   else if (ev.amount !== BigInt(intent.amount)) outcome = 'wrong_amount'
   else if (intent.status === 'paid') outcome = 'duplicate'
+  // Money for a charge the business cancelled: recorded for the business to send back.
+  else if (intent.status === 'canceled') outcome = 'canceled'
   else if (ev.kind === 'transfer' && ev.closedAt > intent.expires_at) outcome = 'expired'
   else {
     // The only place an intent becomes paid. The status guard makes it happen once.

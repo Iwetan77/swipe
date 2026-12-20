@@ -97,6 +97,15 @@ describe('settle', () => {
     expect(s.status().status).toBe('requires_payment')
   })
 
+  it('does not settle money sent to a cancelled charge', async () => {
+    const s = await paidSetup()
+    s.deps.db.sqlite
+      .prepare("UPDATE payment_intents SET status = 'canceled' WHERE id = ?")
+      .run(s.intent.id)
+    expect(settle(s.deps.db.sqlite, s.event(), NOW).outcome).toBe('canceled')
+    expect(s.status().status).toBe('canceled')
+  })
+
   it('skips money for accounts it does not serve, and unknown invoices', async () => {
     const s = await paidSetup()
     expect(settle(s.deps.db.sqlite, s.event({ to: 'CSOMEONEELSE' }), NOW).outcome).toBe('not_ours')

@@ -1,11 +1,17 @@
-import { contracts, payToAddress } from '@swipe/chain'
+import { ChainRejected, contracts, payToAddress } from '@swipe/chain'
 import { toBaseUnits } from '@swipe/sdk'
 import { and, asc, desc, eq, inArray } from 'drizzle-orm'
 import { Hono } from 'hono'
 import { z } from 'zod'
 import { requireActive, requireBusiness } from '../auth.js'
 import type { Business, Deps, Env } from '../context.js'
-import { chainPayments, isUniqueViolation, paymentIntents, products } from '../db/index.js'
+import {
+  businesses,
+  chainPayments,
+  isUniqueViolation,
+  paymentIntents,
+  products,
+} from '../db/index.js'
 import { ApiError } from '../errors.js'
 import { newId, newInvoiceId, sha256 } from '../ids.js'
 import { intentJson } from '../serialize.js'
@@ -128,6 +134,56 @@ export function intentRoutes(deps: Deps) {
       )
     if (!row) throw new ApiError(404, 'not_found', 'No such payment intent.')
     return c.json(intentJson(row))
+  })
+
+  /**
+   * Cancel an open charge. The registry invoice is cancelled first, so Swipe checkout can't pay
+   * it afterwards; then the intent closes, but only if nothing settled it in the meantime.
+   */
+  app.post('/v1/payment_intents/:id/cancel', async (c) => {
+    const business = c.get('business')
+    const [row] = await deps.db
+      .select()
+      .from(paymentIntents)
+      .where(
+        and(eq(paymentIntents.id, c.req.param('id')), eq(paymentIntents.businessId, business.id)),
+      )
+    if (!row) throw new ApiError(404, 'not_found', 'No such payment intent.')
+    if (row.status === 'canceled') return c.json(intentJson(row))
+    if (row.status !== 'requires_payment')
+      throw new ApiError(409, 'not_open', `This payment is ${row.status}; it can't be cancelled.`)
+
+    if (row.onChain) {
+      const [b] = await deps.db.select().from(businesses).where(eq(businesses.id, business.id))
+      if (!b || b.invoicingRuleId === null)
+        throw new ApiError(409, 'not_active', 'Add the invoicing key first.')
+      try {
+        await deps.chain.cancelInvoice(
+          { account: b.account, ruleId: b.invoicingRuleId, secret: b.invoicingSecret },
+          BigInt(row.invoiceId),
+        )
+      } catch (err) {
+        // NotOpen: the invoice was paid (or closed) on-chain a moment ago; the watcher settles it.
+        if (err instanceof ChainRejected)
+          throw new ApiError(
+            409,
+            'not_open',
+            'This payment just went through; it can’t be cancelled.',
+          )
+        throw err
+      }
+    }
+
+    await deps.db
+      .update(paymentIntents)
+      .set({ status: 'canceled' })
+      .where(and(eq(paymentIntents.id, row.id), eq(paymentIntents.status, 'requires_payment')))
+    const [after] = await deps.db.select().from(paymentIntents).where(eq(paymentIntents.id, row.id))
+    if (!after) throw new ApiError(404, 'not_found', 'No such payment intent.')
+    if (after.status !== 'canceled')
+      throw new ApiError(409, 'not_open', `This payment is ${after.status}; it can't be cancelled.`)
+    deps.publish(business.id, { type: 'payment_intent.canceled', data: intentJson(after) })
+    return c.json(intentJson(after))
   })
 
   /** Every on-chain payment seen for this intent and its outcome (settled, duplicate, wrong_amount…). */
