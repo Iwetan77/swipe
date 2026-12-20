@@ -22,3 +22,4 @@ test_snapshots/
 data/
 apps/web/AGENTS.md
 *.tsbuildinfo
+apps/web/next-env.d.ts
