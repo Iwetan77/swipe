@@ -1,11 +1,11 @@
 'use client'
 
-import { useCallback, useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { ArrowRight, Check } from './icons'
 
 /*
  * Swipe to pay. While the finger is down, the thumb IS the finger (direct transform writes, no
- * React state per move); the foil to its left scrapes off as it goes. On release, a spring
+ * React state per move); the cover to its left pulls back as it goes. On release, a spring
  * seeded with the release velocity either carries it home (commit) or snaps it back. Commits on
  * distance (60% of the track) or on a quick flick past a quarter. Keyboard: the thumb is a
  * button; Enter or Space pays. A pointer tap without a drag does nothing, so nobody pays by
@@ -28,7 +28,11 @@ export function SwipeToPay(props: {
   const x = useRef(0)
   const anim = useRef<number | null>(null)
   const { phase, onCommit } = props
-  const live = phase === 'idle' && !props.disabled
+  // The page arrives drawn by the server before its script runs; until then the thumb can't be
+  // dragged, so it says so (dimmed, and data-ready absent) instead of ignoring the finger.
+  const [ready, setReady] = useState(false)
+  useEffect(() => setReady(true), [])
+  const live = ready && phase === 'idle' && !props.disabled
 
   const max = useCallback(() => {
     const t = track.current
@@ -113,8 +117,12 @@ export function SwipeToPay(props: {
       const vel = first && dt > 0 ? (x.current - first.x) / dt : 0
       const commit =
         ev.type === 'pointerup' && (x.current > m * 0.6 || (vel > 0.6 && x.current > m * 0.25))
-      if (commit) springTo(m, Math.max(vel, 0), onCommit)
-      else springTo(0, Math.min(vel, 0))
+      // The payment starts the moment the finger lets go past the line. The spring only finishes
+      // the picture; it never gates the payment (a page in the background gets few frames).
+      if (commit) {
+        springTo(m, Math.max(vel, 0))
+        onCommit()
+      } else springTo(0, Math.min(vel, 0))
     }
     thumb.current?.addEventListener('pointermove', move)
     thumb.current?.addEventListener('pointerup', up)
@@ -123,11 +131,20 @@ export function SwipeToPay(props: {
 
   const onClick = (e: React.MouseEvent) => {
     // detail 0: keyboard or assistive tech. A real tap does not pay; the swipe does.
-    if (e.detail === 0 && live) springTo(max(), 0, onCommit)
+    if (e.detail === 0 && live) {
+      springTo(max(), 0)
+      onCommit()
+    }
   }
 
   return (
-    <div className="swipe" ref={track} data-phase={phase} data-disabled={!live || undefined}>
+    <div
+      className="swipe"
+      ref={track}
+      data-phase={phase}
+      data-ready={ready || undefined}
+      data-disabled={!live || undefined}
+    >
       <div className="swipe-under" aria-live="polite">
         {phase === 'busy' ? (
           <span className="swipe-busy">
