@@ -17,10 +17,12 @@
   height: calc(100dvh - 32px);
   margin: 16px 0 16px 16px;
   padding: 22px 16px 18px;
+  border: 2.5px solid var(--ink);
   border-radius: var(--radius-card);
-  background: var(--card-deep);
-  color: var(--on-card);
-  --focus: #ffffff;
+  background: var(--night);
+  color: var(--on-night);
+  box-shadow: var(--lip);
+  --focus: var(--gold);
 }
 
 .rail-brand {
@@ -32,20 +34,25 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: 56px;
+  min-height: 58px;
   padding: 0 18px;
+  border: 2.5px solid #000;
   border-radius: var(--radius);
-  background: var(--paper);
+  background: var(--tang);
   color: var(--ink);
-  font-weight: 750;
-  font-size: 18px;
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 20px;
   text-decoration: none;
-  box-shadow: 0 8px 20px -12px rgb(0 0 0 / 0.7);
-  transition: transform 120ms var(--ease-out);
+  box-shadow: 0 5px 0 #000;
+  transition:
+    transform 90ms var(--ease-out),
+    box-shadow 90ms var(--ease-out);
 }
 
 .rail-charge:active {
-  transform: scale(0.98);
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 #000;
 }
 
 .rail-nav {
@@ -66,8 +73,13 @@
 }
 
 .rail-tab[aria-current="page"] {
-  background: rgb(255 255 255 / 0.1);
-  color: var(--on-card);
+  background: var(--night-2);
+  color: var(--on-night);
+  box-shadow: inset 0 0 0 2px rgb(255 247 236 / 0.12);
+}
+
+.rail-tab[aria-current="page"] svg {
+  color: var(--tang);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -118,11 +130,11 @@
     display: flex;
     align-items: center;
     gap: 12px;
-    min-height: 60px;
+    min-height: 64px;
     padding: 0 16px;
-    background: var(--card-deep);
-    color: var(--on-card);
-    --focus: #ffffff;
+    border-bottom: 2.5px solid var(--ink);
+    background: var(--cream);
+    color: var(--ink);
   }
 
   .shop-brand {
@@ -137,7 +149,9 @@
     margin-left: auto;
   }
 
+  /* The page under it already leads with the business's name; the bar keeps only the network. */
   .shop-biz {
+    display: none;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -158,11 +172,12 @@
     align-items: center;
     gap: 6px;
     padding: 6px;
+    border: 2.5px solid var(--ink);
     border-radius: var(--radius-card);
-    background: var(--card-deep);
-    color: var(--on-card);
-    box-shadow: 0 16px 36px -14px rgb(16 21 58 / 0.7);
-    --focus: #ffffff;
+    background: var(--night);
+    color: var(--on-night);
+    box-shadow: var(--lip);
+    --focus: var(--gold);
   }
 
   .dock-tab,
@@ -183,12 +198,17 @@
   }
 
   .dock-tab[aria-current="page"] {
-    background: rgb(255 255 255 / 0.1);
-    color: var(--on-card);
+    background: var(--night-2);
+    color: var(--on-night);
+  }
+
+  .dock-tab[aria-current="page"] svg {
+    color: var(--tang);
   }
 
   .dock-charge {
-    background: var(--paper);
+    border: 2px solid #000;
+    background: var(--tang);
     color: var(--ink);
     font-weight: 750;
   }
@@ -206,10 +226,10 @@
 }
 
 .pagehead h1 {
-  font-size: clamp(32px, 4vw, 44px);
-  font-weight: 850;
-  font-stretch: 75%;
+  font-size: clamp(34px, 4vw, 48px);
+  font-weight: 800;
   line-height: 1;
+  letter-spacing: -0.035em;
 }
 
 .pagehead p {
@@ -252,10 +272,10 @@
 }
 
 .ov-shop h1 {
-  font-size: clamp(28px, 3.4vw, 38px);
-  font-weight: 850;
-  font-stretch: 75%;
+  font-size: clamp(28px, 3.4vw, 40px);
+  font-weight: 800;
   line-height: 1.05;
+  letter-spacing: -0.035em;
 }
 
 .ov-shop p {
@@ -273,7 +293,7 @@
 }
 
 .ov .rcard-denom {
-  font-size: clamp(76px, 10vw, 136px);
+  font-size: clamp(76px, 10vw, 132px);
 }
 
 .ov .rcard-denom .odo-sep {
@@ -291,11 +311,12 @@
 
 .ov-stats li {
   display: grid;
+  align-content: space-between;
   gap: 2px;
   padding: 12px 14px;
+  border: 2px solid var(--hair);
   border-radius: var(--radius);
-  background: #ffffff;
-  box-shadow: inset 0 0 0 1px var(--paper-edge);
+  background: var(--cream);
 }
 
 .ov-stats span {
@@ -305,9 +326,10 @@
 }
 
 .ov-stats strong {
-  font-size: 24px;
+  font-family: var(--display);
+  font-size: 26px;
   font-weight: 800;
-  font-stretch: 85%;
+  letter-spacing: -0.02em;
 }
 
 .ov-zero {
@@ -320,30 +342,21 @@
   gap: 8px;
 }
 
-.ov-chips .chip {
-  background: #ffffff;
-  box-shadow: inset 0 0 0 1px var(--paper-edge);
-}
-
-.ov-chips .chip-wait {
-  background: var(--amber-wash);
-  box-shadow: none;
-}
-
 .setup {
   grid-area: setup;
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 12px 16px;
-  padding: 10px 10px 10px 18px;
+  padding: 12px 12px 12px 20px;
+  border: var(--outline);
   border-radius: var(--radius-card);
-  background: #ffffff;
-  box-shadow: inset 0 0 0 1px var(--line);
+  background: var(--white);
 }
 
 .setup p {
   font-size: 15px;
+  font-weight: 650;
 }
 
 .setup-steps {
@@ -362,14 +375,15 @@
   gap: 7px;
   min-height: 32px;
   padding: 0 11px 0 7px;
-  border-radius: 8px;
-  background: var(--ground);
+  border: 2px dashed var(--ink-2);
+  border-radius: 10px;
   color: var(--ink-2);
   font-size: 13px;
   font-weight: 650;
 }
 
 .setup-steps li[data-done] {
+  border: 2px solid transparent;
   background: var(--green-wash);
   color: var(--green);
 }
@@ -398,9 +412,9 @@
   display: grid;
   gap: 18px;
   padding: 20px 22px 18px;
+  border: var(--outline);
   border-radius: var(--radius-card);
-  background: #ffffff;
-  box-shadow: inset 0 0 0 1px var(--line);
+  background: var(--white);
 }
 
 .dc-head {
@@ -412,9 +426,9 @@
 }
 
 .dc-head h2 {
-  font-size: 22px;
-  font-weight: 850;
-  font-stretch: 80%;
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.025em;
 }
 
 .dc-head p {
@@ -456,14 +470,16 @@
 
 .dc-fill {
   display: block;
-  border-radius: 5px 5px 2px 2px;
-  background: var(--foil);
+  min-height: 6px;
+  border: 2px solid var(--ink);
+  border-radius: 7px 7px 3px 3px;
+  background: var(--gold);
   transform-origin: bottom;
   animation: grow 600ms var(--spring) both;
 }
 
 .dc-bar[data-state="now"] .dc-fill {
-  background: var(--card);
+  background: var(--tang);
 }
 
 .dc-stub {
@@ -504,7 +520,7 @@
 
 .dc-bar[data-state="now"] .dc-top,
 .dc-bar[data-state="now"] .dc-label {
-  color: var(--card);
+  color: var(--tang-deep);
 }
 
 .dc-tip {
@@ -517,9 +533,9 @@
   width: max-content;
   max-width: 220px;
   padding: 8px 10px;
-  border-radius: 8px;
+  border-radius: 10px;
   background: var(--ink);
-  color: #ffffff;
+  color: var(--cream);
   font-size: 12px;
   opacity: 0;
   translate: -50% 4px;
@@ -582,15 +598,15 @@
   display: grid;
   gap: 12px;
   padding: 20px 22px;
+  border: var(--outline);
   border-radius: var(--radius-card);
-  background: #ffffff;
-  box-shadow: inset 0 0 0 1px var(--line);
+  background: var(--white);
 }
 
 .ov-account h2 {
-  font-size: 20px;
-  font-weight: 850;
-  font-stretch: 80%;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.025em;
 }
 
 .ov-account-note {
@@ -598,15 +614,6 @@
   gap: 10px;
   color: var(--ink-2);
   font-size: 15px;
-}
-
-.ov-account .copy {
-  background: var(--ground);
-  box-shadow: none;
-}
-
-.ov-account .copy-btn {
-  background: #ffffff;
 }
 
 /* ---------- The live tape ---------- */
@@ -625,26 +632,35 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 44px;
+  min-height: 48px;
   padding: 0 16px;
+  border: 2.5px solid var(--ink);
   border-radius: var(--radius-card);
-  background: var(--card-deep);
-  color: var(--on-card);
+  background: var(--night);
+  color: var(--on-night);
   font-size: 13px;
-  font-weight: 750;
+  font-weight: 700;
 }
 
 .tape-led {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #4ade80;
-  box-shadow: 0 0 0 3px rgb(74 222 128 / 0.22);
+  background: var(--green-bright);
+  box-shadow: 0 0 0 3px rgb(34 192 106 / 0.25);
+  animation: led 2s ease-in-out infinite;
+}
+
+@keyframes led {
+  50% {
+    box-shadow: 0 0 0 6px rgb(34 192 106 / 0);
+  }
 }
 
 .tape-slot[data-state="stale"] .tape-led {
-  background: var(--foil);
+  background: var(--on-night-2);
   box-shadow: none;
+  animation: none;
 }
 
 .tape-mouth {
@@ -652,17 +668,17 @@
   height: 6px;
   margin-left: 6px;
   border-radius: 3px;
-  background: #0b1038;
+  background: #000;
 }
 
 .tape-paper {
-  margin: -10px 10px 0;
+  margin: -12px 12px 0;
   padding-top: 14px;
+  border: 2.5px solid var(--ink);
+  border-top: 0;
   border-radius: 0 0 var(--radius) var(--radius);
-  background: var(--paper);
-  box-shadow:
-    inset 0 1px 0 var(--paper-edge),
-    0 18px 30px -22px rgb(16 21 58 / 0.6);
+  background: var(--white);
+  box-shadow: var(--lip);
   max-height: calc(100dvh - 140px);
   overflow-y: auto;
 }
@@ -679,7 +695,8 @@
 
 .tape-head a {
   color: var(--ink);
-  font-weight: 750;
+  font-weight: 700;
+  text-decoration-color: var(--tang);
 }
 
 .tape-lines {
@@ -690,8 +707,7 @@
 
 /* Each line is torn off at the perforation above it. */
 .tape-line {
-  background:
-    radial-gradient(circle, var(--paper-edge) 0 1.6px, transparent 2px) 0 0 / 10px 4px repeat-x;
+  border-top: 2px dashed var(--hair);
 }
 
 .tape-line a {
@@ -706,7 +722,7 @@
 
 @media (hover: hover) and (pointer: fine) {
   .tape-line a:hover {
-    background: rgb(255 255 255 / 0.6);
+    background: var(--cream);
   }
 }
 
@@ -746,13 +762,14 @@
 }
 
 .tape-amount {
+  font-family: var(--display);
   font-weight: 800;
-  font-size: 17px;
+  font-size: 18px;
 }
 
 .tape-status {
-  padding: 1px 7px;
-  border-radius: 5px;
+  padding: 1px 8px;
+  border-radius: 7px;
   background: var(--green-wash);
   color: var(--green);
   font-size: 12px;
@@ -779,8 +796,8 @@
 /* A line that just printed gets one pass of foil. */
 .tape-line[data-new] a {
   background:
-    linear-gradient(100deg, transparent 30%, rgb(201 204 211 / 0.7) 50%, transparent 70%) 0 0 / 250%
-    100% no-repeat;
+    linear-gradient(100deg, transparent 30%, var(--gold-soft) 50%, transparent 70%) 0 0 / 250% 100%
+    no-repeat;
   animation: sweep 1100ms var(--ease-out) both;
 }
 
@@ -807,7 +824,7 @@
 .tape-cut::after {
   content: "";
   flex: 1;
-  border-top: 1.5px dashed var(--paper-edge);
+  border-top: 2px dashed var(--hair);
 }
 
 .tape-empty {
@@ -886,16 +903,6 @@
   margin-bottom: 20px;
 }
 
-.payments-bar .seg {
-  background: #ffffff;
-  box-shadow: inset 0 0 0 1px var(--line);
-}
-
-.payments-bar .seg [aria-current="page"] {
-  background: var(--card);
-  color: var(--on-card);
-}
-
 .day {
   margin-bottom: 22px;
 }
@@ -910,27 +917,28 @@
 }
 
 .day-head h2 {
-  font-size: 15px;
-  font-weight: 750;
-  color: var(--ink-2);
+  font-size: 17px;
+  font-weight: 700;
 }
 
 .day-head span {
-  font-weight: 750;
+  font-weight: 700;
+  color: var(--ink-2);
 }
 
 .rows {
   margin: 0;
   padding: 0;
   list-style: none;
+  border: var(--outline);
   border-radius: var(--radius-card);
-  background: #ffffff;
-  box-shadow: inset 0 0 0 1px var(--line);
+  background: var(--white);
+  box-shadow: var(--lip);
   overflow: hidden;
 }
 
 .row-item + .row-item {
-  border-top: 1px solid var(--line);
+  border-top: 2px dashed var(--hair);
 }
 
 .row {
@@ -945,16 +953,17 @@
 
 @media (hover: hover) and (pointer: fine) {
   .row:hover {
-    background: var(--ground);
+    background: var(--cream);
   }
 }
 
 .row-icon {
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
+  width: 38px;
+  height: 38px;
+  border: 2px solid currentColor;
+  border-radius: 12px;
   background: var(--green-wash);
   color: var(--green);
 }
@@ -992,8 +1001,9 @@
 }
 
 .row-amount {
+  font-family: var(--display);
   font-weight: 800;
-  font-size: 17px;
+  font-size: 19px;
 }
 
 .row[data-status="paid"] .row-amount {
@@ -1060,7 +1070,7 @@
   top: 18px;
   bottom: 0;
   left: 6px;
-  border-left: 2px solid var(--line);
+  border-left: 2px dashed var(--hair);
 }
 
 .timeline-dot {
@@ -1068,17 +1078,18 @@
   width: 14px;
   height: 14px;
   margin-top: 4px;
+  border: 2px solid var(--ink);
   border-radius: 50%;
-  background: var(--green);
+  background: var(--green-bright);
 }
 
 .timeline li[data-state="now"] .timeline-dot {
-  background: var(--amber);
-  box-shadow: 0 0 0 4px var(--amber-wash);
+  background: var(--gold);
+  box-shadow: 0 0 0 4px var(--gold-soft);
 }
 
 .timeline li[data-state="off"] .timeline-dot {
-  background: var(--foil);
+  background: var(--hair);
 }
 
 .timeline li > span:last-child {
@@ -1139,6 +1150,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .dc-fill,
+  .tape-led,
   .tape-line[data-new] a {
     animation: none;
   }
