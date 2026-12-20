@@ -53,7 +53,7 @@ sent from the sponsor, which buys more on the testnet DEX when low. Disabled on 
 
 **Decision.** The web server proxies `/api/swipe/*` to the API and adds the key from an httpOnly
 cookie set at sign-up. Page scripts never see it.
-**Why.** The till and dashboard need business-only endpoints; a key in `localStorage` would be
+**Why.** The Charge screen and dashboard need business-only endpoints; a key in `localStorage` would be
 readable by any script on the page.
 **Cost.** The web app needs its own server (no static export).
 
@@ -63,7 +63,7 @@ readable by any script on the page.
 it to their smart account (one passkey approval) as the only signer of a context rule scoped to
 `CallContract(invoice registry)`. The API signs `create` and `cancel` with it; the owner is not
 prompted per invoice. Activation is proved by a signed dry run the chain must accept.
-**Why.** The registry needs the business's authorization to create an invoice, and a till can't
+**Why.** The registry needs the business's authorization to create an invoice, and the Charge screen can't
 ask for a passkey per sale. On testnet the same key is refused when it tries a USDC transfer
 (`Error(Auth, InvalidAction)`), so a leaked key can create junk invoices but not take money.
 **Cost.** The API stores the key (local SQLite). The owner can remove the rule at any time.

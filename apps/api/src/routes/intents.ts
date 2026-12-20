@@ -24,7 +24,7 @@ const Create = z
       .min(1)
       .max(50)
       .optional(),
-    /** Or an amount typed by the business itself (the till). Decimal, e.g. "12.50". */
+    /** Or an amount typed by the business itself (the Charge screen). Decimal, e.g. "12.50". */
     amount: z.string().optional(),
     asset: z.enum(['USDC', 'EURC']).optional(),
     description: z.string().trim().max(200).optional(),

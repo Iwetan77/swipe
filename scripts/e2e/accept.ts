@@ -144,7 +144,7 @@ step('intent B, paid from a plain wallet with a plain USDC transfer to its muxed
 const wallet = Keypair.random()
 await friendbot(wallet.publicKey())
 await ensureUsdc(wallet, 30_000_000n)
-const b = await swipe.paymentIntents.create({ amount: '0.75' }, { idempotencyKey: 'till-B' })
+const b = await swipe.paymentIntents.create({ amount: '0.75' }, { idempotencyKey: 'charge-B' })
 console.log(`  pay to ${b.pay_to}`)
 const plain = await invokeAs(wallet, contracts.usdc, 'transfer', [
   new Address(wallet.publicKey()).toScVal(),
@@ -197,7 +197,7 @@ check(
 )
 
 step('a wrong amount does not settle')
-const c = await swipe.paymentIntents.create({ amount: '0.60' }, { idempotencyKey: 'till-C' })
+const c = await swipe.paymentIntents.create({ amount: '0.60' }, { idempotencyKey: 'charge-C' })
 const short = await invokeAs(wallet, contracts.usdc, 'transfer', [
   new Address(wallet.publicKey()).toScVal(),
   new Address(c.pay_to).toScVal(),

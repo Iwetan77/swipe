@@ -21,7 +21,7 @@ web
 ## Product Purpose
 
 A business account on Stellar: get paid in dollars, decide who and what can spend them, move money
-out. Phase 4 surfaces: hosted checkout, phone till, merchant dashboard with a live payment tape.
+out. Phase 4 surfaces: hosted checkout, phone Charge screen, merchant dashboard with a live payment tape.
 Success: a stranger pays a real testnet invoice in seconds and the owner sees it settle without
 refreshing.
 
@@ -32,7 +32,7 @@ machine. Every network fee is sponsored. "Paid" comes only from the chain, match
 
 ## Operating Context
 
-- Till: owner's phone, held at the counter; customer scans a QR or opens a link on their own phone.
+- Charge screen: owner's phone, held at the counter; customer scans a QR or opens a link on their own phone.
 - Checkout: customer's phone, opened from a QR or link; passkey prompt from the OS.
 - Dashboard: laptop or desktop; live tape of payments with explorer links.
 - Hackathon demo: two phones (or a phone and a laptop) side by side, filmed.
@@ -61,7 +61,7 @@ settlement). No customers, testimonials, volumes or prices exist; none may be in
 
 ## Product Principles
 
-1. The till is the product: the moment it flips to Paid is the proof.
+1. The Charge screen is the product: the moment it flips to Paid is the proof.
 2. The chain decides. The UI never shows Paid before the watcher does.
 3. Nobody needs to know what a blockchain is to pay, and nobody who does is slowed down.
 4. Honest status: anything simulated or testnet is labelled where a person could be misled.
