@@ -1,0 +1,158 @@
+/* Charge: the business's phone at the counter. Blue shell, the card, big keys. */
+
+.charge {
+  min-height: 100dvh;
+}
+
+.charge-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 0 16px;
+}
+
+.charge-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  text-decoration: none;
+}
+
+.charge-brand > span:last-child {
+  padding-left: 12px;
+  border-left: 1.5px solid rgb(255 255 255 / 0.2);
+  color: var(--on-card-2);
+  font-weight: 650;
+}
+
+.charge-top-end {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+}
+
+.charge-main {
+  display: grid;
+  gap: 16px;
+  width: min(100%, 460px);
+  margin: 0 auto;
+  padding: 8px 16px max(24px, env(safe-area-inset-bottom));
+}
+
+.charge-main .rcard {
+  --page: var(--card-deep);
+}
+
+.charge-amount {
+  display: grid;
+  gap: 12px;
+}
+
+/* Before any digit, the zero sits back so the first key press reads as the start. */
+.charge-amount .rcard-denom [data-empty] {
+  color: var(--on-card-2);
+}
+
+.charge-note {
+  width: 100%;
+  min-height: 50px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.18);
+  color: var(--on-card);
+  caret-color: #ffffff;
+}
+
+.charge-note::placeholder {
+  color: var(--on-card-2);
+}
+
+.charge-note:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+.charge-pad {
+  display: grid;
+  gap: 12px;
+}
+
+.charge-show {
+  margin-top: -4px;
+  color: var(--ink-2);
+  font-size: 15px;
+  text-align: center;
+}
+
+.charge-actions {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+}
+
+.charge-said {
+  color: var(--on-card-2);
+  text-align: center;
+}
+
+.charge-said strong {
+  color: var(--on-card);
+}
+
+.charge-actions .textlink {
+  color: var(--on-card);
+}
+
+.charge-empty {
+  gap: 14px;
+  padding-top: 56px;
+}
+
+.charge-empty h1 {
+  font-size: 34px;
+  font-weight: 850;
+  font-stretch: 75%;
+  line-height: 1.05;
+}
+
+.charge-empty p {
+  color: var(--on-card-2);
+}
+
+.charge-empty .btn {
+  justify-self: start;
+}
+
+/* Wide screens: the card beside the keys, both at a comfortable reach. */
+@media (min-width: 960px) {
+  .charge-main[data-stage="amount"] {
+    width: min(100%, 960px);
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+    gap: 40px;
+    padding-top: 48px;
+  }
+
+  /* The card on the left, what to do next beside it, both in one screen. */
+  .charge-main[data-stage="waiting"],
+  .charge-main[data-stage="paid"] {
+    width: min(100%, 860px);
+    grid-template-columns: minmax(0, 460px) minmax(0, 320px);
+    align-items: center;
+    gap: 40px;
+    padding-top: 32px;
+  }
+
+  .charge-main[data-stage="waiting"] .charge-actions,
+  .charge-main[data-stage="paid"] .charge-actions {
+    justify-items: start;
+  }
+
+  .charge-main[data-stage="paid"] .charge-said {
+    text-align: left;
+  }
+}
