@@ -26,6 +26,8 @@ async function withPasskeyDevice(context: BrowserContext, page: Page) {
 async function swipe(page: Page) {
   const thumb = page.locator('.swipe-thumb')
   const track = page.locator('.swipe')
+  // The server draws the track before the page's script runs; swipe once it's live.
+  await expect(page.locator('.swipe[data-ready]')).toBeVisible()
   const t = await thumb.boundingBox()
   const k = await track.boundingBox()
   if (!t || !k) throw new Error('swipe track not visible')
@@ -85,6 +87,18 @@ test('charge takes a payment, checkout pays by swipe, tape updates live', async 
   })
   const payPage = await customer.newPage()
   await withPasskeyDevice(customer, payPage)
+  // When the customer's side stalls, say where: its console errors and any API call that failed.
+  payPage.on('console', (m) => {
+    if (m.type() === 'error') console.log(`[customer] ${m.text()}`)
+  })
+  payPage.on('pageerror', (e) => console.log(`[customer] page error: ${e.message}`))
+  payPage.on('requestfailed', (r) => console.log(`[customer] failed: ${r.url()}`))
+  payPage.on('response', async (r) => {
+    if (r.status() >= 400)
+      console.log(
+        `[customer] ${r.status()} ${r.url()} ${(await r.text().catch(() => '')).slice(0, 300)}`,
+      )
+  })
   await payPage.goto(link as string)
   await expect(payPage.getByText('Swipe to pay $1.25')).toBeVisible()
   await payPage.screenshot({ path: `${SHOTS}/checkout-390.png` })
@@ -98,6 +112,9 @@ test('charge takes a payment, checkout pays by swipe, tape updates live', async 
   await payPage.getByText('Pay from a Stellar wallet instead').click()
 
   await swipe(payPage)
+  const swiped = async () =>
+    `${await payPage.locator('.swipe').getAttribute('data-phase')} ${await payPage.locator('.swipe-under').textContent()}`
+  console.log(`[customer] after the swipe: ${await swiped()}`)
   await expect(payPage.locator('.paid-word')).toBeVisible({ timeout: 240_000 })
   await payPage.waitForTimeout(1200)
   await payPage.screenshot({ path: `${SHOTS}/checkout-paid-390.png` })
