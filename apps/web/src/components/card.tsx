@@ -20,6 +20,8 @@ export function RechargeCard(props: {
   void?: boolean
   children?: ReactNode
   labelledBy?: string
+  /** Draws the amount instead of the plain figure (the dashboard rolls it on an odometer). */
+  denom?: ReactNode
 }) {
   return (
     <article
@@ -34,7 +36,7 @@ export function RechargeCard(props: {
         </header>
         <p className="rcard-denom" id={props.labelledBy}>
           <span className="rcard-cur">$</span>
-          {dollars(props.amount)}
+          {props.denom ?? dollars(props.amount)}
         </p>
         <dl className="rcard-meta">
           {props.serialText || props.invoiceId ? (
