@@ -642,27 +642,6 @@
   font-weight: 700;
 }
 
-.tape-led {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--green-bright);
-  box-shadow: 0 0 0 3px rgb(34 192 106 / 0.25);
-  animation: led 2s ease-in-out infinite;
-}
-
-@keyframes led {
-  50% {
-    box-shadow: 0 0 0 6px rgb(34 192 106 / 0);
-  }
-}
-
-.tape-slot[data-state="stale"] .tape-led {
-  background: var(--on-night-2);
-  box-shadow: none;
-  animation: none;
-}
-
 .tape-mouth {
   flex: 1;
   height: 6px;
@@ -1150,7 +1129,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .dc-fill,
-  .tape-led,
   .tape-line[data-new] a {
     animation: none;
   }

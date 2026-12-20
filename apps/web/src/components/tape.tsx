@@ -68,7 +68,6 @@ export function Tape({
   return (
     <section className="tape" aria-label="Live payments">
       <div className="tape-slot" data-state={connected ? 'live' : 'stale'}>
-        <span className="tape-led" />
         <span>{connected ? 'Live' : 'Reconnecting'}</span>
         <span className="tape-mouth" aria-hidden="true" />
       </div>
