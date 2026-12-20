@@ -81,6 +81,9 @@ importers:
       '@swipe/sdk':
         specifier: workspace:*
         version: link:../../packages/sdk
+      '@swipe/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
       next:
         specifier: 16.5.3
         version: 16.5.3(@playwright/test@1.66.1)(@types/node@24.19.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)

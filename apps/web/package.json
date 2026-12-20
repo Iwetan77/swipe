@@ -13,6 +13,7 @@
     "@stellar/stellar-sdk": "^17.5.0",
     "@swipe/chain": "workspace:*",
     "@swipe/sdk": "workspace:*",
+    "@swipe/ui": "workspace:*",
     "next": "16.5.3",
     "qrcode": "^1.5.4",
     "react": "19.3.1",

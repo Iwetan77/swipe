@@ -5,7 +5,7 @@ import type { NextConfig } from 'next'
 for (const p of ['../../.env', '.env']) if (existsSync(p)) process.loadEnvFile(p)
 
 const config: NextConfig = {
-  transpilePackages: ['@swipe/chain', '@swipe/sdk'],
+  transpilePackages: ['@swipe/chain', '@swipe/sdk', '@swipe/ui'],
   env: {
     // The browser learns which network it is on from the same switch as the API.
     NEXT_PUBLIC_STELLAR_NETWORK: process.env.STELLAR_NETWORK ?? 'testnet',

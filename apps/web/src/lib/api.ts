@@ -35,7 +35,7 @@ export async function api<T>(path: string, init: RequestInit & { json?: unknown 
 
 export interface Intent {
   id: string
-  status: 'requires_payment' | 'paid' | 'expired' | 'cancelled'
+  status: 'requires_payment' | 'paid' | 'expired' | 'canceled'
   amount: string
   amount_units: string
   asset: 'USDC' | 'EURC'
@@ -72,4 +72,33 @@ export interface Business {
   account: string
   activated: boolean
   invoicing_key: string
+}
+
+/** The business's day at a glance, in its own time zone. Totals are base units. */
+export interface Summary {
+  tz: string
+  today: { date: string; total_units: string; count: number }
+  hourly: { hour: number; total_units: string; count: number }[]
+  daily: { date: string; total_units: string; count: number }[]
+  open_intents: number
+  all_time: { count: number }
+  last_paid_at: string | null
+}
+
+/** One payment the chain carried for an intent, and what Swipe did with it. */
+export interface ChainPayment {
+  event_id: string
+  kind: 'registry' | 'transfer'
+  tx_hash: string
+  ledger: number
+  from: string
+  amount_units: string
+  outcome:
+    | 'settled'
+    | 'duplicate'
+    | 'wrong_amount'
+    | 'wrong_token'
+    | 'expired'
+    | 'canceled'
+    | string
 }

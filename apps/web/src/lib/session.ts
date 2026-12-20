@@ -22,6 +22,7 @@ export function useEvents(on: (type: string, data: unknown) => void, enabled: bo
     const types = [
       'payment_intent.created',
       'payment_intent.paid',
+      'payment_intent.canceled',
       'payment.wrong_amount',
       'payment.wrong_token',
     ]
