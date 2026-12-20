@@ -23,7 +23,8 @@ pay staff and suppliers.
 | Payment intents (Idempotency-Key, server-side prices), chain watcher, signed webhooks | **live** on testnet via the API and SDK (`pnpm e2e:accept`)                                   |
 | Payments from any wallet to the invoice's muxed address settle                        | **live** on testnet (`pnpm e2e:accept`)                                                       |
 | Hosted checkout: swipe to pay with a passkey, or pay from any Stellar wallet          | **live** on testnet (`pnpm e2e:web` covers the passkey path)                                  |
-| Phone till (keypad, QR, flips to Paid from the chain) and dashboard with a live tape  | **live** on testnet (`pnpm e2e:web`)                                                          |
+| Charge screen (keypad, QR, flips to Paid from the chain; cancel closes the invoice on-chain) | **live** on testnet (`pnpm e2e:web`) |
+| Dashboard: today's takings, day chart, live tape, payments list with CSV, payment detail | **live** on testnet (`pnpm e2e:web`) |
 | Test dollars for a new payer's account                                                | **testnet only**: 5 test USDC once per account, from Swipe's sponsor                          |
 | Staff / agent / card keys with on-chain spend policy                                  | not built                                                                                     |
 | Agent payments over x402                                                              | not built                                                                                     |
@@ -38,7 +39,7 @@ pnpm install
 pnpm setup                  # makes .env and funds testnet keys with Friendbot
 pnpm check
 pnpm --filter @swipe/api dev   # API on :8787
-pnpm --filter @swipe/web dev   # web on :3000: /start, /till, /pay/<id>, /dashboard
+pnpm --filter @swipe/web dev   # web on :3000: /start, /charge, /pay/<id>, /dashboard
 ```
 
 Passkeys need a secure origin: `localhost` works; to use a phone, serve the web app over HTTPS
@@ -48,11 +49,15 @@ Passkeys need a secure origin: `localhost` works; to use a phone, serve the web 
 
 - `/start`: an owner makes a business account with a passkey (one approval to create it, one
   to let Swipe issue invoices for it). Swipe pays both network fees.
-- `/till`: type an amount, show the card's QR. The foil scrapes away to **PAID** when the chain
-  watcher sees the payment, with a link to the transaction.
+- `/charge`: type an amount, show the ticket's QR or send the link. The gold "waiting" tape
+  pulls away to a **PAID** stamp when the chain watcher sees the payment, with a link to the
+  transaction. "Cancel this charge" closes the invoice on the chain first, so the link can't be
+  paid afterwards.
 - `/pay/<id>`: the customer swipes to pay. A first-time payer's passkey makes their account on
   the spot. Payers with a Stellar wallet send the exact amount to the invoice's address instead.
-- `/dashboard`: today's takings and a live tape of payments with proof links.
+- `/dashboard`: today's takings, the day hour by hour (or 14 days), a live tape that prints
+  payments as they land, and `/dashboard/payments`: every charge by day, filters, a CSV download
+  and a detail page with the timeline and on-chain proof.
 
 The business's secret API key stays in an httpOnly cookie; the web server adds it to API calls.
 Swipe sponsors fees only for an allowlist of calls: deploying a Swipe passkey account, an
