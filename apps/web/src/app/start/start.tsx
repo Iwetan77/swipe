@@ -121,8 +121,8 @@ export function Start() {
           <section className="start-panel">
             <h1>Take dollars at your counter.</h1>
             <p>
-              Your business account lives on Stellar and opens with your fingerprint or face. No
-              card machine, no seed phrase, and Swipe pays every network fee.
+              A business account that opens with your fingerprint or face. No card machine, and
+              Swipe pays every fee.
             </p>
             <ol className="steps">
               <li data-state={stepState(step, 'account')}>

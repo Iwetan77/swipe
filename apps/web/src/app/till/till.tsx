@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Foil, RechargeCard } from '@/components/card'
+import { Foil, PaidStamp, RechargeCard } from '@/components/card'
 import { CopyValue } from '@/components/copy'
 import { External } from '@/components/icons'
 import { centsToAmount, Keypad, pressKey } from '@/components/keypad'
@@ -128,13 +128,6 @@ export function Till() {
           >
             {sale ? (
               <>
-                {!paid ? (
-                  <>
-                    <Qr value={link} label={`QR code to pay $${dollars(sale.amount)}`} size={208} />
-                    <p className="till-show">Show this to your customer, or send the link.</p>
-                    <CopyValue label="Payment link" value={link} />
-                  </>
-                ) : null}
                 <Foil
                   scraped={paid}
                   label={
@@ -148,22 +141,30 @@ export function Till() {
                     )
                   }
                 >
-                  <div className="paid-stamp" role="status">
-                    <span className="paid-word">PAID</span>
-                    <span className="paid-detail">
-                      {sale.paid_via === 'transfer' ? 'From a Stellar wallet' : 'With Swipe'}
-                      {sale.paid_at ? ` at ${clock(sale.paid_at)}` : ''}
-                      {sale.paid_tx ? (
-                        <>
-                          {' · '}
-                          <a href={txUrl(sale.paid_tx)} target="_blank" rel="noreferrer">
-                            Proof <External size={14} />
-                          </a>
-                        </>
-                      ) : null}
-                    </span>
-                  </div>
+                  <PaidStamp>
+                    {sale.paid_via === 'transfer' ? 'From a Stellar wallet' : 'With Swipe'}
+                    {sale.paid_at ? ` at ${clock(sale.paid_at)}` : ''}
+                    {sale.paid_tx ? (
+                      <>
+                        {' · '}
+                        <a href={txUrl(sale.paid_tx)} target="_blank" rel="noreferrer">
+                          Proof <External size={14} />
+                        </a>
+                      </>
+                    ) : null}
+                  </PaidStamp>
                 </Foil>
+                {!paid ? (
+                  <>
+                    <Qr value={link} label={`QR code to pay $${dollars(sale.amount)}`} size={208} />
+                    <p className="till-show">Show this to your customer, or send the link.</p>
+                    <CopyValue
+                      label="Payment link"
+                      value={link}
+                      display={`${link.replace(/^https?:\/\//, '').split('/pay/')[0]}/pay/…${sale.id.slice(-6)}`}
+                    />
+                  </>
+                ) : null}
               </>
             ) : null}
           </RechargeCard>

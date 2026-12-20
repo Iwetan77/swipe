@@ -15,7 +15,7 @@ export function CopyValue({
 }) {
   const [done, setDone] = useState(false)
   return (
-    <div className="copy">
+    <div className="copy" data-value={value}>
       <span className="copy-label">{label}</span>
       <span className="copy-value mono">{display ?? value}</span>
       <button

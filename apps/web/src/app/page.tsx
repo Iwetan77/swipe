@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { RechargeCard } from '@/components/card'
+import { PaidStamp, RechargeCard } from '@/components/card'
 import { SwipeMark } from '@/components/swipe-mark'
 import { isTestnet } from '@/lib/format'
 import './home.css'
@@ -36,7 +36,14 @@ export default function Home() {
             invoiceId="482915"
             note="Two meat pies"
           >
-            <div className="home-foil foil-texture">Waiting for payment</div>
+            <div className="foil-wrap foil-texture home-foil">
+              <div className="foil-under">
+                <PaidStamp>With Swipe at 12:04</PaidStamp>
+              </div>
+              <div className="foil foil-texture">
+                <span className="foil-label">Waiting for payment</span>
+              </div>
+            </div>
           </RechargeCard>
           <p className="home-sample">Sample card</p>
         </div>

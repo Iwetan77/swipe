@@ -109,21 +109,24 @@
   outline-offset: 2px;
 }
 
-.start-busy:empty {
-  display: none;
-}
-
 .start-busy {
   color: var(--on-card-2);
   font-size: 15px;
+}
+
+.start-busy:empty {
+  display: none;
 }
 
 .start-signin summary {
   min-height: 44px;
   display: flex;
   align-items: center;
-  color: var(--on-card-2);
+  color: var(--on-card);
   font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-color: rgb(255 255 255 / 0.4);
   cursor: pointer;
 }
 

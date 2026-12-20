@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { dollars, serial } from '@/lib/format'
+import { Check } from './icons'
 
 /**
  * A payment as a recharge card: the denomination you can read across a counter, a serial that
@@ -36,14 +37,12 @@ export function RechargeCard(props: {
           {dollars(props.amount)}
         </p>
         <dl className="rcard-meta">
-          <div>
-            <dt>{props.serialText ? 'Date' : 'Serial'}</dt>
-            {props.serialText || props.invoiceId ? (
+          {props.serialText || props.invoiceId ? (
+            <div>
+              <dt>{props.serialText ? 'Date' : 'Serial'}</dt>
               <dd className="mono">{props.serialText ?? serial(props.invoiceId as string)}</dd>
-            ) : (
-              <dd className="rcard-pending">Issued when you charge</dd>
-            )}
-          </div>
+            </div>
+          ) : null}
           {props.note ? (
             <div>
               <dt>For</dt>
@@ -68,13 +67,28 @@ export function RechargeCard(props: {
  */
 export function Foil(props: { scraped: boolean; label: ReactNode; children: ReactNode }) {
   return (
-    <div className="foil-wrap" data-scraped={props.scraped || undefined}>
+    <div className="foil-wrap foil-texture" data-scraped={props.scraped || undefined}>
       <div className="foil-under" aria-hidden={!props.scraped}>
         {props.children}
       </div>
       <div className="foil" aria-hidden={props.scraped}>
         <span className="foil-label">{props.label}</span>
       </div>
+    </div>
+  )
+}
+
+/** What the foil reveals: PAID, stamped in card blue, with how and when underneath. */
+export function PaidStamp({ children }: { children: ReactNode }) {
+  return (
+    <div className="paid-stamp" role="status">
+      <span className="paid-word">PAID</span>
+      <span className="paid-detail">
+        <span className="paid-check" aria-hidden="true">
+          <Check size={14} />
+        </span>
+        <span>{children}</span>
+      </span>
     </div>
   )
 }

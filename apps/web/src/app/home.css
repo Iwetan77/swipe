@@ -66,12 +66,29 @@
   --page: var(--card-deep);
 }
 
-.home-foil {
-  display: grid;
-  place-items: center;
-  min-height: 84px;
-  border-radius: var(--radius);
-  font-weight: 650;
+/* The sample card shows the moment: its foil scrapes off once, a beat after the page lands. */
+.home-foil .foil {
+  animation: scrape 900ms 1.2s cubic-bezier(0.65, 0, 0.35, 1) forwards;
+}
+
+@keyframes scrape {
+  to {
+    clip-path: inset(0 0 0 100%);
+  }
+}
+
+@media (max-width: 860px) {
+  .home-card {
+    transform: rotate(-2deg);
+    width: min(100% - 16px, 400px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-foil .foil {
+    animation: none;
+    opacity: 0;
+  }
 }
 
 .home-sample {

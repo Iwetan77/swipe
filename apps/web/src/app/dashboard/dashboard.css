@@ -33,37 +33,6 @@
   }
 }
 
-/* Today's total sits on two cards beneath it, like a day's takings stacked on the counter. */
-.dash-stack {
-  position: relative;
-  padding-bottom: 14px;
-}
-
-.dash-stack::before,
-.dash-stack::after {
-  content: "";
-  position: absolute;
-  left: 12px;
-  right: 12px;
-  height: 40px;
-  bottom: 7px;
-  border-radius: var(--radius-card);
-  background: var(--card-hi);
-  box-shadow: 0 6px 14px -8px rgb(16 21 58 / 0.5);
-  z-index: 0;
-}
-
-.dash-stack::after {
-  left: 24px;
-  right: 24px;
-  bottom: 0;
-  background: var(--card-deep);
-}
-
-.dash-stack .rcard {
-  z-index: 1;
-}
-
 .dash-stack .rcard-denom {
   font-size: clamp(56px, 6vw, 84px);
 }
@@ -347,5 +316,21 @@
   }
   .dash-tape-head h1 {
     font-size: 28px;
+  }
+}
+
+/* Phones: today's total, then the payments, then the account details. */
+@media (max-width: 900px) {
+  .dash-side {
+    display: contents;
+  }
+  .dash-stack {
+    order: 0;
+  }
+  .dash-tape {
+    order: 1;
+  }
+  .dash-account {
+    order: 2;
   }
 }

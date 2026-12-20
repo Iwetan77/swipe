@@ -2,7 +2,7 @@
 
 import { assets } from '@swipe/chain/browser'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Foil, RechargeCard } from '@/components/card'
+import { Foil, PaidStamp, RechargeCard } from '@/components/card'
 import { CopyValue } from '@/components/copy'
 import { External, Wallet as WalletIcon } from '@/components/icons'
 import { Qr } from '@/components/qr'
@@ -233,20 +233,22 @@ export function Checkout({ id }: { id: string }) {
 
 function Receipt({ view }: { view: CheckoutView }) {
   return (
-    <div className="paid-stamp">
-      <span className="paid-word">PAID</span>
-      <span className="paid-detail">
-        {view.paid_at ? new Date(view.paid_at).toLocaleString('en-GB') : ''}
-        {view.paid_tx ? (
-          <>
-            {' · '}
-            <a href={txUrl(view.paid_tx)} target="_blank" rel="noreferrer">
-              See it on the network <External size={14} />
-            </a>
-          </>
-        ) : null}
-      </span>
-    </div>
+    <PaidStamp>
+      {view.paid_at
+        ? new Date(view.paid_at).toLocaleString('en-GB', {
+            dateStyle: 'medium',
+            timeStyle: 'short',
+          })
+        : 'Paid'}
+      {view.paid_tx ? (
+        <>
+          {' · '}
+          <a href={txUrl(view.paid_tx)} target="_blank" rel="noreferrer">
+            Proof <External size={14} />
+          </a>
+        </>
+      ) : null}
+    </PaidStamp>
   )
 }
 
