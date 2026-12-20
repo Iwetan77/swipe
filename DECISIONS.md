@@ -5,6 +5,25 @@ Format: **decision**, why, cost.
 
 ---
 
+### 2026-12-20: "Charge", not "till"; a summary endpoint; cancel closes the invoice on-chain
+
+**Decision.** The merchant screen is `/charge`. `GET /v1/summary?tz=` returns today's total,
+24 hours, 14 days and open charges in the business's time zone, so the dashboard doesn't page
+through every intent. `POST /v1/payment_intents/:id/cancel` calls the registry's `cancel` with
+the business's scoped invoicing key before marking the charge cancelled.
+**Why.** Plain words for the screen; one cheap call for the Today view; and a cancelled charge
+must not be payable from a link someone already has.
+**Cost.** Cancel waits for a ledger. Money sent to a cancelled charge's address anyway is
+recorded and shown as money to send back, never as paid.
+
+### 2026-12-20: The swipe starts the payment on release
+
+**Decision.** Letting go past the line (or a quick flick) starts the payment at once; the
+spring that carries the thumb home is only the picture.
+**Why.** Pages in the background, and slow phones, get few animation frames: a payment that
+waited for the spring to settle sometimes never started (the web gate caught it).
+**Cost.** None we know of.
+
 ### 2026-12-20: The web app builds with webpack, not Turbopack
 
 **Decision.** `next dev --webpack` and `next build --webpack`, with `resolve.extensionAlias`
