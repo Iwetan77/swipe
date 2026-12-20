@@ -1,39 +1,64 @@
 /*
- * Swipe's visual system. A payment is a recharge card: deep card blue, card-stock paper, a
- * silver foil panel, a red denomination tab. Archivo carries everything; its width axis gives
- * the condensed denominations. Figures are always tabular.
+ * Swipe's visual system: stickers on a warm counter. Everything that matters is cut out with an
+ * ink outline and sits on an ink lip, so it reads as a thing you can press or hold. Tangerine is
+ * the action and the brand, gold is money (coins, waiting), green is money that landed.
+ * Bricolage Grotesque speaks (names, amounts, headings); Instrument Sans is everything you read.
+ * Figures are always tabular.
  */
 
 :root {
-  --card: #1e2b78;
-  --card-deep: #141c55;
-  --card-hi: #2b3ca0;
-  --on-card: #ffffff;
-  --on-card-2: #c9d0f5;
-  --paper: #f7f4ec;
-  --paper-edge: #e6e1d3;
-  --ground: #eceef3;
-  --ink: #10153a;
-  --ink-2: #4a5070;
-  --line: #d5d8e2;
-  --foil: #c9ccd3;
-  --foil-ink: #3e4350;
-  --red: #d3302a;
-  --green: #13784a;
-  --green-wash: #e3f1e9;
-  --amber: #8a4f00;
-  --amber-wash: #f8ecd6;
-  --error: #b3261e;
+  --ink: #16120e;
+  --ink-2: #5a4d41;
+  --cream: #fff7ec;
+  --ground: #fff1de;
+  --white: #fffdf9;
+  --hair: #e8d9c4;
+  --tang: #ff5b14;
+  --tang-hi: #ff7638;
+  --tang-deep: #b23a06;
+  --tang-soft: #ffdcc7;
+  --gold: #ffc93c;
+  --gold-soft: #ffeebd;
+  --gold-ink: #6e4700;
+  --green: #0b7a45;
+  --green-soft: #d4f3e0;
+  --green-bright: #22c06a;
+  --error: #c42b1c;
+
+  /* The dark counter screen (Charge, sign-in): ink with warm light text. */
+  --night: #16120e;
+  --night-2: #241d17;
+  --on-night: #fff7ec;
+  --on-night-2: #d9cab6;
+
+  /* Older names the screens still use, pointed at this palette. */
+  --card: var(--night);
+  --card-deep: #0e0b08;
+  --card-hi: var(--night-2);
+  --on-card: var(--on-night);
+  --on-card-2: var(--on-night-2);
+  --paper: var(--white);
+  --paper-edge: var(--hair);
+  --line: var(--hair);
+  --foil: var(--hair);
+  --red: var(--tang);
+  --green-wash: var(--green-soft);
+  --amber: var(--gold-ink);
+  --amber-wash: var(--gold-soft);
 
   --page: var(--ground);
-  --focus: var(--card);
-  --radius-card: 14px;
-  --radius: 10px;
+  --focus: var(--tang-deep);
+  --outline: 2.5px solid var(--ink);
+  --lip: 0 5px 0 var(--ink);
+  --lip-sm: 0 3px 0 var(--ink);
+  --radius-card: 24px;
+  --radius: 16px;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  /* Settles with a small overshoot: the odometer reels and the swipe thumb's release. */
+  /* Settles with a small overshoot: the odometer reels and a stamp landing. */
   --spring: cubic-bezier(0.34, 1.3, 0.64, 1);
-  --sans: var(--font-archivo), system-ui, sans-serif;
-  --mono: var(--font-martian), ui-monospace, monospace;
+  --display: var(--font-display), ui-sans-serif, system-ui, sans-serif;
+  --sans: var(--font-text), ui-sans-serif, system-ui, sans-serif;
+  --mono: var(--font-mono), ui-monospace, monospace;
 
   color-scheme: light;
 }
@@ -47,6 +72,7 @@
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+  scrollbar-color: var(--hair) transparent;
 }
 
 body {
@@ -63,14 +89,14 @@ body {
 }
 
 ::selection {
-  background: var(--card);
-  color: var(--on-card);
+  background: var(--tang);
+  color: var(--ink);
 }
 
 :focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 3px;
-  border-radius: 4px;
+  border-radius: 6px;
 }
 
 h1,
@@ -80,10 +106,17 @@ p {
   margin: 0;
 }
 
+h1,
+h2,
+h3 {
+  font-family: var(--display);
+  text-wrap: balance;
+}
+
 a {
   color: inherit;
   text-underline-offset: 3px;
-  text-decoration-thickness: 1px;
+  text-decoration-thickness: 1.5px;
 }
 
 button {
@@ -100,7 +133,7 @@ textarea {
 
 .mono {
   font-family: var(--mono);
-  font-size: 0.8125em;
+  font-size: 0.85em;
   letter-spacing: 0;
 }
 
@@ -113,89 +146,105 @@ textarea {
   white-space: nowrap;
 }
 
-html {
-  scrollbar-color: var(--foil) transparent;
-}
-
 /* ---------- Surfaces ---------- */
 
 .on-card {
-  --page: var(--card-deep);
-  --focus: #ffffff;
-  background: var(--card-deep);
-  color: var(--on-card);
+  --page: var(--night);
+  --focus: var(--gold);
+  background: var(--night);
+  color: var(--on-night);
 }
 
-/* ---------- Buttons ---------- */
+.on-card ::selection {
+  background: var(--gold);
+  color: var(--ink);
+}
+
+/* ---------- Buttons: cut out, on a lip; pressing pushes them down onto it ---------- */
 
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 10px;
-  min-height: 52px;
+  min-height: 54px;
   padding: 0 22px;
-  border: 0;
+  border: var(--outline);
   border-radius: var(--radius);
-  font-weight: 650;
+  font-family: var(--sans);
+  font-weight: 700;
   font-size: 17px;
   text-decoration: none;
+  box-shadow: var(--lip);
   transition:
     background-color 160ms var(--ease-out),
-    transform 120ms var(--ease-out),
-    box-shadow 160ms var(--ease-out);
+    transform 90ms var(--ease-out),
+    box-shadow 90ms var(--ease-out);
   user-select: none;
 }
 
-.btn:active {
-  transform: scale(0.98);
+.btn:active:not([disabled]) {
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 var(--ink);
 }
 
 .btn[disabled],
 .btn[aria-disabled="true"] {
   cursor: not-allowed;
-  opacity: 0.55;
-  transform: none;
+  opacity: 0.5;
 }
 
 .btn-primary {
-  background: var(--card);
-  color: var(--on-card);
-  box-shadow:
-    0 1px 0 rgb(255 255 255 / 0.12) inset,
-    0 6px 16px -8px rgb(20 28 85 / 0.6);
+  background: var(--tang);
+  color: var(--ink);
 }
 
 .btn-paper {
-  background: var(--paper);
+  background: var(--white);
   color: var(--ink);
-  box-shadow: 0 6px 18px -10px rgb(0 0 0 / 0.55);
 }
 
 .btn-quiet {
   background: transparent;
   color: inherit;
-  box-shadow: inset 0 0 0 1.5px currentColor;
+  border-color: currentColor;
+  box-shadow: none;
+}
+
+.btn-quiet:active:not([disabled]) {
+  transform: translateY(1px);
+  box-shadow: none;
 }
 
 .btn-block {
   width: 100%;
 }
 
-/* Disabled on the blue shell: a quiet slot that still reads as a button with a label. */
+/* On the night screen the lip is drawn in deeper black, so it still reads as a step. */
+.on-card .btn:not(.btn-quiet):not(.btn-ghost) {
+  border-color: #000;
+  box-shadow: 0 5px 0 #000;
+}
+
+.on-card .btn:not(.btn-quiet):not(.btn-ghost):active:not([disabled]) {
+  box-shadow: 0 1px 0 #000;
+}
+
+/* Disabled at night: a quiet slot that still reads as a button with a label. */
 .on-card .btn-paper[disabled] {
-  background: rgb(255 255 255 / 0.1);
-  color: var(--on-card-2);
-  box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.16);
+  background: var(--night-2);
+  color: var(--on-night-2);
+  border-color: rgb(255 247 236 / 0.14);
+  box-shadow: none;
   opacity: 1;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .btn-primary:hover:not([disabled]) {
-    background: var(--card-hi);
+    background: var(--tang-hi);
   }
   .btn-paper:hover:not([disabled]) {
-    background: #ffffff;
+    background: var(--cream);
   }
 }
 
@@ -207,24 +256,28 @@ html {
 }
 
 .field label {
-  font-weight: 600;
+  font-weight: 650;
   font-size: 15px;
 }
 
 .field input {
-  min-height: 52px;
-  padding: 0 14px;
-  border: 1.5px solid var(--line);
+  min-height: 54px;
+  padding: 0 16px;
+  border: var(--outline);
   border-radius: var(--radius);
-  background: #ffffff;
+  background: var(--white);
   color: var(--ink);
-  caret-color: var(--card);
+  caret-color: var(--tang-deep);
+  transition: box-shadow 140ms var(--ease-out);
+}
+
+.field input::placeholder {
+  color: #8a7b6c;
 }
 
 .field input:focus-visible {
   outline: none;
-  border-color: var(--card);
-  box-shadow: 0 0 0 3px rgb(30 43 120 / 0.22);
+  box-shadow: 0 0 0 4px var(--tang-soft);
 }
 
 .hint {
@@ -234,72 +287,85 @@ html {
 
 .error {
   color: var(--error);
-  font-weight: 600;
+  font-weight: 650;
   font-size: 15px;
 }
 
 .on-card .error {
-  color: #ffd0cc;
+  color: #ffb4a6;
 }
 
-/* ---------- The recharge card ---------- */
+/* ---------- The charge ticket ---------- */
 
+/*
+ * A payment is a ticket: the tangerine face you read across a counter (who, how much, the serial
+ * that matches the invoice on the chain) above a tear line, and a stub for whatever the payer
+ * needs next (the code, the swipe, the receipt).
+ */
 .rcard {
   position: relative;
   width: 100%;
+  border: var(--outline);
   border-radius: var(--radius-card);
-  background: var(--paper);
+  background: var(--white);
   color: var(--ink);
-  box-shadow:
-    0 1px 2px rgb(16 21 58 / 0.18),
-    0 18px 40px -18px rgb(16 21 58 / 0.55);
-  overflow: hidden;
+  box-shadow: 0 7px 0 var(--ink);
   isolation: isolate;
   transition: filter 400ms var(--ease-out);
 }
 
+.on-card .rcard {
+  border-color: #000;
+  box-shadow: 0 7px 0 #000;
+}
+
 .rcard[data-void] {
-  filter: grayscale(1) contrast(0.9);
+  filter: grayscale(1);
 }
 
 .rcard-face {
   position: relative;
   padding: 18px 20px 20px;
-  background:
-    radial-gradient(120% 80% at 100% 0%, rgb(255 255 255 / 0.1), transparent 60%), var(--card);
-  color: var(--on-card);
+  border-radius: calc(var(--radius-card) - 3px) calc(var(--radius-card) - 3px) 0 0;
+  background: var(--tang);
+  color: var(--ink);
+  overflow: hidden;
 }
 
-/* A fine printed line pattern, like the security print on a card face. */
+/* A gold coin, tucked into the corner of every ticket. */
 .rcard-face::after {
   content: "";
   position: absolute;
-  inset: 0;
-  background: repeating-linear-gradient(
-    -58deg,
-    rgb(255 255 255 / 0.035) 0 2px,
-    transparent 2px 9px
-  );
+  top: -14px;
+  right: -16px;
+  width: 104px;
+  height: 104px;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='34.5' r='26' fill='%2316120e'/%3E%3Ccircle cx='32' cy='31' r='26' fill='%23ffc93c' stroke='%2316120e' stroke-width='3'/%3E%3Ccircle cx='32' cy='31' r='19' fill='none' stroke='%2316120e' stroke-width='2' stroke-dasharray='0.1 4.4' stroke-linecap='round'/%3E%3Cpath d='M17 18a17 17 0 0 1 6-6' stroke='%23fff' stroke-width='3' stroke-linecap='round' opacity='.8' fill='none'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  rotate: 14deg;
   pointer-events: none;
 }
 
 .rcard-top {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   min-width: 0;
+  padding-right: 72px;
 }
 
 .rcard-tab {
   flex: none;
-  padding: 3px 10px 3px;
-  border-radius: 6px;
-  background: var(--red);
-  color: #ffffff;
-  font-weight: 800;
-  font-size: 13px;
-  letter-spacing: 0.06em;
-  font-stretch: 112%;
+  padding: 2px 9px;
+  border-radius: 8px;
+  background: var(--ink);
+  color: var(--cream);
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: 0.08em;
 }
 
 .rcard-issuer {
@@ -307,34 +373,38 @@ html {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--on-card-2);
-  font-weight: 600;
-  font-size: 15px;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 17px;
 }
 
 .rcard-denom {
-  margin-top: 14px;
-  font-weight: 850;
-  font-stretch: 62%;
-  font-size: clamp(64px, 22vw, 96px);
-  line-height: 0.9;
-  letter-spacing: -0.02em;
+  position: relative;
+  z-index: 1;
+  margin-top: 12px;
+  font-family: var(--display);
+  font-weight: 800;
+  font-variation-settings: "wdth" 88;
+  font-size: clamp(64px, 21vw, 92px);
+  line-height: 0.92;
+  letter-spacing: -0.035em;
   overflow-wrap: anywhere;
 }
 
 .rcard-cur {
   display: inline-block;
-  margin-right: 0.04em;
-  font-size: 0.52em;
-  vertical-align: 0.62em;
+  margin-right: 0.03em;
+  font-size: 0.5em;
+  vertical-align: 0.66em;
   font-weight: 700;
-  color: var(--on-card-2);
 }
 
 .rcard-meta {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 22px;
+  gap: 6px 24px;
   margin: 16px 0 0;
 }
 
@@ -345,95 +415,82 @@ html {
 }
 
 .rcard-meta dt {
-  color: var(--on-card-2);
+  color: rgb(22 18 14 / 0.8);
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 650;
 }
 
 .rcard-pending {
-  color: var(--on-card-2);
+  color: rgb(22 18 14 / 0.8);
 }
 
 .rcard-meta dd {
   margin: 0;
   font-size: 15px;
-  font-weight: 600;
+  font-weight: 700;
   overflow-wrap: anywhere;
 }
 
-/* The tear line between face and stub: holes punched in a row, notches at both edges. */
+/* The tear line: a dashed cut between face and stub, with a bite out of each edge. */
 .rcard-perf {
   position: relative;
-  height: 14px;
-  background:
-    radial-gradient(circle at 50% 50%, var(--paper-edge) 0 2.2px, transparent 2.7px) 0 50% / 12px
-    14px repeat-x,
-    linear-gradient(var(--card), var(--card)) 0 0 / 100% 7px no-repeat,
-    var(--paper);
+  height: 0;
+  border-top: 2.5px dashed var(--ink);
 }
 
 .rcard-perf::before,
 .rcard-perf::after {
   content: "";
   position: absolute;
-  top: 50%;
-  width: 16px;
-  height: 16px;
-  margin-top: -8px;
+  top: -12px;
+  width: 22px;
+  height: 22px;
+  border: var(--outline);
   border-radius: 50%;
   background: var(--page);
 }
 
 .rcard-perf::before {
-  left: -8px;
+  left: -14px;
+  clip-path: inset(0 0 0 50%);
 }
 
 .rcard-perf::after {
-  right: -8px;
+  right: -14px;
+  clip-path: inset(0 50% 0 0);
+}
+
+.on-card .rcard-perf::before,
+.on-card .rcard-perf::after {
+  border-color: #000;
 }
 
 .rcard-stub {
-  padding: 16px 20px 20px;
+  padding: 18px 20px 20px;
   display: grid;
   gap: 16px;
 }
 
-/* ---------- Foil ---------- */
+/* ---------- The waiting panel ---------- */
 
-.foil-texture,
-.foil {
-  background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.55 0 0 0 0.35 0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E"),
-    linear-gradient(
-      112deg,
-      #b7bbc4 0%,
-      #e7e9ed 18%,
-      #c1c5cd 36%,
-      #f2f3f5 52%,
-      #b4b8c1 70%,
-      #dadde2 86%,
-      #c3c6cd 100%
-    );
-  color: var(--foil-ink);
-}
-
+/*
+ * Gold-and-cream stripes, like tape over the result while it's still pending. When the chain
+ * says paid, the tape is pulled off left to right, the same way the swipe goes.
+ */
 .foil-wrap {
   position: relative;
-  min-height: 92px;
-  padding: 6px;
+  min-height: 96px;
+  border: var(--outline);
   border-radius: var(--radius);
+  background: var(--white);
   overflow: hidden;
 }
 
-/* Under the foil: card stock, framed by the silver the scrape leaves behind at the edges. */
 .foil-under {
   display: grid;
   place-items: center;
-  min-height: 80px;
-  padding: 12px 14px;
-  border-radius: 6px;
-  background: var(--paper);
-  box-shadow: inset 0 1px 3px rgb(16 21 58 / 0.18);
+  min-height: 92px;
+  padding: 14px;
   text-align: center;
 }
 
@@ -443,34 +500,67 @@ html {
   display: grid;
   place-items: center;
   padding: 12px 16px;
-  border-radius: var(--radius);
+  background:
+    repeating-linear-gradient(-45deg, var(--gold) 0 16px, var(--gold-soft) 16px 32px) 0 0 / 45.25px
+    45.25px;
+  color: var(--ink);
   clip-path: inset(0 0 0 0);
-  transition: clip-path 900ms cubic-bezier(0.65, 0, 0.35, 1);
+  transition: clip-path 800ms cubic-bezier(0.65, 0, 0.35, 1);
   text-align: center;
+  animation: tape 1.6s linear infinite;
+}
+
+@keyframes tape {
+  to {
+    background-position: 45.25px 0;
+  }
 }
 
 .foil-label {
-  font-weight: 650;
+  padding: 8px 14px;
+  border: var(--outline);
+  border-radius: 12px;
+  background: var(--white);
+  font-weight: 700;
   font-size: 16px;
+  line-height: 1.3;
 }
 
 .foil-wrap[data-scraped] .foil {
   clip-path: inset(0 0 0 100%);
+  animation: none;
 }
 
+/* What the tape reveals: a green rubber stamp that lands with a little thump. */
 .paid-stamp {
   display: grid;
-  gap: 6px;
+  gap: 8px;
   justify-items: center;
-  color: var(--card);
+  color: var(--green);
 }
 
 .paid-word {
-  font-weight: 900;
-  font-stretch: 62%;
-  font-size: clamp(64px, 20vw, 88px);
-  line-height: 0.85;
-  letter-spacing: 0.01em;
+  padding: 2px 16px 4px;
+  border: 4px solid currentColor;
+  border-radius: 14px;
+  font-family: var(--display);
+  font-weight: 800;
+  font-variation-settings: "wdth" 80;
+  font-size: clamp(52px, 16vw, 68px);
+  line-height: 1;
+  letter-spacing: 0.02em;
+  rotate: -4deg;
+}
+
+.foil-wrap[data-scraped] .paid-word {
+  animation: thump 420ms var(--spring) 380ms both;
+}
+
+@keyframes thump {
+  from {
+    opacity: 0;
+    scale: 1.5;
+  }
 }
 
 .paid-detail {
@@ -487,25 +577,27 @@ html {
   display: inline-grid;
   place-items: center;
   flex: none;
-  width: 20px;
-  height: 20px;
+  width: 22px;
+  height: 22px;
   border-radius: 50%;
   background: var(--green);
-  color: #ffffff;
+  color: var(--white);
 }
 
 .paid-detail a {
-  font-weight: 600;
+  font-weight: 700;
 }
 
 /* ---------- Swipe to pay ---------- */
 
 .swipe {
   position: relative;
-  height: 68px;
-  border-radius: 14px;
-  background: var(--card);
-  color: var(--on-card);
+  height: 74px;
+  border: var(--outline);
+  border-radius: 22px;
+  background: var(--tang);
+  color: var(--ink);
+  box-shadow: var(--lip);
   overflow: hidden;
   touch-action: pan-y;
   user-select: none;
@@ -517,8 +609,8 @@ html {
   inset: 0;
   display: grid;
   place-items: center;
-  padding: 0 76px;
-  font-weight: 650;
+  padding: 0 78px;
+  font-weight: 700;
   font-size: 17px;
   text-align: center;
 }
@@ -529,30 +621,64 @@ html {
   gap: 10px;
 }
 
+/* The ink cover over the track: it pulls back behind the thumb, uncovering tangerine. */
 .swipe-foil {
   position: absolute;
   inset: 0;
   display: grid;
   place-items: center;
-  padding: 0 20px 0 76px;
+  padding: 0 20px 0 78px;
+  background: var(--ink);
+  color: var(--cream);
+  font-family: var(--display);
   font-weight: 700;
-  font-size: 17px;
+  font-size: 19px;
   will-change: clip-path;
+}
+
+/* Chevrons that drift toward the end of the track: the hint of which way to go. */
+.swipe-foil::after {
+  content: "";
+  position: absolute;
+  right: 18px;
+  top: 50%;
+  width: 26px;
+  height: 14px;
+  margin-top: -7px;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 14'%3E%3Cpath d='M2 2l5 5-5 5M11 2l5 5-5 5M20 2l5 5-5 5' fill='none' stroke='%23ff5b14' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  animation: nudge 1.6s var(--ease-out) infinite;
+}
+
+@keyframes nudge {
+  0%,
+  40% {
+    translate: -6px 0;
+    opacity: 0.35;
+  }
+  70% {
+    translate: 0 0;
+    opacity: 1;
+  }
+  100% {
+    translate: 4px 0;
+    opacity: 0;
+  }
 }
 
 .swipe-thumb {
   position: absolute;
-  top: 4px;
-  left: 4px;
+  top: 5px;
+  left: 5px;
   display: grid;
   place-items: center;
   width: 60px;
-  height: 60px;
-  border: 0;
-  border-radius: 11px;
-  background: var(--card);
-  color: var(--on-card);
-  box-shadow: 0 4px 12px -4px rgb(0 0 0 / 0.5);
+  height: 59px;
+  border: var(--outline);
+  border-radius: 16px;
+  background: var(--tang);
+  color: var(--ink);
   touch-action: none;
   cursor: grab;
   will-change: transform;
@@ -563,19 +689,25 @@ html {
 }
 
 .swipe-thumb:focus-visible {
-  outline-color: var(--red);
+  outline-color: var(--gold);
+  outline-offset: 2px;
 }
 
 .swipe[data-disabled] .swipe-thumb {
   cursor: default;
 }
 
+.swipe:not([data-ready]) .swipe-thumb {
+  opacity: 0.6;
+}
+
 .swipe[data-phase="done"] {
   background: var(--green);
+  color: var(--white);
 }
 
 .swipe[data-phase="done"] .swipe-thumb {
-  background: #ffffff;
+  background: var(--white);
   color: var(--green);
 }
 
@@ -583,9 +715,15 @@ html {
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  border: 2.5px solid rgb(255 255 255 / 0.35);
-  border-top-color: #ffffff;
+  border: 2.5px solid rgb(22 18 14 / 0.3);
+  border-top-color: var(--ink);
   animation: spin 800ms linear infinite;
+}
+
+.on-card .dots,
+.swipe[data-phase="done"] .dots {
+  border-color: rgb(255 247 236 / 0.3);
+  border-top-color: var(--cream);
 }
 
 @keyframes spin {
@@ -599,10 +737,10 @@ html {
 .qr {
   display: block;
   margin: 0 auto;
-  padding: 10px;
+  padding: 12px;
+  border: var(--outline);
   border-radius: var(--radius);
   background: #ffffff;
-  box-shadow: inset 0 0 0 1px var(--paper-edge);
 }
 
 .qr svg {
@@ -617,16 +755,16 @@ html {
   gap: 2px 12px;
   align-items: center;
   padding: 10px 10px 10px 14px;
+  border: 2px solid var(--hair);
   border-radius: var(--radius);
-  background: #ffffff;
-  box-shadow: inset 0 0 0 1px var(--paper-edge);
+  background: var(--cream);
 }
 
 .copy-label {
   grid-column: 1;
   color: var(--ink-2);
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 650;
 }
 
 .copy-value {
@@ -643,63 +781,117 @@ html {
   align-items: center;
   gap: 6px;
   min-height: 44px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: 8px;
-  background: var(--ground);
+  padding: 0 14px;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  background: var(--white);
   color: var(--ink);
-  font-weight: 600;
+  font-weight: 700;
   font-size: 14px;
+  box-shadow: var(--lip-sm);
+  transition:
+    transform 90ms var(--ease-out),
+    box-shadow 90ms var(--ease-out);
+}
+
+.copy-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--ink);
 }
 
 /* ---------- Shared pieces ---------- */
 
 .mark {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-weight: 850;
-  font-stretch: 75%;
-  font-size: 24px;
-  letter-spacing: -0.01em;
+  --mark-size: 30px;
+  display: inline-grid;
+  justify-items: start;
+  color: inherit;
+  text-decoration: none;
+}
+
+.mark-word {
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: var(--mark-size);
+  font-variation-settings: "opsz" 96;
+  line-height: 1;
+  letter-spacing: -0.035em;
+  white-space: nowrap;
+}
+
+.mark-i {
+  position: relative;
+  display: inline-block;
+}
+
+/* The i without its dot: clipped just below where the dot ends, above where the stem starts. */
+.mark-stem {
+  display: inline-block;
+  clip-path: inset(0.285em -0.2em -0.3em -0.2em);
+}
+
+/* The coin is the dot: face 0.32em across, centred on the stem, 0.06em clear of it. */
+.mark-coin {
+  position: absolute;
+  top: -0.098em;
+  left: -0.0695em;
+  width: 0.372em;
+  height: 0.372em;
+}
+
+.mark-swoosh {
+  display: block;
+  width: calc(100% + 0.18em);
+  height: 0.26em;
+  margin: -0.02em 0 0 -0.04em;
+  font-size: var(--mark-size);
 }
 
 .net {
   flex: none;
-  padding: 3px 9px;
-  border-radius: 6px;
-  background: var(--red);
-  color: #ffffff;
+  padding: 2px 9px;
+  border: 2px solid var(--ink);
+  border-radius: 9px;
+  background: var(--gold);
+  color: var(--ink);
   font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 0.04em;
+  font-weight: 700;
+  letter-spacing: 0.03em;
 }
 
 .btn-small {
-  min-height: 44px;
+  min-height: 46px;
   padding: 0 16px;
   font-size: 15px;
+  box-shadow: var(--lip-sm);
 }
 
 .btn-tall {
-  min-height: 60px;
+  min-height: 62px;
   font-size: 19px;
 }
 
-/* On the blue shell: an outline that reads as a secondary action. */
+/* At night: an outline that reads as the second choice. */
 .btn-ghost {
   background: transparent;
-  color: var(--on-card);
-  box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.28);
+  color: var(--on-night);
+  border-color: rgb(255 247 236 / 0.4);
+  box-shadow: none;
+}
+
+.btn-ghost:active:not([disabled]) {
+  transform: translateY(1px);
+  box-shadow: none;
 }
 
 .round {
   display: inline-grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: var(--radius);
-  background: rgb(255 255 255 / 0.1);
+  width: 46px;
+  height: 46px;
+  border: 2px solid rgb(255 247 236 / 0.22);
+  border-radius: 14px;
+  background: var(--night-2);
   color: inherit;
 }
 
@@ -708,9 +900,10 @@ html {
   align-items: center;
   gap: 6px;
   min-height: 44px;
-  font-weight: 650;
+  font-weight: 700;
   text-decoration: underline;
-  text-decoration-thickness: 1.5px;
+  text-decoration-thickness: 2px;
+  text-decoration-color: var(--tang);
 }
 
 .chip {
@@ -718,9 +911,10 @@ html {
   align-items: center;
   gap: 6px;
   min-height: 30px;
-  padding: 0 10px;
-  border-radius: 6px;
-  background: var(--ground);
+  padding: 0 11px;
+  border: 2px solid var(--hair);
+  border-radius: 10px;
+  background: var(--cream);
   color: var(--ink);
   font-size: 13px;
   font-weight: 650;
@@ -728,24 +922,26 @@ html {
 }
 
 .chip-wait {
-  background: var(--amber-wash);
-  color: var(--amber);
+  border-color: transparent;
+  background: var(--gold-soft);
+  color: var(--gold-ink);
 }
 
-/* A business's initial on a card-blue tile: the stand-in for a logo. */
+/* A business's initial on a gold tile: the stand-in for a logo. */
 .badge {
   display: inline-grid;
   place-items: center;
   flex: none;
   width: 52px;
   height: 52px;
-  border-radius: 12px;
-  background: var(--card);
-  color: var(--on-card);
-  font-weight: 850;
-  font-stretch: 75%;
-  font-size: 28px;
-  box-shadow: inset 0 -3px 0 var(--red);
+  border: var(--outline);
+  border-radius: 16px;
+  background: var(--gold);
+  color: var(--ink);
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 26px;
+  box-shadow: var(--lip-sm);
 }
 
 /* A row of choices, one pressed. Buttons or links (aria-current). */
@@ -754,9 +950,9 @@ html {
   gap: 2px;
   margin: 0;
   padding: 3px;
-  border: 0;
-  border-radius: var(--radius);
-  background: var(--ground);
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+  background: var(--white);
   max-width: 100%;
   overflow-x: auto;
   scrollbar-width: none;
@@ -770,38 +966,40 @@ html {
   min-height: 38px;
   padding: 0 14px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 10px;
   background: transparent;
   color: var(--ink-2);
   font-size: 14px;
   font-weight: 650;
   text-decoration: none;
+  transition:
+    background-color 140ms var(--ease-out),
+    color 140ms var(--ease-out);
 }
 
 .seg [aria-pressed="true"],
 .seg [aria-current="page"] {
-  background: #ffffff;
-  color: var(--ink);
-  box-shadow: 0 1px 3px rgb(16 21 58 / 0.16);
+  background: var(--ink);
+  color: var(--cream);
 }
 
 .panel {
   display: grid;
   gap: 12px;
-  padding: 18px 20px 20px;
+  padding: 20px 22px 22px;
+  border: var(--outline);
   border-radius: var(--radius-card);
-  background: #ffffff;
-  box-shadow: inset 0 0 0 1px var(--line);
+  background: var(--white);
 }
 
 .panel h2 {
-  font-size: 17px;
-  font-weight: 750;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
 }
 
 .panel-warn {
-  background: var(--amber-wash);
-  box-shadow: none;
+  background: var(--gold-soft);
 }
 
 .empty {
@@ -809,15 +1007,15 @@ html {
   justify-items: start;
   gap: 10px;
   padding: 28px 24px;
+  border: 2.5px dashed var(--ink);
   border-radius: var(--radius-card);
-  background: #ffffff;
-  box-shadow: inset 0 0 0 1px var(--line);
+  background: var(--cream);
 }
 
 .empty h2 {
-  font-size: 22px;
+  font-size: 24px;
   font-weight: 800;
-  font-stretch: 80%;
+  letter-spacing: -0.02em;
 }
 
 .empty p {
@@ -829,13 +1027,12 @@ html {
 .shop-loading {
   min-height: 220px;
   border-radius: var(--radius-card);
-  background: linear-gradient(90deg, var(--line), var(--ground), var(--line)) 0 0 / 300% 100%;
+  background: linear-gradient(90deg, var(--hair), var(--cream), var(--hair)) 0 0 / 300% 100%;
   animation: shimmer 1.4s linear infinite;
 }
 
 .on-card .rcard-loading {
-  background: var(--card);
-  opacity: 0.5;
+  background: var(--night-2);
   animation: none;
 }
 
@@ -858,51 +1055,56 @@ html {
 .foil-sub {
   display: block;
   margin-top: 2px;
-  font-size: 14px;
-  font-weight: 500;
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--ink-2);
 }
 
 .dot-ok {
   flex: none;
-  width: 10px;
-  height: 10px;
-  margin-top: 7px;
+  width: 12px;
+  height: 12px;
+  margin-top: 6px;
+  border: 2px solid var(--ink);
   border-radius: 50%;
-  background: var(--green);
+  background: var(--green-bright);
 }
 
 /* The keypad: big keys for a thumb at a counter. */
 .keypad {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
+  gap: 10px;
 }
 
 .key {
   display: grid;
   place-items: center;
-  min-height: 64px;
-  border: 0;
-  border-radius: var(--radius);
-  background: rgb(255 255 255 / 0.08);
-  color: var(--on-card);
+  min-height: 66px;
+  border: 2px solid rgb(255 247 236 / 0.1);
+  border-radius: 18px;
+  background: var(--night-2);
+  color: var(--on-night);
+  font-family: var(--display);
   font-weight: 650;
-  font-stretch: 88%;
-  font-size: 28px;
+  font-size: 30px;
+  box-shadow: 0 4px 0 #000;
   transition:
     background-color 120ms var(--ease-out),
-    transform 100ms var(--ease-out);
+    transform 80ms var(--ease-out),
+    box-shadow 80ms var(--ease-out);
   touch-action: manipulation;
 }
 
 .key:active {
-  background: rgb(255 255 255 / 0.2);
-  transform: scale(0.97);
+  background: #2f261e;
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #000;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .key:hover {
-    background: rgb(255 255 255 / 0.14);
+    background: #2c241c;
   }
 }
 
@@ -911,20 +1113,27 @@ html {
 @media (prefers-reduced-motion: reduce) {
   .btn,
   .rcard,
-  .key {
+  .key,
+  .copy-btn {
     transition: none;
   }
   .btn:active,
-  .key:active {
+  .key:active,
+  .copy-btn:active {
     transform: none;
   }
-  /* The foil goes in one quiet fade instead of a scrape. */
+  /* The tape goes in one quiet fade instead of a pull, and stops drifting. */
   .foil {
+    animation: none;
     transition: opacity 150ms linear;
   }
   .foil-wrap[data-scraped] .foil {
     clip-path: inset(0 0 0 0);
     opacity: 0;
+  }
+  .foil-wrap[data-scraped] .paid-word,
+  .swipe-foil::after {
+    animation: none;
   }
   .dots {
     animation-duration: 2.4s;
