@@ -1,17 +1,24 @@
 import type { Metadata, Viewport } from 'next'
-import { Archivo, Martian_Mono } from 'next/font/google'
+import { Bricolage_Grotesque, Instrument_Sans, JetBrains_Mono } from 'next/font/google'
 import './globals.css'
 
-const archivo = Archivo({
+// Bricolage for the voice (names, amounts, headings); Instrument Sans for everything you read.
+const display = Bricolage_Grotesque({
   subsets: ['latin'],
-  axes: ['wdth'],
-  variable: '--font-archivo',
+  axes: ['opsz', 'wdth'],
+  variable: '--font-display',
   display: 'swap',
 })
 
-const martian = Martian_Mono({
+const text = Instrument_Sans({
   subsets: ['latin'],
-  variable: '--font-martian',
+  variable: '--font-text',
+  display: 'swap',
+})
+
+const mono = JetBrains_Mono({
+  subsets: ['latin'],
+  variable: '--font-mono',
   display: 'swap',
 })
 
@@ -24,12 +31,12 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
-  themeColor: '#1e2b78',
+  themeColor: '#fff1de',
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${archivo.variable} ${martian.variable}`}>
+    <html lang="en" className={`${display.variable} ${text.variable} ${mono.variable}`}>
       <body>{children}</body>
     </html>
   )
