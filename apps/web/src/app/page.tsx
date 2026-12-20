@@ -1,26 +1,29 @@
 import Link from 'next/link'
 import { PaidStamp, RechargeCard } from '@/components/card'
+import { Coin } from '@/components/coin'
 import { SwipeMark } from '@/components/swipe-mark'
 import { isTestnet } from '@/lib/format'
 import './home.css'
 
 export default function Home() {
   return (
-    <div className="home on-card">
+    <div className="home">
       <header className="home-head">
         <SwipeMark />
         {isTestnet ? <span className="net">Testnet</span> : null}
       </header>
       <main className="home-main">
         <section className="home-copy">
-          <h1>Just swipe it.</h1>
+          <h1>
+            Just <em>swipe</em> it.
+          </h1>
           <p>
             Take dollars at your counter from any phone. Type the amount, show the card, and watch
             it turn to Paid the moment the network confirms. Nobody needs crypto, a card machine or
             gas money.
           </p>
           <div className="home-actions">
-            <Link className="btn btn-paper" href="/start">
+            <Link className="btn btn-primary" href="/start">
               Set up your business
             </Link>
             <Link className="btn btn-quiet" href="/dashboard">
@@ -29,6 +32,8 @@ export default function Home() {
           </div>
         </section>
         <div className="home-card" aria-hidden="true">
+          <Coin className="home-coin home-coin-a" size={88} />
+          <Coin className="home-coin home-coin-b" size={56} />
           <RechargeCard
             issuer="Ada's Bakery"
             amount="12.50"

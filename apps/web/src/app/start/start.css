@@ -7,7 +7,7 @@
   align-items: center;
   justify-content: space-between;
   width: min(100%, 520px);
-  min-height: 60px;
+  min-height: 72px;
   margin: 0 auto;
   padding: 0 20px;
 }
@@ -28,16 +28,14 @@
 }
 
 .start-panel h1 {
-  font-weight: 850;
-  font-stretch: 70%;
-  font-size: clamp(40px, 11vw, 60px);
+  font-weight: 800;
+  font-size: clamp(42px, 11vw, 62px);
   line-height: 0.95;
-  letter-spacing: -0.01em;
-  text-wrap: balance;
+  letter-spacing: -0.04em;
 }
 
 .start-panel > p {
-  color: var(--on-card-2);
+  color: var(--ink-2);
   font-size: 17px;
   max-width: 44ch;
 }
@@ -54,13 +52,13 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  color: var(--on-card-2);
+  color: var(--ink-2);
   font-weight: 600;
 }
 
 .steps li[data-state="active"],
 .steps li[data-state="done"] {
-  color: var(--on-card);
+  color: var(--ink);
 }
 
 .step-mark {
@@ -69,18 +67,21 @@
   flex: none;
   width: 28px;
   height: 28px;
-  border-radius: 8px;
-  background: rgb(255 255 255 / 0.1);
+  border: 2px dashed var(--ink-2);
+  border-radius: 10px;
   font-size: 14px;
   font-weight: 800;
 }
 
 .steps li[data-state="done"] .step-mark {
-  background: var(--green);
+  border: 2px solid var(--ink);
+  background: var(--green-bright);
+  color: var(--ink);
 }
 
 .steps li[data-state="active"] .step-mark {
-  background: var(--paper);
+  border: 2px solid var(--ink);
+  background: var(--tang);
   color: var(--ink);
 }
 
@@ -94,23 +95,8 @@
   font-size: 15px;
 }
 
-.start .field input {
-  min-height: 54px;
-  padding: 0 14px;
-  border: 0;
-  border-radius: var(--radius);
-  background: var(--paper);
-  color: var(--ink);
-  caret-color: var(--card);
-}
-
-.start .field input:focus-visible {
-  outline: 3px solid #ffffff;
-  outline-offset: 2px;
-}
-
 .start-busy {
-  color: var(--on-card-2);
+  color: var(--ink-2);
   font-size: 15px;
 }
 
@@ -122,11 +108,12 @@
   min-height: 44px;
   display: flex;
   align-items: center;
-  color: var(--on-card);
-  font-weight: 600;
+  color: var(--ink);
+  font-weight: 650;
   text-decoration: underline;
   text-underline-offset: 4px;
-  text-decoration-color: rgb(255 255 255 / 0.4);
+  text-decoration-thickness: 2px;
+  text-decoration-color: var(--tang);
   cursor: pointer;
 }
 
@@ -142,6 +129,6 @@
 }
 
 .start-key-note {
-  color: var(--on-card-2);
+  color: var(--ink-2);
   font-size: 14px;
 }

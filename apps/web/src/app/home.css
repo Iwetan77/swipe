@@ -1,5 +1,6 @@
 .home {
   min-height: 100dvh;
+  overflow-x: clip;
 }
 
 .home-head {
@@ -7,7 +8,7 @@
   align-items: center;
   justify-content: space-between;
   width: min(100%, 1160px);
-  min-height: 64px;
+  min-height: 72px;
   margin: 0 auto;
   padding: 0 20px;
 }
@@ -18,57 +19,103 @@
   gap: 56px;
   align-items: center;
   width: min(100%, 1160px);
-  min-height: calc(100dvh - 64px);
+  min-height: calc(100dvh - 72px);
   margin: 0 auto;
-  padding: 48px 20px 72px;
+  padding: 40px 20px 72px;
 }
 
 @media (max-width: 860px) {
   .home-main {
     grid-template-columns: minmax(0, 1fr);
-    gap: 36px;
-    padding-top: 20px;
+    gap: 44px;
+    padding-top: 16px;
   }
 }
 
 .home-copy {
   display: grid;
-  gap: 22px;
+  gap: 24px;
 }
 
 .home-copy h1 {
-  font-weight: 900;
-  font-stretch: 62%;
-  font-size: clamp(64px, 12vw, 96px);
-  line-height: 0.88;
-  letter-spacing: -0.015em;
+  font-weight: 800;
+  font-size: clamp(64px, 11vw, 120px);
+  line-height: 0.9;
+  letter-spacing: -0.045em;
+}
+
+/* The word that is the brand: tangerine, underlined by the swipe itself. */
+.home-copy h1 em {
+  position: relative;
+  font-style: normal;
+  color: var(--tang);
+  -webkit-text-stroke: 2.5px var(--ink);
+  paint-order: stroke fill;
+}
+
+.home-copy h1 em::after {
+  content: "";
+  position: absolute;
+  left: 0.04em;
+  right: -0.1em;
+  bottom: -0.08em;
+  height: 0.16em;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 20' preserveAspectRatio='none'%3E%3Cpath d='M4 13C60 7 130 6 186 10' stroke='%2316120e' stroke-width='6' fill='none' stroke-linecap='round'/%3E%3Cpath d='M176 3l12 7-12 7' stroke='%2316120e' stroke-width='6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    0 0 / 100% 100% no-repeat;
+  clip-path: inset(0 100% 0 0);
+  animation: underline 700ms 300ms var(--ease-out) forwards;
+}
+
+@keyframes underline {
+  to {
+    clip-path: inset(0 0 0 0);
+  }
 }
 
 .home-copy p {
-  max-width: 46ch;
-  color: var(--on-card-2);
-  font-size: 18px;
+  max-width: 44ch;
+  color: var(--ink-2);
+  font-size: 19px;
 }
 
 .home-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 14px;
 }
 
 .home-card {
+  position: relative;
   justify-self: center;
   width: min(100%, 400px);
-  transform: rotate(-4deg);
+  rotate: -4deg;
 }
 
-.home-card .rcard {
-  --page: var(--card-deep);
+.home-coin {
+  position: absolute;
+  z-index: 2;
 }
 
-/* The sample card shows the moment: its foil scrapes off once, a beat after the page lands. */
+.home-coin-a {
+  left: -46px;
+  bottom: 72px;
+  rotate: -18deg;
+}
+
+.home-coin-b {
+  right: -30px;
+  top: 46%;
+  rotate: 22deg;
+}
+
+/* The sample ticket shows the moment: its tape pulls off once, a beat after the page lands. */
 .home-foil .foil {
-  animation: scrape 900ms 1.2s cubic-bezier(0.65, 0, 0.35, 1) forwards;
+  animation: scrape 800ms 1.4s cubic-bezier(0.65, 0, 0.35, 1) forwards;
+}
+
+.home-foil .paid-word {
+  animation: thump 420ms var(--spring) 1.9s both;
 }
 
 @keyframes scrape {
@@ -79,8 +126,16 @@
 
 @media (max-width: 860px) {
   .home-card {
-    transform: rotate(-2deg);
-    width: min(100% - 16px, 400px);
+    rotate: -2deg;
+    width: min(100% - 40px, 400px);
+  }
+
+  .home-coin-a {
+    left: -28px;
+  }
+
+  .home-coin-b {
+    right: -18px;
   }
 }
 
@@ -89,11 +144,18 @@
     animation: none;
     opacity: 0;
   }
+  .home-foil .paid-word {
+    animation: none;
+  }
+  .home-copy h1 em::after {
+    animation: none;
+    clip-path: none;
+  }
 }
 
 .home-sample {
-  margin-top: 10px;
+  margin-top: 14px;
   text-align: center;
-  color: var(--on-card-2);
+  color: var(--ink-2);
   font-size: 13px;
 }

@@ -77,7 +77,7 @@ export function Start() {
   }
 
   return (
-    <div className="start on-card">
+    <div className="start">
       <header className="start-head">
         <Link href="/" aria-label="Swipe home">
           <SwipeMark />
@@ -89,7 +89,7 @@ export function Start() {
           <section className="start-panel">
             <h1>You are set up as {existing.name}.</h1>
             <div className="start-row">
-              <Link className="btn btn-paper" href="/charge">
+              <Link className="btn btn-primary" href="/charge">
                 Take a payment
               </Link>
               <Link className="btn btn-quiet" href="/dashboard">
@@ -113,7 +113,7 @@ export function Start() {
                 <CopyValue label="Secret key" value={apiKey} display={`${apiKey.slice(0, 12)}…`} />
               </div>
             ) : null}
-            <Link className="btn btn-paper btn-block" href="/charge">
+            <Link className="btn btn-primary btn-block" href="/charge">
               Take a payment
             </Link>
           </section>
@@ -153,7 +153,7 @@ export function Start() {
               </label>
               <button
                 type="submit"
-                className="btn btn-paper btn-block"
+                className="btn btn-primary btn-block"
                 disabled={!name.trim() || Boolean(busy)}
               >
                 <Fingerprint size={22} />
