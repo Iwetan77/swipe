@@ -72,7 +72,7 @@ export function Start() {
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ api_key: signInKey.trim() }),
     })
-    if (res.ok) router.push('/till')
+    if (res.ok) router.push('/dashboard')
     else setError('That key is not a Swipe business key.')
   }
 
@@ -89,8 +89,8 @@ export function Start() {
           <section className="start-panel">
             <h1>You are set up as {existing.name}.</h1>
             <div className="start-row">
-              <Link className="btn btn-paper" href="/till">
-                Open the till
+              <Link className="btn btn-paper" href="/charge">
+                Take a payment
               </Link>
               <Link className="btn btn-quiet" href="/dashboard">
                 See payments
@@ -99,7 +99,7 @@ export function Start() {
           </section>
         ) : step === 'done' ? (
           <section className="start-panel">
-            <h1>Your till is ready.</h1>
+            <h1>You’re ready to take payments.</h1>
             <p>
               Account <span className="mono">{account ? shortAddress(account) : ''}</span> takes
               dollars now. Swipe can issue invoices for it, and nothing else: moving money always
@@ -113,8 +113,8 @@ export function Start() {
                 <CopyValue label="Secret key" value={apiKey} display={`${apiKey.slice(0, 12)}…`} />
               </div>
             ) : null}
-            <Link className="btn btn-paper btn-block" href="/till">
-              Open the till
+            <Link className="btn btn-paper btn-block" href="/charge">
+              Take a payment
             </Link>
           </section>
         ) : (

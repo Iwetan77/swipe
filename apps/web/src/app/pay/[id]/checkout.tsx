@@ -126,9 +126,9 @@ export function Checkout({ id }: { id: string }) {
   if (missing)
     return (
       <Shell>
-        <div className="pay-gone">
-          <h1>This payment link does not exist.</h1>
-          <p className="hint">Check the link with the business that sent it.</p>
+        <div className="pay-notice">
+          <h1>This charge isn’t available</h1>
+          <p>The link may be incomplete. Ask the business to show the card again.</p>
         </div>
       </Shell>
     )
@@ -147,14 +147,20 @@ export function Checkout({ id }: { id: string }) {
 
   const amount = dollars(view.amount)
   const paid = view.status === 'paid'
-  const closed = view.status === 'expired' || view.status === 'cancelled'
+  const closed = view.status === 'expired' || view.status === 'canceled'
   const issuer = assets[view.asset.toLowerCase() as 'usdc' | 'eurc']?.split(':')[1] ?? ''
 
   return (
     <Shell>
-      <h1 className="pay-title">
-        Pay <span>{view.business.name}</span>
-      </h1>
+      <header className="payee">
+        <span className="badge" aria-hidden="true">
+          {view.business.name.trim().charAt(0).toUpperCase()}
+        </span>
+        <h1>
+          {paid ? 'Paid to ' : closed ? '' : 'Pay '}
+          <span>{view.business.name}</span>
+        </h1>
+      </header>
       <RechargeCard
         issuer={view.business.name}
         amount={view.amount}
@@ -170,9 +176,7 @@ export function Checkout({ id }: { id: string }) {
           </Foil>
         ) : closed ? (
           <p className="pay-closed">
-            {view.status === 'expired'
-              ? 'This payment link has expired. Ask the business for a new one.'
-              : 'The business cancelled this payment.'}
+            This charge has closed. Nothing was taken. Ask {view.business.name} to start a new one.
           </p>
         ) : (
           <>
@@ -223,10 +227,18 @@ export function Checkout({ id }: { id: string }) {
           </>
         )}
       </RechargeCard>
-      <p className="pay-foot">
-        Swipe pays the network fee.{' '}
-        {isTestnet ? 'Testnet: these are test dollars with no value.' : ''}
-      </p>
+      {paid ? (
+        <p className="pay-said">
+          ${amount}
+          {view.description ? ` for ${view.description}` : ''}. You can close this page.
+        </p>
+      ) : null}
+      {closed ? null : (
+        <p className="pay-foot">
+          <strong>Just swipe it.</strong> Swipe pays the network fee.
+          {isTestnet ? ' Testnet: these are test dollars with no value.' : ''}
+        </p>
+      )}
     </Shell>
   )
 }

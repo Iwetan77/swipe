@@ -21,7 +21,7 @@ export default function Home() {
           </p>
           <div className="home-actions">
             <Link className="btn btn-paper" href="/start">
-              Set up your till
+              Set up your business
             </Link>
             <Link className="btn btn-quiet" href="/dashboard">
               See payments
