@@ -1,4 +1,4 @@
-/* Charge: the business's phone at the counter. Blue shell, the card, big keys. */
+/* Charge: the business's phone at the counter. The night screen, the ticket, big keys. */
 
 .charge {
   min-height: 100dvh;
@@ -21,9 +21,11 @@
 
 .charge-brand > span:last-child {
   padding-left: 12px;
-  border-left: 1.5px solid rgb(255 255 255 / 0.2);
-  color: var(--on-card-2);
-  font-weight: 650;
+  border-left: 2px solid rgb(255 247 236 / 0.2);
+  color: var(--on-night-2);
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 18px;
 }
 
 .charge-top-end {
@@ -42,7 +44,7 @@
 }
 
 .charge-main .rcard {
-  --page: var(--card-deep);
+  --page: var(--night);
 }
 
 .charge-amount {
@@ -52,28 +54,27 @@
 
 /* Before any digit, the zero sits back so the first key press reads as the start. */
 .charge-amount .rcard-denom [data-empty] {
-  color: var(--on-card-2);
+  color: rgb(22 18 14 / 0.4);
 }
 
 .charge-note {
   width: 100%;
-  min-height: 50px;
-  padding: 0 14px;
-  border: 0;
+  min-height: 54px;
+  padding: 0 16px;
+  border: 2px solid rgb(255 247 236 / 0.16);
   border-radius: var(--radius);
-  background: transparent;
-  box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.18);
-  color: var(--on-card);
-  caret-color: #ffffff;
+  background: var(--night-2);
+  color: var(--on-night);
+  caret-color: var(--tang);
 }
 
 .charge-note::placeholder {
-  color: var(--on-card-2);
+  color: var(--on-night-2);
 }
 
 .charge-note:focus-visible {
-  outline: 2px solid #ffffff;
-  outline-offset: 2px;
+  outline: none;
+  border-color: var(--tang);
 }
 
 .charge-pad {
@@ -113,10 +114,10 @@
 }
 
 .charge-empty h1 {
-  font-size: 34px;
-  font-weight: 850;
-  font-stretch: 75%;
+  font-size: 36px;
+  font-weight: 800;
   line-height: 1.05;
+  letter-spacing: -0.035em;
 }
 
 .charge-empty p {
