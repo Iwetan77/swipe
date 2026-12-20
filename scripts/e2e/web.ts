@@ -1,7 +1,7 @@
 /**
  * Phase 4 gate: the web app end to end on testnet, in a real browser with virtual passkey
- * devices. An owner sets up a business and charges on the till; a customer pays on the
- * hosted checkout by swiping; the till flips to Paid and the dashboard tape updates live.
+ * devices. An owner sets up a business and takes a payment on the Charge screen; a customer pays on the
+ * hosted checkout by swiping; Charge flips to Paid and the dashboard tape updates live.
  * Screenshots land in docs/screenshots.
  */
 import '../lib/load-env.js'

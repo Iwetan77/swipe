@@ -37,7 +37,7 @@ async function swipe(page: Page) {
   await page.mouse.up()
 }
 
-test('till charges, checkout pays by swipe, tape updates live', async ({ browser }) => {
+test('charge takes a payment, checkout pays by swipe, tape updates live', async ({ browser }) => {
   // ---- Owner sets up on a phone ----
   const owner = await browser.newContext({
     viewport: { width: 390, height: 844 },
@@ -52,21 +52,21 @@ test('till charges, checkout pays by swipe, tape updates live', async ({ browser
   await ownerPage.screenshot({ path: `${SHOTS}/start-390.png` })
   await ownerPage.getByLabel('Business name').fill("Ada's Bakery")
   await ownerPage.getByRole('button', { name: 'Make my business account' }).click()
-  await expect(ownerPage.getByRole('heading', { name: 'Your till is ready.' })).toBeVisible({
+  await expect(ownerPage.getByRole('heading', { name: /ready to take payments/ })).toBeVisible({
     timeout: 240_000,
   })
 
-  // ---- The till: type 1.25, charge ----
-  await ownerPage.goto('/till')
-  for (const k of ['1', '2', '5'])
+  // ---- Charge: type 1.25 ----
+  await ownerPage.goto('/charge')
+  for (const k of ['1', 'Point', '2', '5'])
     await ownerPage.getByRole('button', { name: k, exact: true }).click()
-  await ownerPage.getByLabel('What is it for? (optional)').fill('Two meat pies')
-  await ownerPage.screenshot({ path: `${SHOTS}/till-entry-390.png` })
+  await ownerPage.getByLabel('What it’s for').fill('Two meat pies')
+  await ownerPage.screenshot({ path: `${SHOTS}/charge-entry-390.png` })
   await ownerPage.getByRole('button', { name: 'Charge $1.25' }).click()
   await expect(ownerPage.getByText('Waiting for payment')).toBeVisible({ timeout: 120_000 })
   const link = await ownerPage.locator('.copy[data-value]').first().getAttribute('data-value')
   expect(link).toMatch(/\/pay\/pi_/)
-  await ownerPage.screenshot({ path: `${SHOTS}/till-waiting-390.png` })
+  await ownerPage.screenshot({ path: `${SHOTS}/charge-waiting-390.png` })
 
   // ---- The dashboard is open on the counter's laptop ----
   const desk = await browser.newContext({
@@ -75,8 +75,8 @@ test('till charges, checkout pays by swipe, tape updates live', async ({ browser
   })
   const deskPage = await desk.newPage()
   await deskPage.goto('/dashboard')
-  const row = deskPage.locator('tbody tr').filter({ hasText: '$1.25' })
-  await expect(row.getByText('Waiting')).toBeVisible()
+  const row = deskPage.locator('.tape-line').filter({ hasText: '$1.25' })
+  await expect(row.locator('.tape-status')).toHaveText('Waiting')
 
   // ---- A customer opens the link on their own phone and swipes ----
   const customer = await browser.newContext({
@@ -102,27 +102,50 @@ test('till charges, checkout pays by swipe, tape updates live', async ({ browser
   await payPage.waitForTimeout(1200)
   await payPage.screenshot({ path: `${SHOTS}/checkout-paid-390.png` })
 
-  // ---- The till flips to Paid, the tape updates without a reload ----
+  // ---- Charge flips to Paid, the tape updates without a reload ----
   await expect(ownerPage.locator('.foil-wrap[data-scraped]')).toBeVisible({ timeout: 60_000 })
   await ownerPage.waitForTimeout(1200)
-  await ownerPage.screenshot({ path: `${SHOTS}/till-paid-390.png` })
+  await ownerPage.screenshot({ path: `${SHOTS}/charge-paid-390.png` })
 
-  await expect(row.getByText('Paid')).toBeVisible({ timeout: 60_000 })
-  const proof = await row.locator('a.proof').getAttribute('href')
+  await expect(row.locator('.tape-status')).toHaveText('Paid', { timeout: 60_000 })
+  const proof = await ownerPage.locator('.paid-detail a').getAttribute('href')
   const hash = proof?.split('/tx/')[1]
   expect(hash).toMatch(/^[0-9a-f]{64}$/)
   recordTx(
     'webCheckoutPay',
     hash as string,
-    'browser passkey account pays a till charge by swipe (Phase 4 web gate)',
+    'browser passkey account pays a charge by swipe (Phase 4 web gate)',
   )
   await deskPage.waitForTimeout(2600)
   await deskPage.screenshot({ path: `${SHOTS}/dashboard-1440.png` })
 
-  // ---- Wide screens ----
-  await deskPage.goto('/till')
+  // ---- The payment's own page, from the list ----
+  await deskPage.goto('/dashboard/payments')
+  await expect(deskPage.locator('.row').filter({ hasText: 'Two meat pies' })).toBeVisible()
+  await deskPage.screenshot({ path: `${SHOTS}/payments-1440.png` })
+  await deskPage.locator('.row').filter({ hasText: 'Two meat pies' }).click()
+  await expect(deskPage.getByRole('heading', { name: 'Timeline' })).toBeVisible()
+  await deskPage.waitForTimeout(1200)
+  await deskPage.screenshot({ path: `${SHOTS}/payment-1440.png` })
+
+  // ---- A charge cancelled at the counter can't be paid afterwards ----
+  await deskPage.goto('/charge')
   await expect(deskPage.getByRole('button', { name: 'Type an amount' })).toBeVisible()
-  await deskPage.screenshot({ path: `${SHOTS}/till-1440.png` })
+  await deskPage.screenshot({ path: `${SHOTS}/charge-1440.png` })
+  await deskPage.keyboard.type('2')
+  await deskPage.keyboard.press('Enter')
+  await expect(deskPage.getByText('Waiting for payment')).toBeVisible({ timeout: 120_000 })
+  const cancelled = await deskPage.locator('.copy[data-value]').first().getAttribute('data-value')
+  await deskPage.screenshot({ path: `${SHOTS}/charge-waiting-1440.png` })
+  await deskPage.getByRole('button', { name: 'Cancel this charge' }).click()
+  await expect(deskPage.getByRole('button', { name: 'Type an amount' })).toBeVisible({
+    timeout: 120_000,
+  })
+  await payPage.goto(cancelled as string)
+  await expect(payPage.getByText(/This charge has closed/)).toBeVisible()
+  await payPage.screenshot({ path: `${SHOTS}/checkout-closed-390.png` })
+
+  // ---- Wide screens ----
   const wide = await customer.newPage()
   await wide.setViewportSize({ width: 1440, height: 900 })
   await wide.goto(link as string)
@@ -132,6 +155,10 @@ test('till charges, checkout pays by swipe, tape updates live', async ({ browser
   await deskPage.screenshot({ path: `${SHOTS}/home-1440.png` })
   const ownerPhone = await owner.newPage()
   await ownerPhone.goto('/dashboard')
-  await expect(ownerPhone.getByRole('heading', { name: 'Payments' })).toBeVisible()
-  await ownerPhone.screenshot({ path: `${SHOTS}/dashboard-390.png`, fullPage: true })
+  await expect(ownerPhone.locator('.tape-line').first()).toBeVisible()
+  await ownerPhone.waitForTimeout(1600)
+  // Viewport captures: the dock floats over the page, so a full-page capture would draw it mid-page.
+  await ownerPhone.screenshot({ path: `${SHOTS}/dashboard-390.png` })
+  await ownerPhone.locator('.tape').scrollIntoViewIfNeeded()
+  await ownerPhone.screenshot({ path: `${SHOTS}/dashboard-tape-390.png` })
 })
