@@ -1,0 +1,268 @@
+'use client'
+
+import { Icon } from '@swipe/ui'
+import Link from 'next/link'
+import { useCallback, useEffect, useState } from 'react'
+import { Foil, PaidStamp, RechargeCard } from '@/components/card'
+import { CopyValue } from '@/components/copy'
+import { Qr } from '@/components/qr'
+import { api, type ChainPayment, type Intent, SwipeApiError } from '@/lib/api'
+import { clock, dayAndTime, serial, shortAddress, statusText, txUrl, units } from '@/lib/format'
+import { useEvents } from '@/lib/session'
+
+const OUTCOME: Record<string, string> = {
+  duplicate: 'Paid again after it was paid',
+  wrong_amount: 'Wrong amount',
+  wrong_token: 'Wrong currency',
+  expired: 'Arrived after the link expired',
+  canceled: 'Arrived after you cancelled',
+}
+
+/** One charge: the card, what happened to it and when, and the proof. */
+export function Payment({ id }: { id: string }) {
+  const [p, setP] = useState<Intent | null>(null)
+  const [chain, setChain] = useState<ChainPayment[]>([])
+  const [missing, setMissing] = useState(false)
+  const [cancelling, setCancelling] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const load = useCallback(async () => {
+    try {
+      const [intent, payments] = await Promise.all([
+        api<Intent>(`/v1/payment_intents/${id}`),
+        api<{ data: ChainPayment[] }>(`/v1/payment_intents/${id}/payments`),
+      ])
+      setP(intent)
+      setChain(payments.data)
+    } catch (err) {
+      if (err instanceof SwipeApiError && err.status === 404) setMissing(true)
+    }
+  }, [id])
+
+  useEffect(() => {
+    void load()
+  }, [load])
+  useEffect(() => {
+    if (p?.status !== 'requires_payment') return
+    const t = setInterval(load, 3000)
+    return () => clearInterval(t)
+  }, [p?.status, load])
+  useEvents(
+    useCallback(
+      (_type: string, data: unknown) => {
+        if ((data as Intent).id === id) void load()
+      },
+      [id, load],
+    ),
+    true,
+  )
+
+  async function cancel() {
+    setCancelling(true)
+    setError(null)
+    try {
+      setP(await api<Intent>(`/v1/payment_intents/${id}/cancel`, { method: 'POST' }))
+    } catch (err) {
+      setError((err as Error).message)
+      void load()
+    } finally {
+      setCancelling(false)
+    }
+  }
+
+  if (missing)
+    return (
+      <section className="empty">
+        <h2>No such payment</h2>
+        <p>It may belong to another business, or the link is incomplete.</p>
+        <Link className="textlink" href="/dashboard/payments">
+          Back to payments
+        </Link>
+      </section>
+    )
+  if (!p)
+    return <div className="list-loading" role="status" aria-busy="true" aria-label="Loading" />
+
+  const open = p.status === 'requires_payment'
+  const paid = p.status === 'paid'
+  const extra = chain.filter((c) => c.outcome !== 'settled')
+  const took =
+    p.paid_at !== null
+      ? (new Date(p.paid_at).getTime() - new Date(p.created_at).getTime()) / 1000
+      : null
+  const steps: { label: string; at?: string; state: 'done' | 'now' | 'off' }[] = [
+    { label: 'Charge started', at: p.created_at, state: 'done' },
+    paid
+      ? {
+          label: p.paid_via === 'transfer' ? 'Paid from a Stellar wallet' : 'Paid with Swipe',
+          at: p.paid_at ?? undefined,
+          state: 'done',
+        }
+      : open
+        ? { label: `Waiting for the customer, until ${clock(p.expires_at)}`, state: 'now' }
+        : {
+            label: statusText[p.status],
+            at: p.status === 'expired' ? p.expires_at : undefined,
+            state: 'off',
+          },
+    ...extra.map((c) => ({
+      label: `${OUTCOME[c.outcome] ?? c.outcome}, $${units(c.amount_units)}`,
+      state: 'off' as const,
+    })),
+  ]
+
+  return (
+    <>
+      <Link href="/dashboard/payments" className="backlink">
+        <Icon name="back" size={16} /> Payments
+      </Link>
+
+      <div className="detail">
+        <div className="detail-main">
+          <RechargeCard
+            issuer={statusText[p.status]}
+            amount={p.amount}
+            asset={p.asset}
+            invoiceId={p.invoice_id}
+            note={p.description}
+            void={p.status === 'expired' || p.status === 'canceled'}
+            labelledBy="detail-amount"
+          >
+            {open ? (
+              <>
+                <Foil
+                  scraped={false}
+                  label={
+                    <>
+                      Waiting for payment
+                      <span className="foil-sub">Link works until {clock(p.expires_at)}</span>
+                    </>
+                  }
+                >
+                  {null}
+                </Foil>
+                <Qr value={p.checkout_url} label="QR code to pay this charge" size={184} />
+                <CopyValue label="Payment link" value={p.checkout_url} />
+                <button
+                  type="button"
+                  className="btn btn-quiet btn-block"
+                  onClick={cancel}
+                  disabled={cancelling}
+                >
+                  {cancelling ? 'Cancelling…' : 'Cancel this charge'}
+                </button>
+                {error ? (
+                  <p className="error" role="alert">
+                    {error}
+                  </p>
+                ) : null}
+              </>
+            ) : paid ? (
+              <Foil scraped label="">
+                <PaidStamp>
+                  {p.paid_at ? dayAndTime(p.paid_at) : 'Paid'}
+                  {took !== null && took >= 0 && took < 3600
+                    ? `, ${took < 60 ? `${Math.round(took)} seconds` : `${Math.round(took / 60)} minutes`} after it started`
+                    : ''}
+                </PaidStamp>
+              </Foil>
+            ) : (
+              <p className="detail-closed">Nothing was taken on this charge.</p>
+            )}
+          </RechargeCard>
+
+          {extra.some((c) => c.outcome === 'duplicate' || c.outcome === 'canceled') ? (
+            <section className="panel panel-warn" aria-label="Money to send back">
+              <h2>Money to send back</h2>
+              <p>
+                The customer sent money this charge didn’t need. It is in your account. Send it back
+                to where it came from.
+              </p>
+              <ul className="refunds">
+                {extra.map((c) => (
+                  <li key={c.event_id} className="refund">
+                    <strong>${units(c.amount_units)}</strong>
+                    <span>{OUTCOME[c.outcome] ?? c.outcome}</span>
+                    <CopyValue label="From" value={c.from} display={shortAddress(c.from)} />
+                    <a
+                      className="textlink"
+                      href={txUrl(c.tx_hash)}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      Proof <Icon name="external" size={14} />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+        </div>
+
+        <div className="detail-side">
+          <section className="panel" aria-label="Timeline">
+            <h2>Timeline</h2>
+            <ol className="timeline">
+              {steps.map((s) => (
+                <li key={s.label} data-state={s.state}>
+                  <span className="timeline-dot" />
+                  <span>
+                    <strong>{s.label}</strong>
+                    {s.at ? <span>{dayAndTime(s.at)}</span> : null}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </section>
+
+          <section className="panel" aria-label="Details">
+            <h2>Details</h2>
+            <dl className="facts-grid">
+              <div>
+                <dt>Serial</dt>
+                <dd className="mono">{serial(p.invoice_id)}</dd>
+              </div>
+              <div>
+                <dt>Charge</dt>
+                <dd className="mono">{p.id}</dd>
+              </div>
+              <div>
+                <dt>Paid to</dt>
+                <dd className="mono" title={p.pay_to}>
+                  {shortAddress(p.pay_to)}
+                </dd>
+              </div>
+              {p.payer ? (
+                <div>
+                  <dt>Paid by</dt>
+                  <dd className="mono" title={p.payer}>
+                    {shortAddress(p.payer)}
+                  </dd>
+                </div>
+              ) : null}
+              {p.paid_tx ? (
+                <div>
+                  <dt>Proof</dt>
+                  <dd>
+                    <a
+                      className="textlink"
+                      href={txUrl(p.paid_tx)}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      {p.paid_tx.slice(0, 8)} <Icon name="external" size={14} />
+                    </a>
+                  </dd>
+                </div>
+              ) : null}
+              <div>
+                <dt>Fee</dt>
+                <dd>$0.00 to the customer, paid by Swipe</dd>
+              </div>
+            </dl>
+          </section>
+        </div>
+      </div>
+    </>
+  )
+}

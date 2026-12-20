@@ -1,336 +1,1149 @@
-.dash {
+/* The business's side: a rail on desktop, a dock on phones, and the pages between. */
+
+.shop {
   min-height: 100dvh;
-}
-
-.dash-main {
   display: grid;
-  grid-template-columns: minmax(300px, 360px) minmax(0, 1fr);
-  gap: 32px;
-  width: min(100%, 1320px);
-  margin: 0 auto;
-  padding: 32px clamp(16px, 3vw, 32px) 48px;
-  align-items: start;
+  grid-template-columns: 248px minmax(0, 1fr);
 }
 
-@media (max-width: 900px) {
-  .dash-main {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 24px;
-    padding-top: 20px;
-  }
-}
+/* ---------- Rail (desktop) ---------- */
 
-.dash-side {
-  display: grid;
-  gap: 24px;
+.rail {
   position: sticky;
-  top: 24px;
+  top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  height: calc(100dvh - 32px);
+  margin: 16px 0 16px 16px;
+  padding: 22px 16px 18px;
+  border-radius: var(--radius-card);
+  background: var(--card-deep);
+  color: var(--on-card);
+  --focus: #ffffff;
 }
 
-@media (max-width: 900px) {
-  .dash-side {
-    position: static;
+.rail-brand {
+  padding: 0 6px;
+  text-decoration: none;
+}
+
+.rail-charge {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 0 18px;
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 750;
+  font-size: 18px;
+  text-decoration: none;
+  box-shadow: 0 8px 20px -12px rgb(0 0 0 / 0.7);
+  transition: transform 120ms var(--ease-out);
+}
+
+.rail-charge:active {
+  transform: scale(0.98);
+}
+
+.rail-nav {
+  display: grid;
+  gap: 4px;
+}
+
+.rail-tab {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 0 14px;
+  border-radius: var(--radius);
+  color: var(--on-card-2);
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.rail-tab[aria-current="page"] {
+  background: rgb(255 255 255 / 0.1);
+  color: var(--on-card);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .rail-tab:hover {
+    color: var(--on-card);
   }
 }
 
-.dash-stack .rcard-denom {
-  font-size: clamp(56px, 6vw, 84px);
-}
-
-.dash-account {
+.rail-foot {
   display: grid;
-  gap: 12px;
+  justify-items: start;
+  gap: 8px;
+  margin-top: auto;
+  padding: 0 6px;
 }
 
-.dash-account h2,
-.dash-tape-head h1 {
-  font-weight: 800;
-  font-stretch: 80%;
-  letter-spacing: -0.01em;
+.rail-biz {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 650;
 }
 
-.dash-account h2 {
-  font-size: 20px;
+/* ---------- Top bar and dock (phones) ---------- */
+
+.shop-top,
+.dock {
+  display: none;
 }
 
-.dash-status {
+.shop-main {
+  width: 100%;
+  max-width: 1280px;
+  padding: 36px clamp(20px, 3vw, 40px) 48px;
+}
+
+@media (max-width: 999px) {
+  .shop {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .rail {
+    display: none;
+  }
+
+  .shop-top {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 60px;
+    padding: 0 16px;
+    background: var(--card-deep);
+    color: var(--on-card);
+    --focus: #ffffff;
+  }
+
+  .shop-brand {
+    text-decoration: none;
+  }
+
+  .shop-top-end {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    margin-left: auto;
+  }
+
+  .shop-biz {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 650;
+  }
+
+  .shop-main {
+    padding: 20px 16px calc(112px + env(safe-area-inset-bottom));
+  }
+
+  /* Floats over the page, Charge in the middle where the thumb lands. */
+  .dock {
+    position: fixed;
+    inset: auto 12px calc(12px + env(safe-area-inset-bottom));
+    z-index: 10;
+    display: grid;
+    grid-template-columns: 1fr 1.25fr 1fr;
+    align-items: center;
+    gap: 6px;
+    padding: 6px;
+    border-radius: var(--radius-card);
+    background: var(--card-deep);
+    color: var(--on-card);
+    box-shadow: 0 16px 36px -14px rgb(16 21 58 / 0.7);
+    --focus: #ffffff;
+  }
+
+  .dock-tab,
+  .dock-charge {
+    display: grid;
+    justify-items: center;
+    gap: 2px;
+    min-height: 56px;
+    padding: 7px 4px 6px;
+    border-radius: var(--radius);
+    font-size: 13px;
+    font-weight: 650;
+    text-decoration: none;
+  }
+
+  .dock-tab {
+    color: var(--on-card-2);
+  }
+
+  .dock-tab[aria-current="page"] {
+    background: rgb(255 255 255 / 0.1);
+    color: var(--on-card);
+  }
+
+  .dock-charge {
+    background: var(--paper);
+    color: var(--ink);
+    font-weight: 750;
+  }
+}
+
+/* ---------- Page head ---------- */
+
+.pagehead {
   display: flex;
-  gap: 10px;
-  align-items: baseline;
-  color: var(--ink-2);
-  font-size: 14px;
-}
-
-.dot {
-  flex: none;
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: var(--foil);
-  transform: translateY(-1px);
-}
-
-.dot-on {
-  background: var(--green);
-}
-
-.dash-link {
-  display: inline-flex;
-  gap: 6px;
-  align-items: center;
-  color: var(--card);
-  font-weight: 600;
-  font-size: 15px;
-}
-
-.dash-tape {
-  display: grid;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
   gap: 16px;
-  min-width: 0;
+  margin-bottom: 24px;
 }
 
-.dash-tape-head {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-
-.dash-tape-head h1 {
-  font-size: 34px;
+.pagehead h1 {
+  font-size: clamp(32px, 4vw, 44px);
+  font-weight: 850;
+  font-stretch: 75%;
   line-height: 1;
 }
 
-.live {
-  display: inline-flex;
+.pagehead p {
+  margin-top: 6px;
+  color: var(--ink-2);
+  font-weight: 600;
+}
+
+/* ---------- Today ---------- */
+
+.ov {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 380px);
+  grid-template-areas:
+    "head tape"
+    "total tape"
+    "setup tape"
+    "chart tape"
+    "account tape";
+  grid-template-rows: auto auto auto auto 1fr;
+  column-gap: 40px;
+  row-gap: 24px;
+  align-items: start;
+}
+
+.ov-head {
+  grid-area: head;
+  display: flex;
   align-items: center;
-  gap: 7px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.ov-shop {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.ov-shop h1 {
+  font-size: clamp(28px, 3.4vw, 38px);
+  font-weight: 850;
+  font-stretch: 75%;
+  line-height: 1.05;
+}
+
+.ov-shop p {
+  margin-top: 2px;
+  color: var(--ink-2);
+  font-weight: 600;
+}
+
+.ov-total {
+  grid-area: total;
+}
+
+.ov-total.rcard-loading {
+  min-height: 320px;
+}
+
+.ov .rcard-denom {
+  font-size: clamp(76px, 10vw, 136px);
+}
+
+.ov .rcard-denom .odo-sep {
+  margin: 0 -0.02em;
+}
+
+.ov-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ov-stats li {
+  display: grid;
+  gap: 2px;
+  padding: 12px 14px;
+  border-radius: var(--radius);
+  background: #ffffff;
+  box-shadow: inset 0 0 0 1px var(--paper-edge);
+}
+
+.ov-stats span {
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.ov-stats strong {
+  font-size: 24px;
+  font-weight: 800;
+  font-stretch: 85%;
+}
+
+.ov-zero {
   color: var(--green);
-  font-weight: 700;
-  font-size: 14px;
 }
 
-.live-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--green);
-  box-shadow: 0 0 0 0 rgb(19 120 74 / 0.5);
-  animation: pulse 2s var(--ease-out) infinite;
+.ov-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
-@keyframes pulse {
-  70% {
-    box-shadow: 0 0 0 8px rgb(19 120 74 / 0);
-  }
-  100% {
-    box-shadow: 0 0 0 0 rgb(19 120 74 / 0);
-  }
+.ov-chips .chip {
+  background: #ffffff;
+  box-shadow: inset 0 0 0 1px var(--paper-edge);
 }
 
-.dash-new {
-  margin-left: auto;
-  white-space: nowrap;
-  min-height: 46px;
-  font-size: 16px;
+.ov-chips .chip-wait {
+  background: var(--amber-wash);
+  box-shadow: none;
 }
 
-.table-wrap {
-  overflow-x: auto;
+.setup {
+  grid-area: setup;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  padding: 10px 10px 10px 18px;
   border-radius: var(--radius-card);
   background: #ffffff;
-  box-shadow:
-    0 1px 2px rgb(16 21 58 / 0.08),
-    0 10px 30px -20px rgb(16 21 58 / 0.35);
+  box-shadow: inset 0 0 0 1px var(--line);
 }
 
-.tape {
-  width: 100%;
-  border-collapse: collapse;
+.setup p {
   font-size: 15px;
 }
 
-.tape th {
-  position: sticky;
-  top: 0;
-  padding: 12px 16px;
-  background: var(--card);
-  color: var(--on-card-2);
+.setup-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  flex: 1;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.setup-steps li {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 32px;
+  padding: 0 11px 0 7px;
+  border-radius: 8px;
+  background: var(--ground);
+  color: var(--ink-2);
   font-size: 13px;
   font-weight: 650;
-  text-align: left;
-  white-space: nowrap;
 }
 
-.tape td {
-  padding: 13px 16px;
-  border-top: 1px solid var(--line);
-  white-space: nowrap;
-  vertical-align: middle;
-}
-
-.tape tbody tr:first-child td {
-  border-top: 0;
-}
-
-.tape .num {
-  text-align: right;
-}
-
-.tape .amount {
-  font-weight: 750;
-  font-stretch: 80%;
-  font-size: 18px;
-}
-
-.tape .for {
-  max-width: 280px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.muted {
-  color: var(--ink-2);
-}
-
-.tape tr[data-status="expired"],
-.tape tr[data-status="cancelled"] {
-  color: var(--ink-2);
-}
-
-.tape tr[data-status="expired"] .amount,
-.tape tr[data-status="cancelled"] .amount {
-  text-decoration: line-through;
-  text-decoration-thickness: 1.5px;
-}
-
-/* A row that just changed gets a foil sweep across it, once. */
-.tape tbody tr[data-fresh] td {
-  background-image: linear-gradient(
-    100deg,
-    transparent 0%,
-    rgb(201 204 211 / 0.55) 40%,
-    rgb(242 243 245 / 0.9) 50%,
-    rgb(201 204 211 / 0.55) 60%,
-    transparent 100%
-  );
-  background-size: 300% 100%;
-  background-repeat: no-repeat;
-  animation: sweep 1.2s var(--ease-out) both;
-}
-
-@keyframes sweep {
-  from {
-    background-position: 100% 0;
-  }
-  to {
-    background-position: -50% 0;
-  }
-}
-
-.chip {
-  display: inline-block;
-  padding: 3px 10px;
-  border-radius: 6px;
-  font-size: 13px;
-  font-weight: 700;
-}
-
-.chip-paid {
+.setup-steps li[data-done] {
   background: var(--green-wash);
   color: var(--green);
 }
 
-.chip-requires_payment {
-  background: #e7e9ee;
-  color: var(--foil-ink);
+.setup-check {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px currentColor;
 }
 
-.chip-expired,
-.chip-cancelled {
-  background: transparent;
-  color: var(--ink-2);
+.setup-steps li[data-done] .setup-check {
+  background: var(--green);
+  color: #ffffff;
+  box-shadow: none;
+}
+
+/* ---------- The day, hour by hour ---------- */
+
+.dc {
+  grid-area: chart;
+  /* Tips stay inside the panel's width; they may still rise above the bars. */
+  overflow-x: clip;
+  display: grid;
+  gap: 18px;
+  padding: 20px 22px 18px;
+  border-radius: var(--radius-card);
+  background: #ffffff;
   box-shadow: inset 0 0 0 1px var(--line);
 }
 
-.chip-warn {
+.dc-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.dc-head h2 {
+  font-size: 22px;
+  font-weight: 850;
+  font-stretch: 80%;
+}
+
+.dc-head p {
+  margin-top: 2px;
+  color: var(--ink-2);
+  font-size: 15px;
+}
+
+.dc-bars {
+  display: grid;
+  gap: 6px;
+  height: 200px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dc-bars[data-range="days"] {
+  gap: 10px;
+}
+
+.dc-bar {
+  position: relative;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: 6px;
+  min-width: 0;
+  border-radius: 6px;
+}
+
+.dc-col {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: stretch;
+  min-height: 0;
+}
+
+.dc-fill {
+  display: block;
+  border-radius: 5px 5px 2px 2px;
+  background: var(--foil);
+  transform-origin: bottom;
+  animation: grow 600ms var(--spring) both;
+}
+
+.dc-bar[data-state="now"] .dc-fill {
+  background: var(--card);
+}
+
+.dc-stub {
+  display: block;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--line);
+}
+
+.dc-bar[data-state="future"] .dc-stub {
+  background: repeating-linear-gradient(90deg, var(--line) 0 3px, transparent 3px 6px);
+}
+
+.dc-top {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  left: 50%;
+  translate: -50% 0;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 750;
+}
+
+.dc-col:has(.dc-fill) .dc-top {
+  position: static;
+  translate: none;
+  margin-bottom: 4px;
+  text-align: center;
+}
+
+.dc-label {
+  color: var(--ink-2);
+  font-size: 12px;
+  font-weight: 650;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.dc-bar[data-state="now"] .dc-top,
+.dc-bar[data-state="now"] .dc-label {
+  color: var(--card);
+}
+
+.dc-tip {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  z-index: 2;
+  display: grid;
+  gap: 1px;
+  width: max-content;
+  max-width: 220px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--ink);
+  color: #ffffff;
+  font-size: 12px;
+  opacity: 0;
+  translate: -50% 4px;
+  pointer-events: none;
+  transition:
+    opacity 140ms var(--ease-out),
+    translate 140ms var(--ease-out);
+}
+
+.dc-tip strong {
+  font-size: 15px;
+}
+
+.dc-bar:focus-visible .dc-tip {
+  opacity: 1;
+  translate: -50% 0;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .dc-bar:hover .dc-tip {
+    opacity: 1;
+    translate: -50% 0;
+  }
+}
+
+/* Tips at either end open inward instead of past the panel's edge. */
+.dc-bar:nth-child(-n + 3) .dc-tip {
+  left: 0;
+  translate: 0 4px;
+}
+
+.dc-bar:nth-last-child(-n + 3) .dc-tip {
+  left: auto;
+  right: 0;
+  translate: 0 4px;
+}
+
+.dc-bar:nth-child(-n + 3):focus-visible .dc-tip,
+.dc-bar:nth-last-child(-n + 3):focus-visible .dc-tip {
+  translate: 0 0;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .dc-bar:nth-child(-n + 3):hover .dc-tip,
+  .dc-bar:nth-last-child(-n + 3):hover .dc-tip {
+    translate: 0 0;
+  }
+}
+
+@keyframes grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+/* ---------- Where the money lands ---------- */
+
+.ov-account {
+  grid-area: account;
+  display: grid;
+  gap: 12px;
+  padding: 20px 22px;
+  border-radius: var(--radius-card);
+  background: #ffffff;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.ov-account h2 {
+  font-size: 20px;
+  font-weight: 850;
+  font-stretch: 80%;
+}
+
+.ov-account-note {
+  display: flex;
+  gap: 10px;
+  color: var(--ink-2);
+  font-size: 15px;
+}
+
+.ov-account .copy {
+  background: var(--ground);
+  box-shadow: none;
+}
+
+.ov-account .copy-btn {
+  background: #ffffff;
+}
+
+/* ---------- The live tape ---------- */
+
+.tape {
+  grid-area: tape;
+  position: sticky;
+  top: 24px;
+  display: grid;
+}
+
+/* The slot the paper prints out of. */
+.tape-slot {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: var(--radius-card);
+  background: var(--card-deep);
+  color: var(--on-card);
+  font-size: 13px;
+  font-weight: 750;
+}
+
+.tape-led {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #4ade80;
+  box-shadow: 0 0 0 3px rgb(74 222 128 / 0.22);
+}
+
+.tape-slot[data-state="stale"] .tape-led {
+  background: var(--foil);
+  box-shadow: none;
+}
+
+.tape-mouth {
+  flex: 1;
+  height: 6px;
+  margin-left: 6px;
+  border-radius: 3px;
+  background: #0b1038;
+}
+
+.tape-paper {
+  margin: -10px 10px 0;
+  padding-top: 14px;
+  border-radius: 0 0 var(--radius) var(--radius);
+  background: var(--paper);
+  box-shadow:
+    inset 0 1px 0 var(--paper-edge),
+    0 18px 30px -22px rgb(16 21 58 / 0.6);
+  max-height: calc(100dvh - 140px);
+  overflow-y: auto;
+}
+
+.tape-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 16px 10px;
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.tape-head a {
+  color: var(--ink);
+  font-weight: 750;
+}
+
+.tape-lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Each line is torn off at the perforation above it. */
+.tape-line {
+  background:
+    radial-gradient(circle, var(--paper-edge) 0 1.6px, transparent 2px) 0 0 / 10px 4px repeat-x;
+}
+
+.tape-line a {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 10px 16px;
+  text-decoration: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tape-line a:hover {
+    background: rgb(255 255 255 / 0.6);
+  }
+}
+
+.tape-time {
+  color: var(--ink-2);
+}
+
+.tape-what {
+  display: grid;
+  min-width: 0;
+}
+
+.tape-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 700;
+}
+
+.tape-title[data-none] {
+  color: var(--ink-2);
+  font-weight: 600;
+}
+
+.tape-from {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink-2);
+  font-size: 13px;
+}
+
+.tape-money {
+  display: grid;
+  justify-items: end;
+  gap: 2px;
+}
+
+.tape-amount {
+  font-weight: 800;
+  font-size: 17px;
+}
+
+.tape-status {
+  padding: 1px 7px;
+  border-radius: 5px;
+  background: var(--green-wash);
+  color: var(--green);
+  font-size: 12px;
+  font-weight: 750;
+}
+
+.tape-line[data-status="requires_payment"] .tape-status {
   background: var(--amber-wash);
   color: var(--amber);
 }
 
-.proof {
-  display: inline-flex;
-  gap: 6px;
-  align-items: center;
-  color: var(--card);
-  font-weight: 600;
+.tape-line[data-status="expired"] .tape-amount,
+.tape-line[data-status="canceled"] .tape-amount {
+  color: var(--ink-2);
+  text-decoration: line-through;
 }
 
-.dash-empty {
+.tape-line[data-status="expired"] .tape-status,
+.tape-line[data-status="canceled"] .tape-status {
+  background: var(--ground);
+  color: var(--ink-2);
+}
+
+/* A line that just printed gets one pass of foil. */
+.tape-line[data-new] a {
+  background:
+    linear-gradient(100deg, transparent 30%, rgb(201 204 211 / 0.7) 50%, transparent 70%) 0 0 / 250%
+    100% no-repeat;
+  animation: sweep 1100ms var(--ease-out) both;
+}
+
+@keyframes sweep {
+  from {
+    background-position: 120% 0;
+  }
+  to {
+    background-position: -120% 0;
+  }
+}
+
+.tape-cut {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 16px;
+  color: var(--ink-2);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.tape-cut::before,
+.tape-cut::after {
+  content: "";
+  flex: 1;
+  border-top: 1.5px dashed var(--paper-edge);
+}
+
+.tape-empty {
   display: grid;
-  gap: 4px;
-  padding: 40px 24px;
+  justify-items: start;
+  gap: 14px;
+  padding: 8px 16px 20px;
+  color: var(--ink-2);
+}
+
+@media (max-width: 999px) {
+  .ov {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "head"
+      "total"
+      "setup"
+      "tape"
+      "chart"
+      "account";
+    grid-template-rows: none;
+  }
+
+  .ov-charge {
+    display: none;
+  }
+
+  .tape {
+    position: static;
+  }
+
+  .tape-paper {
+    max-height: none;
+  }
+}
+
+@media (max-width: 520px) {
+  .ov-stats {
+    gap: 6px;
+  }
+
+  .ov-stats li {
+    padding: 10px;
+  }
+
+  .ov-stats strong {
+    font-size: 20px;
+  }
+
+  .dc-bars {
+    height: 160px;
+    gap: 3px;
+  }
+
+  .dc-label {
+    font-size: 11px;
+  }
+
+  .dc-bar[data-minor] .dc-label {
+    visibility: hidden;
+  }
+}
+
+/* ---------- Payments ---------- */
+
+.payments {
+  max-width: 880px;
+}
+
+.payments-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.payments-bar .seg {
+  background: #ffffff;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.payments-bar .seg [aria-current="page"] {
+  background: var(--card);
+  color: var(--on-card);
+}
+
+.day {
+  margin-bottom: 22px;
+}
+
+.day-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+  padding: 0 4px;
+}
+
+.day-head h2 {
+  font-size: 15px;
+  font-weight: 750;
+  color: var(--ink-2);
+}
+
+.day-head span {
+  font-weight: 750;
+}
+
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
   border-radius: var(--radius-card);
   background: #ffffff;
+  box-shadow: inset 0 0 0 1px var(--line);
+  overflow: hidden;
+}
+
+.row-item + .row-item {
+  border-top: 1px solid var(--line);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 14px;
+  min-height: 68px;
+  padding: 10px 14px 10px 16px;
+  text-decoration: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .row:hover {
+    background: var(--ground);
+  }
+}
+
+.row-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--green-wash);
+  color: var(--green);
+}
+
+.row[data-status="requires_payment"] .row-icon {
+  background: var(--amber-wash);
+  color: var(--amber);
+}
+
+.row[data-status="expired"] .row-icon,
+.row[data-status="canceled"] .row-icon {
+  background: var(--ground);
+  color: var(--ink-2);
+}
+
+.row-text {
+  display: grid;
+  min-width: 0;
+}
+
+.row-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 700;
+}
+
+.row-title[data-none] {
+  color: var(--ink-2);
+}
+
+.row-sub {
+  color: var(--ink-2);
+  font-size: 14px;
+}
+
+.row-amount {
+  font-weight: 800;
+  font-size: 17px;
+}
+
+.row[data-status="paid"] .row-amount {
+  color: var(--green);
+}
+
+.row[data-status="expired"] .row-amount,
+.row[data-status="canceled"] .row-amount {
+  color: var(--ink-2);
+  text-decoration: line-through;
+}
+
+.row-go {
+  color: var(--ink-2);
+}
+
+.list-loading {
+  min-height: 280px;
+}
+
+/* ---------- One payment ---------- */
+
+.detail {
+  display: grid;
+  grid-template-columns: minmax(0, 480px) minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+  margin-top: 8px;
+}
+
+.detail-main,
+.detail-side {
+  display: grid;
+  gap: 20px;
+}
+
+.detail-closed {
+  color: var(--ink-2);
+  text-align: center;
+}
+
+.timeline {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.timeline li {
+  position: relative;
+  display: flex;
+  gap: 12px;
+  padding-bottom: 16px;
+}
+
+.timeline li:last-child {
+  padding-bottom: 0;
+}
+
+.timeline li:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  top: 18px;
+  bottom: 0;
+  left: 6px;
+  border-left: 2px solid var(--line);
+}
+
+.timeline-dot {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-top: 4px;
+  border-radius: 50%;
+  background: var(--green);
+}
+
+.timeline li[data-state="now"] .timeline-dot {
+  background: var(--amber);
+  box-shadow: 0 0 0 4px var(--amber-wash);
+}
+
+.timeline li[data-state="off"] .timeline-dot {
+  background: var(--foil);
+}
+
+.timeline li > span:last-child {
+  display: grid;
+}
+
+.timeline li > span:last-child span {
+  color: var(--ink-2);
+  font-size: 14px;
+}
+
+.facts-grid {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+
+.facts-grid div {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr);
+  gap: 12px;
+  align-items: baseline;
+}
+
+.facts-grid dt {
+  color: var(--ink-2);
+  font-size: 14px;
   font-weight: 650;
 }
 
-.dash-note {
-  margin-top: -4px;
+.facts-grid dd {
+  margin: 0;
+  overflow-wrap: anywhere;
 }
 
-.dash-empty-page {
+.facts-grid .textlink {
+  min-height: 0;
+}
+
+.refunds {
   display: grid;
-  gap: 16px;
-  justify-items: start;
-  width: min(100%, 520px);
-  margin: 0 auto;
-  padding: 64px 20px;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.dash-empty-page h1 {
-  font-size: 32px;
-  font-weight: 800;
-  font-stretch: 80%;
-  line-height: 1.05;
+.refund {
+  display: grid;
+  gap: 6px;
+}
+
+@media (max-width: 860px) {
+  .detail {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tape tbody tr[data-fresh] td {
-    animation: none;
-    background: rgb(201 204 211 / 0.35);
-  }
-  .live-dot {
+  .dc-fill,
+  .tape-line[data-new] a {
     animation: none;
   }
-}
-
-/* Phones: the tape keeps time, amount, status and proof. */
-@media (max-width: 640px) {
-  .tape .opt {
-    display: none;
-  }
-  .tape th,
-  .tape td {
-    padding-left: 12px;
-    padding-right: 12px;
-  }
-  .dash-tape-head h1 {
-    font-size: 28px;
-  }
-}
-
-/* Phones: today's total, then the payments, then the account details. */
-@media (max-width: 900px) {
-  .dash-side {
-    display: contents;
-  }
-  .dash-stack {
-    order: 0;
-  }
-  .dash-tape {
-    order: 1;
-  }
-  .dash-account {
-    order: 2;
+  .dc-tip,
+  .rail-charge {
+    transition: none;
   }
 }
