@@ -1,0 +1,136 @@
+import {
+  Address,
+  nativeToScVal,
+  Operation,
+  rpc,
+  StrKey,
+  scValToNative,
+  TransactionBuilder,
+  xdr,
+} from '@stellar/stellar-sdk'
+import { contracts, network } from './network.js'
+import { ChainRejected, server, simulate, sourceAccount } from './submit.js'
+
+/*
+ * Batch payouts through Swipe's payout-batch contract: one call, signed once by the business,
+ * pays every line. Each line is paid or refused on its own, and the contract says which in a
+ * `payout_line` event per line.
+ */
+
+/** One person to pay, in the token's base units. `reference` is the line's number in Swipe. */
+export interface PayoutLine {
+  to: string
+  amount: bigint
+  reference: bigint
+}
+
+/** The most lines one batch may carry (the contract's MAX_LINES). */
+export const MAX_PAYOUT_LINES = 60
+
+const lineScVal = (l: PayoutLine) =>
+  // A contracttype struct is a map keyed by field name, in alphabetical order.
+  xdr.ScVal.scvMap([
+    new xdr.ScMapEntry({
+      key: xdr.ScVal.scvSymbol('amount'),
+      val: nativeToScVal(l.amount, { type: 'i128' }),
+    }),
+    new xdr.ScMapEntry({
+      key: xdr.ScVal.scvSymbol('reference'),
+      val: nativeToScVal(l.reference, { type: 'u64' }),
+    }),
+    new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol('to'), val: new Address(l.to).toScVal() }),
+  ])
+
+/**
+ * Build `pay(from, batch, token, lines)` for the business to sign. Returns the call and its
+ * unsigned auth entries; the owner signs them with the passkey and the relay submits.
+ */
+export async function preparePayout(
+  account: string,
+  batch: bigint,
+  token: string,
+  lines: PayoutLine[],
+  feeSource: string,
+): Promise<{
+  func: xdr.HostFunction
+  auth: xdr.SorobanAuthorizationEntry[]
+  latestLedger: number
+}> {
+  const tx = new TransactionBuilder(await sourceAccount(feeSource), {
+    fee: '1000000',
+    networkPassphrase: network.passphrase,
+  })
+    .addOperation(
+      Operation.invokeContractFunction({
+        contract: contracts.payoutBatch,
+        function: 'pay',
+        args: [
+          new Address(account).toScVal(),
+          nativeToScVal(batch, { type: 'u64' }),
+          new Address(token).toScVal(),
+          xdr.ScVal.scvVec(lines.map(lineScVal)),
+        ],
+      }),
+    )
+    .setTimeout(60)
+    .build()
+  const sim = await simulate(tx)
+  if (rpc.Api.isSimulationError(sim)) throw new ChainRejected(sim.error, undefined, sim.events)
+  const op = tx.operations[0] as Operation.InvokeHostFunction
+  return { func: op.func, auth: sim.result?.auth ?? [], latestLedger: sim.latestLedger }
+}
+
+/** One line's outcome, as the contract reported it. */
+export interface PayoutLineResult {
+  index: number
+  to: string
+  amount: bigint
+  reference: bigint
+  paid: boolean
+}
+
+/**
+ * What a payout transaction did, read from its events: one result per line of batch `batch`
+ * paid by `account`. Only events from Swipe's payout contract count, so a transaction that
+ * merely claims to be a payout reads as none. Returns null while the transaction is unknown,
+ * and an empty list if it failed or paid nothing for this batch.
+ */
+export async function readPayoutResults(
+  hash: string,
+  account: string,
+  batch: bigint,
+): Promise<{ ledger: number; lines: PayoutLineResult[] } | null> {
+  const tx = await server().getTransaction(hash)
+  if (tx.status === rpc.Api.GetTransactionStatus.NOT_FOUND) return null
+  if (tx.status !== rpc.Api.GetTransactionStatus.SUCCESS) return { ledger: tx.ledger, lines: [] }
+  const lines: PayoutLineResult[] = []
+  for (const ev of tx.events.contractEventsXdr.flat()) {
+    if (
+      !ev.contractId ||
+      StrKey.encodeContract(Buffer.from(ev.contractId.toBytes())) !== contracts.payoutBatch
+    )
+      continue
+    if (ev.body.type !== 'v0') continue
+    const { topics, data } = ev.body.v0
+    const [name, from, id] = topics
+    if (topics.length !== 3 || !name || !from || !id) continue
+    if (scValToNative(name) !== 'payout_line') continue
+    if (Address.fromScVal(from).toString() !== account) continue
+    if (BigInt(scValToNative(id)) !== batch) continue
+    const d = scValToNative(data) as {
+      index: number
+      to: string
+      amount: bigint
+      reference: bigint
+      paid: boolean
+    }
+    lines.push({
+      index: Number(d.index),
+      to: d.to,
+      amount: BigInt(d.amount),
+      reference: BigInt(d.reference),
+      paid: d.paid === true,
+    })
+  }
+  return { ledger: tx.ledger, lines: lines.sort((a, b) => a.index - b.index) }
+}

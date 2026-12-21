@@ -33,7 +33,7 @@ const browserRpc: Record<NetworkName, string | undefined> = {
 
 /**
  * A server process (API, scripts, the web server) runs on one network: STELLAR_NETWORK. A
- * browser can switch: a payment link names its network (`/pay/:id?network=mainnet`; a link
+ * browser can switch: a payment link names its network (`/pay/:id?network=mainnet`, `/p/:link?network=…`; a link
  * without one is testnet), and the dashboard uses the network chosen in Settings. Choosing
  * mainnet in a browser that has no mainnet RPC configured falls back to the default.
  */
@@ -44,7 +44,7 @@ export const networkName: NetworkName = (() => {
     document?: { cookie: string }
   }
   if (!page.location || !page.document) return defaultNetwork
-  const onPayLink = page.location.pathname.startsWith('/pay/')
+  const onPayLink = /^\/(pay|p)\//.test(page.location.pathname)
   const chosen = onPayLink
     ? (asName(new URLSearchParams(page.location.search).get('network')) ?? 'testnet')
     : asName(page.document.cookie.match(new RegExp(`(?:^|;\\s*)${NETWORK_COOKIE}=([a-z]+)`))?.[1])
@@ -123,7 +123,7 @@ const contractId = (name: string): string => {
 
 /** Swipe's own contracts that are not deployed on this network yet (empty when ready). */
 export const missingContracts = (): string[] =>
-  ['invoiceRegistry', 'spendPolicy'].filter(
+  ['invoiceRegistry', 'spendPolicy', 'payoutBatch'].filter(
     (name) => !(deployments.contracts as Record<string, unknown>)[name],
   )
 
@@ -140,6 +140,9 @@ export const contracts = {
   },
   get spendPolicy() {
     return contractId('spendPolicy')
+  },
+  get payoutBatch() {
+    return contractId('payoutBatch')
   },
   usdc: deployments.external.usdcSac,
   eurc: deployments.external.eurcSac,
