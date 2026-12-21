@@ -100,9 +100,8 @@ export function x402Routes(deps: Deps, make: () => Facilitator = liveFacilitator
   const ip = (h: (n: string) => string | undefined) =>
     h('x-forwarded-for')?.split(',')[0]?.trim() || 'local'
 
-  const check = async (c: { req: { json(): Promise<unknown> } }) => {
-    const body = Body.parse(await c.req.json())
-    const r = body.paymentRequirements
+  /** Swipe sponsors only payments to a Swipe business, in USDC or EURC, on its own network. */
+  const merchantFor = async (r: { network: string; asset: string; payTo: string }) => {
     if (r.network !== x402Network)
       throw new ApiError(400, 'wrong_network', `This facilitator settles on ${x402Network} only.`)
     if (r.asset !== contracts.usdc && r.asset !== contracts.eurc)
@@ -116,10 +115,16 @@ export function x402Routes(deps: Deps, make: () => Facilitator = liveFacilitator
       throw new ApiError(
         403,
         'not_a_swipe_business',
-        'Swipe sponsors x402 payments to Swipe business accounts only.',
+        'Swipe sponsors payments to Swipe business accounts only.',
       )
+    return merchant.id
+  }
+
+  const check = async (c: { req: { json(): Promise<unknown> } }) => {
+    const body = Body.parse(await c.req.json())
+    const r = body.paymentRequirements
     return {
-      merchant: merchant.id,
+      merchant: await merchantFor(r),
       payload: body.paymentPayload as unknown as PaymentPayload,
       requirements: r as PaymentRequirements,
     }
@@ -134,6 +139,7 @@ export function x402Routes(deps: Deps, make: () => Facilitator = liveFacilitator
       missing_contracts: missingContracts(),
       x402_network: x402Network,
       facilitator: '/x402/facilitator',
+      mpp: { network: x402Network, settle: '/v1/mpp/settle' },
       assets: {
         USDC: { contract: contracts.usdc, decimals: 7 },
         EURC: { contract: contracts.eurc, decimals: 7 },
@@ -173,5 +179,70 @@ export function x402Routes(deps: Deps, make: () => Facilitator = liveFacilitator
     return c.json(result)
   })
 
+  /**
+   * MPP (the Machine Payments Protocol), `stellar` method, `charge` intent, sponsored pull mode:
+   * the payer signs a token transfer's authorization on a transaction with a placeholder source,
+   * and the merchant's server hands it here. It is the same signed transfer an x402 `exact`
+   * payment carries, so it goes through the same checks (exact asset, amount and payee; the
+   * payer's authorization run on-chain, a smart account's spend policy included) and Swipe
+   * submits it with its sponsor paying the fee.
+   */
+  app.post('/v1/mpp/settle', async (c) => {
+    limit(ip((n) => c.req.header(n)))
+    const b = MppSettle.parse(await c.req.json())
+    const requirements: PaymentRequirements = {
+      scheme: 'exact',
+      network: x402Network,
+      asset: b.currency,
+      amount: b.amount,
+      payTo: b.recipient,
+      maxTimeoutSeconds: MPP_TIMEOUT_SECONDS,
+      extra: { areFeesSponsored: true },
+    }
+    const merchant = await merchantFor(requirements)
+    const payload: PaymentPayload = {
+      x402Version: 2,
+      accepted: requirements,
+      payload: { transaction: b.transaction },
+    }
+    const verified = await get().verify(payload, requirements)
+    if (!verified.isValid)
+      throw new ApiError(
+        402,
+        'payment_refused',
+        `The payment was refused: ${verified.invalidReason}${verified.invalidMessage ? ` (${verified.invalidMessage})` : ''}.`,
+      )
+    const settled = await get().settle(payload, requirements)
+    if (!settled.success)
+      throw new ApiError(
+        402,
+        'payment_failed',
+        `The payment did not go through: ${settled.errorReason}${settled.errorMessage ? ` (${settled.errorMessage})` : ''}.`,
+      )
+    deps.publish(merchant, {
+      type: 'payment.mpp',
+      data: {
+        amount_units: b.amount,
+        asset: b.currency === contracts.eurc ? 'EURC' : 'USDC',
+        payer: settled.payer ?? null,
+        tx: settled.transaction,
+      },
+    })
+    deps.poke()
+    return c.json({ reference: settled.transaction, payer: settled.payer ?? null })
+  })
+
   return app
 }
+
+/** How long a payer's signed MPP authorization may stay valid, in seconds. */
+const MPP_TIMEOUT_SECONDS = 300
+
+const MppSettle = z.object({
+  /** The signed transaction (base64 XDR) from the MPP credential's payload. */
+  transaction: z.string().min(1).max(20_000),
+  /** From the MPP challenge's request: base units, the token contract, the payee. */
+  amount: z.string().regex(/^\d+$/),
+  currency: z.string(),
+  recipient: z.string(),
+})
