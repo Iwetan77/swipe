@@ -49,7 +49,10 @@ type Invoice = {
   pay_links?: { from_name: string; status: string }[]
 }
 
-async function makeInvoice(call: (p: string, i?: RequestInit) => Promise<Response>, key = 'inv-1') {
+async function makeInvoice(
+  call: (p: string, i?: RequestInit) => Response | Promise<Response>,
+  key = 'inv-1',
+) {
   const res = await call('/v1/invoices', {
     method: 'POST',
     headers: { 'idempotency-key': key },
