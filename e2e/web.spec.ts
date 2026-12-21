@@ -1,4 +1,5 @@
-import { type BrowserContext, expect, type Page, test } from '@playwright/test'
+import { type BrowserContext, expect, type Locator, type Page, test } from '@playwright/test'
+import { Keypair } from '@stellar/stellar-sdk'
 import { recordTx } from '../scripts/lib/deployments.js'
 
 /*
@@ -23,11 +24,15 @@ async function withPasskeyDevice(context: BrowserContext, page: Page) {
   })
 }
 
-async function swipe(page: Page) {
-  const thumb = page.locator('.swipe-thumb')
-  const track = page.locator('.swipe')
+async function swipe(page: Page, within?: Locator) {
+  const scope = within ?? page.locator('body')
+  const thumb = scope.locator('.swipe-thumb').first()
+  const track = scope.locator('.swipe').first()
   // The server draws the track before the page's script runs; swipe once it's live.
-  await expect(page.locator('.swipe[data-ready]')).toBeVisible()
+  // Live means drawn by its script and enabled (a key's swipes wait for the owner's passkey).
+  await expect(scope.locator('.swipe[data-ready]:not([data-disabled])').first()).toBeVisible()
+  // Mouse events land at screen coordinates: bring the track to the middle, clear of the dock.
+  await track.evaluate((el) => el.scrollIntoView({ block: 'center' }))
   const t = await thumb.boundingBox()
   const k = await track.boundingBox()
   if (!t || !k) throw new Error('swipe track not visible')
@@ -178,4 +183,74 @@ test('charge takes a payment, checkout pays by swipe, tape updates live', async 
   await ownerPhone.screenshot({ path: `${SHOTS}/dashboard-390.png` })
   await ownerPhone.locator('.tape').scrollIntoViewIfNeeded()
   await ownerPhone.screenshot({ path: `${SHOTS}/dashboard-tape-390.png` })
+
+  // ---- Keys: the owner gives a staff member a key with limits the chain holds ----
+  // The passkey lives in this page's virtual authenticator, so the owner stays on this page.
+  const keys = ownerPage
+  await keys.goto('/dashboard/keys')
+  await expect(keys.getByText('Only your passkey can spend')).toBeVisible()
+  await keys.screenshot({ path: `${SHOTS}/keys-empty-390.png` })
+  await keys.getByRole('link', { name: /Staff key/ }).click()
+  await keys.getByLabel('Name').fill('Tunde, deliveries')
+  await keys.getByLabel('Spending limit').fill('5')
+  await keys.getByLabel('Ask me above').fill('2')
+  await keys.screenshot({ path: `${SHOTS}/key-new-390.png` })
+  await keys.getByRole('button', { name: 'Add key with passkey' }).click()
+  await expect(keys.getByText('On the account')).toBeVisible({ timeout: 180_000 })
+  const secret = await keys.locator('.copy[data-value]').getAttribute('data-value')
+  expect(secret).toMatch(/^S[A-Z2-7]{55}$/)
+  await keys.screenshot({ path: `${SHOTS}/key-secret-390.png` })
+  await keys.getByLabel(/saved the secret/).check()
+  await keys.getByRole('button', { name: 'Done' }).click()
+  await expect(keys.getByRole('heading', { name: 'Tunde, deliveries' })).toBeVisible()
+  await expect(keys.locator('.keyhero-sub')).toContainText('$5.00')
+
+  // The key holder asks for $3.00, above the $2.00 the owner said to ask about. The ask is signed
+  // by the key itself, so nobody else can ask in its name.
+  const holder = Keypair.fromSecret(secret as string)
+  const supplier = Keypair.random().publicKey()
+  const signedAt = Date.now()
+  const asked = await fetch(`${process.env.API_URL}/v1/key_requests`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      public_key: holder.publicKey(),
+      to: supplier,
+      amount: '3.00',
+      note: 'Flour from the mill',
+      signed_at: signedAt,
+      signature: Buffer.from(
+        holder.sign(
+          Buffer.from(`swipe:approval:${holder.publicKey()}:${supplier}:3.00:${signedAt}`),
+        ),
+      ).toString('base64'),
+    }),
+  })
+  expect(asked.status).toBe(201)
+
+  await keys.goto('/dashboard/keys')
+  const ask = keys.locator('.keys-ask')
+  await expect(ask).toContainText('$3.00')
+  await ask.evaluate((el) => el.scrollIntoView({ block: 'start' }))
+  await keys.screenshot({ path: `${SHOTS}/keys-ask-390.png` })
+  await swipe(keys, ask)
+  await expect(ask.getByText('Approved. It can pay once.')).toBeVisible({ timeout: 120_000 })
+  await expect(ask).toHaveCount(0, { timeout: 10_000 })
+  await keys.screenshot({ path: `${SHOTS}/keys-390.png` })
+
+  // The counter's laptop sees the key and the approval the chain now holds.
+  await deskPage.goto('/dashboard/keys')
+  await expect(deskPage.locator('.keys-row')).toContainText('Tunde, deliveries')
+  await deskPage.screenshot({ path: `${SHOTS}/keys-1440.png`, fullPage: true })
+  await deskPage.locator('.keys-row').first().click()
+  await expect(deskPage.getByText('Approved, not used yet')).toBeVisible()
+  await deskPage.screenshot({ path: `${SHOTS}/key-1440.png`, fullPage: true })
+
+  // Swipe to freeze, on the phone with the passkey.
+  await keys.locator('.keys-row').first().click()
+  await swipe(keys, keys.locator('.keydetail-freeze'))
+  await expect(keys.locator('.keyhero[data-frozen]')).toBeVisible({ timeout: 120_000 })
+  await keys.waitForTimeout(1200)
+  await keys.evaluate(() => window.scrollTo(0, 0))
+  await keys.screenshot({ path: `${SHOTS}/key-frozen-390.png` })
 })
