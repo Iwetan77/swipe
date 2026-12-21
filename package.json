@@ -24,7 +24,8 @@
     "e2e:move": "tsx scripts/not-built.ts e2e:move",
     "demo": "tsx scripts/not-built.ts demo",
     "deploy:contracts": "tsx scripts/deploy.ts",
-    "setup": "tsx scripts/setup.ts"
+    "setup": "tsx scripts/setup.ts",
+    "swipe": "tsx packages/cli/src/bin.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",
