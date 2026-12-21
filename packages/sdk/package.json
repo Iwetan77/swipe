@@ -12,9 +12,11 @@
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
+    "@stellar/mpp": "0.7.1",
     "@x402/core": "2.34.0",
     "@x402/hono": "2.34.0",
     "@x402/stellar": "2.34.0",
-    "hono": "4.13.27"
+    "hono": "4.13.27",
+    "mppx": "0.6.31"
   }
 }

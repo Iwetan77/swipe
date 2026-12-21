@@ -16,7 +16,7 @@ importers:
         version: 1.19.20(hono@4.13.27)
       '@modelcontextprotocol/sdk':
         specifier: 1.32.3
-        version: 1.32.3(zod@4.6.7)
+        version: 1.32.3(@cfworker/json-schema@4.1.9)(zod@4.6.7)
       '@playwright/test':
         specifier: 1.66.1
         version: 1.66.1
@@ -49,10 +49,10 @@ importers:
         version: 6.0.3
       viem:
         specifier: ^2.58.14
-        version: 2.58.14(typescript@6.0.3)(zod@4.6.7)
+        version: 2.58.14(mppx@0.6.31)(typescript@6.0.3)(zod@4.6.7)
       vitest:
         specifier: 5.1.2
-        version: 5.1.2(@types/node@22.20.8)(vite@8.4.4(@types/node@22.20.8)(esbuild@0.28.2)(tsx@4.23.16))
+        version: 5.1.2(@types/node@22.20.8)(vite@8.4.4(@types/node@22.20.8)(esbuild@0.28.2)(tsx@4.23.16)(yaml@2.9.1))
 
   apps/api:
     dependencies:
@@ -163,6 +163,9 @@ importers:
 
   packages/cli:
     dependencies:
+      '@stellar/mpp':
+        specifier: 0.7.1
+        version: 0.7.1(@stellar/stellar-sdk@17.5.0)(mppx@0.6.31)
       '@stellar/stellar-sdk':
         specifier: ^17.5.0
         version: 17.5.0
@@ -178,12 +181,15 @@ importers:
       '@x402/stellar':
         specifier: 2.34.0
         version: 2.34.0
+      mppx:
+        specifier: 0.6.31
+        version: 0.6.31(@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.1.9)(zod@4.6.7))(express@5.3.0)(hono@4.13.27)(typescript@6.0.3)(viem@2.58.14)
 
   packages/mcp:
     dependencies:
       '@modelcontextprotocol/sdk':
         specifier: 1.32.3
-        version: 1.32.3(zod@4.6.7)
+        version: 1.32.3(@cfworker/json-schema@4.1.9)(zod@4.6.7)
       '@swipe/chain':
         specifier: workspace:*
         version: link:../chain
@@ -199,22 +205,28 @@ importers:
         version: 26.6.12
       vitest:
         specifier: ^3.2.7
-        version: 3.2.7(@types/node@26.6.12)(lightningcss@1.33.0)(tsx@4.23.16)
+        version: 3.2.7(@types/node@26.6.12)(lightningcss@1.33.0)(tsx@4.23.16)(yaml@2.9.1)
 
   packages/sdk:
     dependencies:
+      '@stellar/mpp':
+        specifier: 0.7.1
+        version: 0.7.1(@stellar/stellar-sdk@17.5.0)(mppx@0.6.31)
       '@x402/core':
         specifier: 2.34.0
         version: 2.34.0
       '@x402/hono':
         specifier: 2.34.0
-        version: 2.34.0(hono@4.13.27)(typescript@6.0.3)
+        version: 2.34.0(hono@4.13.27)(mppx@0.6.31)(typescript@6.0.3)
       '@x402/stellar':
         specifier: 2.34.0
         version: 2.34.0
       hono:
         specifier: 4.13.27
         version: 4.13.27
+      mppx:
+        specifier: 0.6.31
+        version: 0.6.31(@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.1.9)(zod@4.6.7))(express@5.3.0)(hono@4.13.27)(typescript@6.0.3)(viem@2.58.14)
 
   packages/ui:
     devDependencies:
@@ -312,6 +324,9 @@ packages:
     engines: {node: '>=14.21.3'}
     cpu: [x64]
     os: [win32]
+
+  '@cfworker/json-schema@4.1.9':
+    resolution: {integrity: sha512-H7IlKgkw7PsiKYpvVEPPZgQAv7kEKuobC4LWVdOW3REgcedGVx214jIwIOWlLSIrKl7497rUlr8upIZG5YqPRQ==}
 
   '@emnapi/runtime@1.11.3':
     resolution: {integrity: sha512-Xz4Tpyki7XyrpbUK1jR1AhdAdaXyhhY4lZ3neLodmhpuWfy2PAQN5B46sAiU4liOXGLkHypn/qU+jvfWSCYYLA==}
@@ -668,6 +683,10 @@ packages:
     peerDependenciesMeta:
       '@cfworker/json-schema':
         optional: true
+
+  '@modelcontextprotocol/server@2.0.0-alpha.4':
+    resolution: {integrity: sha512-/KEo3ZJ50HlagHp0lz2vPgfBZFtXHu6zTBXT9XqPc+4O9i4+IbBVWKq/a9yAfv/ifp0u3+mRo8SUk5kMKzhN8A==}
+    engines: {node: '>=20'}
 
   '@next/env@16.5.3':
     resolution: {integrity: sha512-nbG6LWUHzmaOmclRdHMWDlSUXqnCcYGlnDjSWCWt5YeuKNsRec3GQaBuG6mdK1lDYPnGTm6eurl7qbI4rwadwA==}
@@ -1084,6 +1103,10 @@ packages:
     cpu: [x64]
     os: [win32]
 
+  '@scalar/openapi-types@0.8.0':
+    resolution: {integrity: sha512-WmaxVSfvY5K/TwcG2B2TU1WOe1As1uc2s7myswtP6dBlcjU3hM08SApxv/jmyGaCE8t4gO5BBhmHY4pDUfmr2g==}
+    engines: {node: '>=22'}
+
   '@scure/base@1.2.6':
     resolution: {integrity: sha512-g/nm5FgUa//MCj1gV09zTJTaM6KBAHqLN907YVQqf7zC49+DcO4B1so4ZX07Ef10Twr6nuqYEH9GEggFXA4Fmg==}
 
@@ -1114,6 +1137,13 @@ packages:
     resolution: {integrity: sha512-HBDNKnxr+ecdaEmbZ0mcKkirOF8tXXEbWSw34P3wT40Tn3g+u+cCH17xAWZymzscq8cojHB8340pR8QNVaD32w==}
     engines: {node: '>=22.0.0', pnpm: '>=10.0.0'}
 
+  '@stellar/mpp@0.7.1':
+    resolution: {integrity: sha512-L0bwohQU4jKgm3yBFxvrhcYuroRITnUMGmr4N+aJY6q2GYY1bnhenFeTU5Bi0sxXP/5PIRA4ulRHPtqeZ8oTpA==}
+    engines: {node: '>=22'}
+    peerDependencies:
+      '@stellar/stellar-sdk': ^15.1.0
+      mppx: ^0.6.29
+
   '@stellar/stellar-sdk@17.5.0':
     resolution: {integrity: sha512-jjxOLZOC/7EPK2ck8IRA5SpZzE4rqPeB7SwsPmzHwOw8rFDJY8v26ovMJTLcCXsbp9spvqqYkJrkGQSxTyhbWg==}
     engines: {node: '>=22.12.0'}
@@ -1121,6 +1151,9 @@ packages:
 
   '@swc/helpers@0.5.24':
     resolution: {integrity: sha512-6tcXo4kA8HgGO7AVmawB57RYi/piBPYVHVcO6dXjX+SZw8GoHmi262sp4v2Ha2kNP9Cx84qei27yT+fjS1lxgg==}
+
+  '@toon-format/toon@2.3.1':
+    resolution: {integrity: sha512-sWqEMeAJGMda9qRrfPKrX3C4c33CO9SJuvJzzrcBEn5sbDB+k6pSLkDsfN0rVnLQwR97MV3sDgVbcxQNsq8xVw==}
 
   '@types/chai@5.2.3':
     resolution: {integrity: sha512-Mw558oeA9fFbv65/y4mHtXDs9bPnFMZAL/jxdPFUpOHHIXX91mcgEHbS5Lahr+pwZFR8A7GQleRWeI6cGFC2UA==}
@@ -1675,6 +1708,11 @@ packages:
     resolution: {integrity: sha512-IKXpvIzjnC9XTAUbVBcMfGS0EPaIXtW6v+zr+RRp+hqULEpo0owZax6wyRwPOJbWbzjYspQwusTsfVr0ifh4uQ==}
     engines: {node: '>=0.10.0'}
 
+  incur@0.4.26:
+    resolution: {integrity: sha512-63lwOc8+o1VeFkIW3sWWMrDSP5Dd1NsvucUWyxLUk+DoNRiNl7cj481nlLdlboXkq+tqYPBSlV/7XbylS2S4BA==}
+    engines: {node: '>=22'}
+    hasBin: true
+
   inherits@2.0.4:
     resolution: {integrity: sha512-k/vGaX4/Yla3WzyMCvTQOXYeIHvqOKtnqBduzTHpzpQZzAskKMhZ2K+EnBiSM9zGSoIFeMpXKxa4dYeZIQqewQ==}
 
@@ -1835,6 +1873,25 @@ packages:
     resolution: {integrity: sha512-Lbgzdk0h4juoQ9fCKXW4by0UJqj+nOOrI9MJ1sSj4nI8aI2eo1qmvQEie4VD1glsS250n15LsWsYtCugiStS5A==}
     engines: {node: '>=18'}
 
+  mppx@0.6.31:
+    resolution: {integrity: sha512-euHHDLjNa9DQdPSzpayRBhUb3YVGSNZhVAzoOPmjzqxcEb77ry59uaeSBsWr3IjSxqmpR45cB6aR0uiNSgO6kA==}
+    hasBin: true
+    peerDependencies:
+      '@modelcontextprotocol/sdk': '>=1.25.0'
+      elysia: '>=1'
+      express: '>=5'
+      hono: '>=4.12.18'
+      viem: '>=2.51.0'
+    peerDependenciesMeta:
+      '@modelcontextprotocol/sdk':
+        optional: true
+      elysia:
+        optional: true
+      express:
+        optional: true
+      hono:
+        optional: true
+
   ms@2.1.3:
     resolution: {integrity: sha512-6FlzubTLZG3J2a/NVCAleEhjzq5oxgHyaCU9yYXvcLsvoVaHJq/s5xXI6/XXP6tz7R9xAOtHnSO/tXtF3WRTlA==}
 
@@ -1892,6 +1949,14 @@ packages:
 
   once@1.4.0:
     resolution: {integrity: sha512-lNaJgI+2Q5URQBkccEKHTQOPaXdUxnZZElQTZY0MFUAuaEqe1E+Nyvgdz/aIyNi6Z9MzO5dv1H8n58/GELp3+w==}
+
+  ox@0.14.27:
+    resolution: {integrity: sha512-+xhLHo/f+f4BH121/1Pomm/1vgBBda1wYiFpTvjSo8o5OcEj76Pf1hGPJiepoYMTQoTm2SKdSBvWkFWk5l07PA==}
+    peerDependencies:
+      typescript: '>=5.4.0'
+    peerDependenciesMeta:
+      typescript:
+        optional: true
 
   ox@0.16.7:
     resolution: {integrity: sha512-jBxtEv+XdXahtWG9J2Rb+kgqFixNY/d2WahAfOhqrMLQ59x9AazQkq8bsV3JbvY0YCiQIzHWiKS6pYn3tPKqyw==}
@@ -2187,6 +2252,9 @@ packages:
     resolution: {integrity: sha512-o5sSPKEkg/DIQNmH43V0/uerLrpzVedkUh8tGNvaeXpfpuwjKenlSox/2O/BTlZUtEe+JG7s5YhEz608PlAHRA==}
     engines: {node: '>=0.6'}
 
+  tokenx@1.6.0:
+    resolution: {integrity: sha512-CKTjk345ajvBAUp5xUI9a5KKN0zU0lBueVHQbCskH1Hp6WkUKsPW2qGCYNs0pxNyfzxfo+IIjdt2W4sMbw/qBw==}
+
   tslib@2.9.1:
     resolution: {integrity: sha512-a4Ux9VKuIMHsOS7ENbEq6hK2ZGYIT27Rtl0E4eD9KqwxhKiQeMZE/9xb3IdYwWaSOyIBQLExhQgXDTYoiCxnWA==}
 
@@ -2436,6 +2504,11 @@ packages:
   y18n@4.0.3:
     resolution: {integrity: sha512-JKhqTOwSrqNA1NY5lSztJ1GrBiUodLMmIZuLiDaMRJ+itFd+ABVE8XBjOvIWL+rSqNDC74LCSFmlb/U4UZ4hJQ==}
 
+  yaml@2.9.1:
+    resolution: {integrity: sha512-3NxN8+78OdzbT7C/WjGsyfPAtJaN3FNDsWxv7Y7mcDsT/oOmgW8BpyQQFFBnvZE3j9Y2Sdz1ULFLezL7Eb2yFw==}
+    engines: {node: '>= 14.6'}
+    hasBin: true
+
   yargs-parser@18.1.3:
     resolution: {integrity: sha512-o50j0JeToy/4K6OZcaQmW6lyXXKhq7csREXcDwk2omFPJEwUNOVtJKvmDr9EI1fAJZUyZcRF7kxGBWmRXudrCQ==}
     engines: {node: '>=6'}
@@ -2504,6 +2577,8 @@ snapshots:
 
   '@biomejs/cli-win32-x64@2.6.11':
     optional: true
+
+  '@cfworker/json-schema@4.1.9': {}
 
   '@emnapi/runtime@1.11.3':
     dependencies:
@@ -2712,7 +2787,7 @@ snapshots:
       '@jridgewell/resolve-uri': 3.1.3
       '@jridgewell/sourcemap-codec': 1.6.0
 
-  '@modelcontextprotocol/sdk@1.32.3(zod@4.6.7)':
+  '@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.1.9)(zod@4.6.7)':
     dependencies:
       '@hono/node-server': 1.19.20(hono@4.13.27)
       ajv: 8.20.0
@@ -2731,8 +2806,14 @@ snapshots:
       raw-body: 3.0.2
       zod: 4.6.7
       zod-to-json-schema: 3.25.2(zod@4.6.7)
+    optionalDependencies:
+      '@cfworker/json-schema': 4.1.9
     transitivePeerDependencies:
       - supports-color
+
+  '@modelcontextprotocol/server@2.0.0-alpha.4':
+    dependencies:
+      zod: 4.6.7
 
   '@next/env@16.5.3': {}
 
@@ -2982,6 +3063,8 @@ snapshots:
   '@rollup/rollup-win32-x64-msvc@4.71.1':
     optional: true
 
+  '@scalar/openapi-types@0.8.0': {}
+
   '@scure/base@1.2.6': {}
 
   '@scure/bip32@1.7.0':
@@ -3000,15 +3083,21 @@ snapshots:
       '@noble/hashes': 1.8.2
       apg-js: 4.4.0
 
-  '@signinwithethereum/siwe@4.2.1(viem@2.58.14(typescript@6.0.3)(zod@4.6.7))':
+  '@signinwithethereum/siwe@4.2.1(viem@2.58.14)':
     dependencies:
       '@signinwithethereum/siwe-parser': 4.2.1
     optionalDependencies:
-      viem: 2.58.14(typescript@6.0.3)(zod@4.6.7)
+      viem: 2.58.14(mppx@0.6.31)(typescript@6.0.3)(zod@4.6.7)
 
   '@simplewebauthn/browser@13.3.0': {}
 
   '@stellar/js-xdr@5.0.0': {}
+
+  '@stellar/mpp@0.7.1(@stellar/stellar-sdk@17.5.0)(mppx@0.6.31)':
+    dependencies:
+      '@stellar/stellar-sdk': 17.5.0
+      mppx: 0.6.31(@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.1.9)(zod@4.6.7))(express@5.3.0)(hono@4.13.27)(typescript@6.0.3)(viem@2.58.14)
+      zod: 4.6.7
 
   '@stellar/stellar-sdk@17.5.0':
     dependencies:
@@ -3029,6 +3118,8 @@ snapshots:
       - supports-color
 
   '@swc/helpers@0.5.24': {}
+
+  '@toon-format/toon@2.3.1': {}
 
   '@types/chai@5.2.3':
     dependencies:
@@ -3073,22 +3164,22 @@ snapshots:
       chai: 5.3.3
       tinyrainbow: 2.0.0
 
-  '@vitest/mocker@3.2.7(vite@7.3.8(@types/node@26.6.12)(lightningcss@1.33.0)(tsx@4.23.16))':
+  '@vitest/mocker@3.2.7(vite@7.3.8(@types/node@26.6.12)(lightningcss@1.33.0)(tsx@4.23.16)(yaml@2.9.1))':
     dependencies:
       '@vitest/spy': 3.2.7
       estree-walker: 3.0.3
       magic-string: 0.30.21
     optionalDependencies:
-      vite: 7.3.8(@types/node@26.6.12)(lightningcss@1.33.0)(tsx@4.23.16)
+      vite: 7.3.8(@types/node@26.6.12)(lightningcss@1.33.0)(tsx@4.23.16)(yaml@2.9.1)
 
-  '@vitest/mocker@5.1.2(vite@8.4.4(@types/node@22.20.8)(esbuild@0.28.2)(tsx@4.23.16))':
+  '@vitest/mocker@5.1.2(vite@8.4.4(@types/node@22.20.8)(esbuild@0.28.2)(tsx@4.23.16)(yaml@2.9.1))':
     dependencies:
       '@jridgewell/trace-mapping': 0.3.31
       '@vitest/spy': 5.1.2
       estree-walker: 3.0.3
       magic-string: 1.5.1
     optionalDependencies:
-      vite: 8.4.4(@types/node@22.20.8)(esbuild@0.28.2)(tsx@4.23.16)
+      vite: 8.4.4(@types/node@22.20.8)(esbuild@0.28.2)(tsx@4.23.16)(yaml@2.9.1)
 
   '@vitest/pretty-format@3.2.7':
     dependencies:
@@ -3122,16 +3213,16 @@ snapshots:
     dependencies:
       zod: 4.6.7
 
-  '@x402/extensions@2.34.0(typescript@6.0.3)':
+  '@x402/extensions@2.34.0(mppx@0.6.31)(typescript@6.0.3)':
     dependencies:
       '@noble/curves': 1.9.7
       '@scure/base': 1.2.6
-      '@signinwithethereum/siwe': 4.2.1(viem@2.58.14(typescript@6.0.3)(zod@4.6.7))
+      '@signinwithethereum/siwe': 4.2.1(viem@2.58.14)
       '@x402/core': 2.34.0
       ajv: 8.20.0
       jose: 5.10.0
       tweetnacl: 1.0.3
-      viem: 2.58.14(typescript@6.0.3)(zod@4.6.7)
+      viem: 2.58.14(mppx@0.6.31)(typescript@6.0.3)(zod@4.6.7)
       zod: 4.6.7
     transitivePeerDependencies:
       - bufferutil
@@ -3145,10 +3236,10 @@ snapshots:
     dependencies:
       '@x402/core': 2.34.0
 
-  '@x402/hono@2.34.0(hono@4.13.27)(typescript@6.0.3)':
+  '@x402/hono@2.34.0(hono@4.13.27)(mppx@0.6.31)(typescript@6.0.3)':
     dependencies:
       '@x402/core': 2.34.0
-      '@x402/extensions': 2.34.0(typescript@6.0.3)
+      '@x402/extensions': 2.34.0(mppx@0.6.31)(typescript@6.0.3)
       hono: 4.13.27
     transitivePeerDependencies:
       - bufferutil
@@ -3547,6 +3638,16 @@ snapshots:
     dependencies:
       safer-buffer: 2.1.2
 
+  incur@0.4.26:
+    dependencies:
+      '@cfworker/json-schema': 4.1.9
+      '@modelcontextprotocol/server': 2.0.0-alpha.4
+      '@scalar/openapi-types': 0.8.0
+      '@toon-format/toon': 2.3.1
+      tokenx: 1.6.0
+      yaml: 2.9.1
+      zod: 4.6.7
+
   inherits@2.0.4: {}
 
   ip-address@10.7.7: {}
@@ -3656,6 +3757,19 @@ snapshots:
     dependencies:
       mime-db: 1.54.0
 
+  mppx@0.6.31(@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.1.9)(zod@4.6.7))(express@5.3.0)(hono@4.13.27)(typescript@6.0.3)(viem@2.58.14):
+    dependencies:
+      incur: 0.4.26
+      ox: 0.14.27(typescript@6.0.3)(zod@4.6.7)
+      viem: 2.58.14(mppx@0.6.31)(typescript@6.0.3)(zod@4.6.7)
+      zod: 4.6.7
+    optionalDependencies:
+      '@modelcontextprotocol/sdk': 1.32.3(@cfworker/json-schema@4.1.9)(zod@4.6.7)
+      express: 5.3.0
+      hono: 4.13.27
+    transitivePeerDependencies:
+      - typescript
+
   ms@2.1.3: {}
 
   nanoid@3.3.20: {}
@@ -3736,6 +3850,21 @@ snapshots:
   once@1.4.0:
     dependencies:
       wrappy: 1.0.2
+
+  ox@0.14.27(typescript@6.0.3)(zod@4.6.7):
+    dependencies:
+      '@adraffy/ens-normalize': 1.11.1
+      '@noble/ciphers': 1.3.0
+      '@noble/curves': 1.9.1
+      '@noble/hashes': 1.8.2
+      '@scure/bip32': 1.7.0
+      '@scure/bip39': 1.6.0
+      abitype: 1.2.3(typescript@6.0.3)(zod@4.6.7)
+      eventemitter3: 5.0.1
+    optionalDependencies:
+      typescript: 6.0.3
+    transitivePeerDependencies:
+      - zod
 
   ox@0.16.7(typescript@6.0.3)(zod@4.6.7):
     dependencies:
@@ -4112,6 +4241,8 @@ snapshots:
 
   toidentifier@1.0.1: {}
 
+  tokenx@1.6.0: {}
+
   tslib@2.9.1:
     optional: true
 
@@ -4143,7 +4274,7 @@ snapshots:
 
   vary@1.1.2: {}
 
-  viem@2.58.14(typescript@6.0.3)(zod@4.6.7):
+  viem@2.58.14(mppx@0.6.31)(typescript@6.0.3)(zod@4.6.7):
     dependencies:
       '@noble/curves': 1.9.1
       '@noble/hashes': 1.8.0
@@ -4154,6 +4285,7 @@ snapshots:
       ox: 0.16.7(typescript@6.0.3)(zod@4.6.7)
       ws: 8.23.1
     optionalDependencies:
+      mppx: 0.6.31(@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.1.9)(zod@4.6.7))(express@5.3.0)(hono@4.13.27)(typescript@6.0.3)(viem@2.58.14)
       typescript: 6.0.3
     transitivePeerDependencies:
       - bufferutil
@@ -4161,13 +4293,13 @@ snapshots:
       - utf-8-validate
       - zod
 
-  vite-node@3.2.4(@types/node@26.6.12)(lightningcss@1.33.0)(tsx@4.23.16):
+  vite-node@3.2.4(@types/node@26.6.12)(lightningcss@1.33.0)(tsx@4.23.16)(yaml@2.9.1):
     dependencies:
       cac: 6.7.14
       debug: 4.4.3
       es-module-lexer: 1.7.0
       pathe: 2.0.3
-      vite: 7.3.8(@types/node@26.6.12)(lightningcss@1.33.0)(tsx@4.23.16)
+      vite: 7.3.8(@types/node@26.6.12)(lightningcss@1.33.0)(tsx@4.23.16)(yaml@2.9.1)
     transitivePeerDependencies:
       - '@types/node'
       - jiti
@@ -4182,7 +4314,7 @@ snapshots:
       - tsx
       - yaml
 
-  vite@7.3.8(@types/node@26.6.12)(lightningcss@1.33.0)(tsx@4.23.16):
+  vite@7.3.8(@types/node@26.6.12)(lightningcss@1.33.0)(tsx@4.23.16)(yaml@2.9.1):
     dependencies:
       esbuild: 0.28.2
       fdir: 6.5.0(picomatch@4.0.7)
@@ -4195,8 +4327,9 @@ snapshots:
       fsevents: 2.3.3
       lightningcss: 1.33.0
       tsx: 4.23.16
+      yaml: 2.9.1
 
-  vite@8.4.4(@types/node@22.20.8)(esbuild@0.28.2)(tsx@4.23.16):
+  vite@8.4.4(@types/node@22.20.8)(esbuild@0.28.2)(tsx@4.23.16)(yaml@2.9.1):
     dependencies:
       lightningcss: 1.33.0
       picomatch: 4.0.7
@@ -4209,12 +4342,13 @@ snapshots:
       fsevents: 2.3.3
       napi-windows-process-start-time: 0.1.0
       tsx: 4.23.16
+      yaml: 2.9.1
 
-  vitest@3.2.7(@types/node@26.6.12)(lightningcss@1.33.0)(tsx@4.23.16):
+  vitest@3.2.7(@types/node@26.6.12)(lightningcss@1.33.0)(tsx@4.23.16)(yaml@2.9.1):
     dependencies:
       '@types/chai': 5.2.3
       '@vitest/expect': 3.2.7
-      '@vitest/mocker': 3.2.7(vite@7.3.8(@types/node@26.6.12)(lightningcss@1.33.0)(tsx@4.23.16))
+      '@vitest/mocker': 3.2.7(vite@7.3.8(@types/node@26.6.12)(lightningcss@1.33.0)(tsx@4.23.16)(yaml@2.9.1))
       '@vitest/pretty-format': 3.2.7
       '@vitest/runner': 3.2.7
       '@vitest/snapshot': 3.2.7
@@ -4232,8 +4366,8 @@ snapshots:
       tinyglobby: 0.2.17
       tinypool: 1.1.1
       tinyrainbow: 2.0.0
-      vite: 7.3.8(@types/node@26.6.12)(lightningcss@1.33.0)(tsx@4.23.16)
-      vite-node: 3.2.4(@types/node@26.6.12)(lightningcss@1.33.0)(tsx@4.23.16)
+      vite: 7.3.8(@types/node@26.6.12)(lightningcss@1.33.0)(tsx@4.23.16)(yaml@2.9.1)
+      vite-node: 3.2.4(@types/node@26.6.12)(lightningcss@1.33.0)(tsx@4.23.16)(yaml@2.9.1)
       why-is-node-running: 2.3.0
     optionalDependencies:
       '@types/node': 26.6.12
@@ -4251,10 +4385,10 @@ snapshots:
       - tsx
       - yaml
 
-  vitest@5.1.2(@types/node@22.20.8)(vite@8.4.4(@types/node@22.20.8)(esbuild@0.28.2)(tsx@4.23.16)):
+  vitest@5.1.2(@types/node@22.20.8)(vite@8.4.4(@types/node@22.20.8)(esbuild@0.28.2)(tsx@4.23.16)(yaml@2.9.1)):
     dependencies:
       '@types/chai': 5.2.3
-      '@vitest/mocker': 5.1.2(vite@8.4.4(@types/node@22.20.8)(esbuild@0.28.2)(tsx@4.23.16))
+      '@vitest/mocker': 5.1.2(vite@8.4.4(@types/node@22.20.8)(esbuild@0.28.2)(tsx@4.23.16)(yaml@2.9.1))
       chai: 6.3.0
       es-module-lexer: 2.3.2
       expect-type: 1.4.0
@@ -4265,7 +4399,7 @@ snapshots:
       tinybench: 6.2.5
       tinyexec: 1.5.1
       tinyglobby: 0.2.17
-      vite: 8.4.4(@types/node@22.20.8)(esbuild@0.28.2)(tsx@4.23.16)
+      vite: 8.4.4(@types/node@22.20.8)(esbuild@0.28.2)(tsx@4.23.16)(yaml@2.9.1)
       why-is-node-running: 3.2.1
     optionalDependencies:
       '@types/node': 22.20.8
@@ -4296,6 +4430,8 @@ snapshots:
   ws@8.23.1: {}
 
   y18n@4.0.3: {}
+
+  yaml@2.9.1: {}
 
   yargs-parser@18.1.3:
     dependencies:

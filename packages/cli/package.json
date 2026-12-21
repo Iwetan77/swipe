@@ -11,11 +11,13 @@
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
+    "@stellar/mpp": "0.7.1",
     "@stellar/stellar-sdk": "^17.5.0",
     "@swipe/chain": "workspace:*",
     "@x402/core": "2.34.0",
     "@x402/fetch": "2.34.0",
-    "@x402/stellar": "2.34.0"
+    "@x402/stellar": "2.34.0",
+    "mppx": "0.6.31"
   },
   "bin": {
     "swipe": "./src/bin.ts"
