@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["invoice-registry"]
+members = ["invoice-registry", "spend-policy"]
 
 [workspace.package]
 version = "0.1.0"

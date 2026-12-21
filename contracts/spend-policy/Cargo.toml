@@ -1,0 +1,17 @@
+[package]
+name = "spend-policy"
+description = "Swipe spend policy: per-period limit, payee allowlist, freeze and approval threshold for a smart-account key"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
