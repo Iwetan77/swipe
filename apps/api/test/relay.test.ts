@@ -1,11 +1,14 @@
 import { Address, Keypair, nativeToScVal, Operation, xdr } from '@stellar/stellar-sdk'
-import { smartAccounts } from '@swipe/chain'
+import { contracts, smartAccounts } from '@swipe/chain'
 import { describe, expect, it } from 'vitest'
 import { createApp } from '../src/app.js'
 import { classifyRelay } from '../src/relay.js'
+import { relayTargets } from '../src/routes/relay.js'
 import { ACCOUNT, fakeChain, testDeps } from './helpers.js'
 
 const WASM = smartAccounts.accountWasmHash
+const T = relayTargets()
+const STRANGER = Keypair.random().publicKey()
 const OTHER = 'CBGWHKVB6TCN6GQPGTGRRD6HYA5SADOEE2X2CWHQFMJHLEAMNZHR4NJC'
 
 function deploy(wasmHex: string) {
@@ -18,11 +21,11 @@ function deploy(wasmHex: string) {
   return opFunc(op)
 }
 
-function invoke(contract: string, fn: string) {
+function invoke(contract: string, fn: string, args = [nativeToScVal(1, { type: 'u32' })]) {
   const op = Operation.invokeContractFunction({
     contract,
     function: fn,
-    args: [nativeToScVal(1, { type: 'u32' })],
+    args,
   }) as unknown as { body: xdr.OperationBody }
   return opFunc(op)
 }
@@ -57,16 +60,16 @@ function authBy(address: string, func: xdr.HostFunction) {
 
 describe('relay classification', () => {
   it('sponsors deploying a Swipe passkey account', () => {
-    expect(classifyRelay(deploy(WASM), [], WASM)).toEqual({ kind: 'deploy_account' })
+    expect(classifyRelay(deploy(WASM), [], T)).toEqual({ kind: 'deploy_account' })
   })
 
   it('refuses deploying any other contract', () => {
-    expect(() => classifyRelay(deploy('ab'.repeat(32)), [], WASM)).toThrow(/not a Swipe account/)
+    expect(() => classifyRelay(deploy('ab'.repeat(32)), [], T)).toThrow(/not a Swipe account/)
   })
 
   it('sponsors an account adding a rule to itself', () => {
     const f = invoke(ACCOUNT, 'add_context_rule')
-    expect(classifyRelay(f, [authBy(ACCOUNT, f)], WASM)).toEqual({
+    expect(classifyRelay(f, [authBy(ACCOUNT, f)], T)).toEqual({
       kind: 'account_admin',
       account: ACCOUNT,
       fn: 'add_context_rule',
@@ -75,13 +78,66 @@ describe('relay classification', () => {
 
   it('refuses other functions, such as moving money', () => {
     const f = invoke(ACCOUNT, 'transfer')
-    expect(() => classifyRelay(f, [authBy(ACCOUNT, f)], WASM)).toThrow(/function transfer/)
+    expect(() => classifyRelay(f, [authBy(ACCOUNT, f)], T)).toThrow(/function transfer/)
   })
 
   it('refuses an admin call authorized by someone other than the account', () => {
     const f = invoke(ACCOUNT, 'add_context_rule')
-    expect(() => classifyRelay(f, [authBy(OTHER, f)], WASM)).toThrow(/only the account itself/)
-    expect(() => classifyRelay(f, [], WASM)).toThrow(/only the account itself/)
+    expect(() => classifyRelay(f, [authBy(OTHER, f)], T)).toThrow(
+      /only the account itself may authorize/,
+    )
+    expect(() => classifyRelay(f, [], T)).toThrow(/only the account itself may authorize/)
+  })
+})
+
+describe('relay classification: keys', () => {
+  const addr = (a: string) => Address.fromString(a).toScVal()
+  const amount = nativeToScVal(1_000_000n, { type: 'i128' })
+
+  it('sponsors the owner freezing a key on the spend policy', () => {
+    const f = invoke(contracts.spendPolicy, 'freeze', [
+      addr(ACCOUNT),
+      nativeToScVal(1, { type: 'u32' }),
+    ])
+    expect(classifyRelay(f, [authBy(ACCOUNT, f)], T)).toEqual({
+      kind: 'key_owner',
+      account: ACCOUNT,
+      fn: 'freeze',
+    })
+  })
+
+  it('refuses spend policy calls only the account itself makes', () => {
+    const f = invoke(contracts.spendPolicy, 'enforce', [addr(ACCOUNT)])
+    expect(() => classifyRelay(f, [authBy(ACCOUNT, f)], T)).toThrow(/function enforce/)
+  })
+
+  it('refuses an owner action signed by another account', () => {
+    const f = invoke(contracts.spendPolicy, 'unfreeze', [
+      addr(ACCOUNT),
+      nativeToScVal(1, { type: 'u32' }),
+    ])
+    expect(() => classifyRelay(f, [authBy(OTHER, f)], T)).toThrow(/only the account itself/)
+  })
+
+  it('sponsors a key paying USDC out of the account', () => {
+    const f = invoke(contracts.usdc, 'transfer', [addr(ACCOUNT), addr(STRANGER), amount])
+    expect(classifyRelay(f, [authBy(ACCOUNT, f)], T)).toEqual({
+      kind: 'key_payment',
+      account: ACCOUNT,
+      token: contracts.usdc,
+    })
+  })
+
+  it('refuses other token functions and other tokens', () => {
+    const approve = invoke(contracts.usdc, 'approve', [addr(ACCOUNT), addr(STRANGER), amount])
+    expect(() => classifyRelay(approve, [authBy(ACCOUNT, approve)], T)).toThrow(/function approve/)
+    const xlm = invoke(contracts.xlm, 'transfer', [addr(ACCOUNT), addr(STRANGER), amount])
+    expect(() => classifyRelay(xlm, [authBy(ACCOUNT, xlm)], T)).toThrow(/function transfer/)
+  })
+
+  it('refuses a transfer signed by someone other than the sender', () => {
+    const f = invoke(contracts.usdc, 'transfer', [addr(ACCOUNT), addr(STRANGER), amount])
+    expect(() => classifyRelay(f, [authBy(OTHER, f)], T)).toThrow(/only the account itself/)
   })
 })
 

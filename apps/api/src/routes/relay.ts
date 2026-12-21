@@ -1,5 +1,5 @@
 import { StrKey, xdr } from '@stellar/stellar-sdk'
-import { ChainRejected, isMainnet, smartAccounts } from '@swipe/chain'
+import { ChainRejected, contracts, isMainnet, smartAccounts } from '@swipe/chain'
 import { eq } from 'drizzle-orm'
 import { Hono } from 'hono'
 import { z } from 'zod'
@@ -16,6 +16,13 @@ const Faucet = z.object({
 /** Test dollars per account from the testnet faucet: 5 USDC. */
 export const FAUCET_UNITS = 50_000_000n
 
+/** What the relay will sponsor calls to, on the selected network. */
+export const relayTargets = () => ({
+  accountWasmHash: smartAccounts.accountWasmHash,
+  spendPolicy: contracts.spendPolicy,
+  tokens: [contracts.usdc, contracts.eurc],
+})
+
 export function relayRoutes(deps: Deps) {
   const app = new Hono()
   const relayLimit = rateLimit(30, 60 * 60_000, deps.now)
@@ -23,7 +30,10 @@ export function relayRoutes(deps: Deps) {
   const ip = (h: (n: string) => string | undefined) =>
     h('x-forwarded-for')?.split(',')[0]?.trim() || 'local'
 
-  /** Submit a passkey account's deploy or self-admin call with the fee sponsored. */
+  /**
+   * Submit, with the fee sponsored: a passkey account's deploy, its own admin calls, the owner's
+   * actions on its keys, or a key's payment out of it.
+   */
   app.post('/v1/relay', async (c) => {
     relayLimit(ip((n) => c.req.header(n)))
     const body = Relay.parse(await c.req.json())
@@ -35,9 +45,9 @@ export function relayRoutes(deps: Deps) {
     } catch {
       throw new ApiError(400, 'invalid_xdr', 'func and auth must be base64 XDR.')
     }
-    const call = classifyRelay(func, auth, smartAccounts.accountWasmHash)
+    const call = classifyRelay(func, auth, relayTargets())
     if (
-      call.kind === 'account_admin' &&
+      call.kind !== 'deploy_account' &&
       (await deps.chain.contractWasm(call.account)) !== smartAccounts.accountWasmHash
     )
       throw new ApiError(400, 'not_relayable', 'Swipe only sponsors calls on Swipe accounts.')
