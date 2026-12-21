@@ -12,11 +12,16 @@ import { keyRoutes } from './routes/keys.js'
 import { productRoutes } from './routes/products.js'
 import { relayRoutes } from './routes/relay.js'
 import { summaryRoutes } from './routes/summary.js'
+import { type Facilitator, liveFacilitator, x402Routes } from './routes/x402.js'
 
 /** Live listeners per business, for the dashboard's tape (Server-Sent Events). */
 export type Listeners = Map<string, Set<(e: { type: string; data: unknown }) => void>>
 
-export function createApp(deps: Deps, listeners: Listeners = new Map()) {
+export function createApp(
+  deps: Deps,
+  listeners: Listeners = new Map(),
+  facilitator: () => Facilitator = liveFacilitator,
+) {
   const app = new Hono<Env>()
   app.use(
     '*',
@@ -51,6 +56,7 @@ export function createApp(deps: Deps, listeners: Listeners = new Map()) {
   app.route('/', keyRoutes(deps))
   app.route('/', checkoutRoutes(deps))
   app.route('/', relayRoutes(deps))
+  app.route('/', x402Routes(deps, facilitator))
 
   /** Live events for one business: payments created and paid, as they happen. */
   app.get('/v1/events', requireBusiness(deps), (c) => {
