@@ -1,3 +1,4 @@
+import { network } from '@swipe/chain/browser'
 /** A refusal from Swipe, with the API's plain-words message. */
 export class SwipeApiError extends Error {
   constructor(
@@ -15,6 +16,8 @@ export async function api<T>(path: string, init: RequestInit & { json?: unknown 
   const res = await fetch(`/api/swipe${path}`, {
     ...rest,
     headers: {
+      // The network this page is on (a payment link names its own), so the proxy picks its API.
+      'x-swipe-network': network.name,
       ...(json !== undefined ? { 'content-type': 'application/json' } : {}),
       ...(rest.headers as Record<string, string> | undefined),
     },

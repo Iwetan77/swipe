@@ -1,6 +1,6 @@
 import { cookies } from 'next/headers'
 import type { NextRequest } from 'next/server'
-import { API_URL, SESSION_COOKIE } from '@/lib/server'
+import { apiUrlFor, requestNetwork, sessionCookieName } from '@/lib/server'
 
 /*
  * Every API call from the pages goes through here. The browser never holds the business's
@@ -9,6 +9,7 @@ import { API_URL, SESSION_COOKIE } from '@/lib/server'
  */
 
 const PASS_HEADERS = ['content-type', 'idempotency-key', 'accept', 'last-event-id']
+// x-swipe-network only picks the API here; it is not sent on.
 
 async function forward(req: NextRequest, ctx: { params: Promise<{ path: string[] }> }) {
   const { path } = await ctx.params
@@ -19,14 +20,15 @@ async function forward(req: NextRequest, ctx: { params: Promise<{ path: string[]
     const v = req.headers.get(h)
     if (v) headers.set(h, v)
   }
-  const key = (await cookies()).get(SESSION_COOKIE)?.value
+  const net = await requestNetwork(req)
+  const key = (await cookies()).get(sessionCookieName(net))?.value
   if (key) headers.set('authorization', `Bearer ${key}`)
   const fwd = req.headers.get('x-forwarded-for')
   if (fwd) headers.set('x-forwarded-for', fwd)
 
   let upstream: Response
   try {
-    upstream = await fetch(`${API_URL}/${path.join('/')}${url.search}`, {
+    upstream = await fetch(`${apiUrlFor(net)}/${path.join('/')}${url.search}`, {
       method: req.method,
       headers,
       body: req.method === 'GET' || req.method === 'HEAD' ? undefined : await req.arrayBuffer(),

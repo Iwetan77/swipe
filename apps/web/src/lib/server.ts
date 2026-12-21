@@ -1,13 +1,45 @@
 import 'server-only'
+import { defaultNetwork, NETWORK_COOKIE, type NetworkName } from '@swipe/chain/browser'
+import { cookies } from 'next/headers'
 
-/** Where the Swipe API runs, as the web server sees it. */
+/** Where the Swipe API for the web server's own network runs. */
 export const API_URL = process.env.API_URL ?? 'http://localhost:8787'
 
-/** The cookie holding the business's secret API key. httpOnly: page scripts never see it. */
-export const SESSION_COOKIE = 'swipe_key'
+/**
+ * One Swipe API runs on one network. The web app can reach one for each: API_URL serves
+ * STELLAR_NETWORK, and API_URL_TESTNET / API_URL_MAINNET name an API for the other.
+ */
+const API_URLS: Record<NetworkName, string | undefined> = {
+  testnet: process.env.API_URL_TESTNET || (defaultNetwork === 'testnet' ? API_URL : undefined),
+  mainnet: process.env.API_URL_MAINNET || (defaultNetwork === 'mainnet' ? API_URL : undefined),
+}
 
-export const sessionCookie = (value: string, secure: boolean) => ({
-  name: SESSION_COOKIE,
+export const apiUrlFor = (n: NetworkName) => API_URLS[n]
+
+export const asNetwork = (v: unknown): NetworkName | undefined =>
+  v === 'testnet' || v === 'mainnet' ? v : undefined
+
+/** The network this browser chose in Settings, if this server can reach an API for it. */
+export async function chosenNetwork(): Promise<NetworkName> {
+  const n = asNetwork((await cookies()).get(NETWORK_COOKIE)?.value)
+  return n && API_URLS[n] ? n : defaultNetwork
+}
+
+/** The network a request is for: a page names it (x-swipe-network), else the browser's choice. */
+export async function requestNetwork(req: Request): Promise<NetworkName> {
+  const n = asNetwork(req.headers.get('x-swipe-network'))
+  return n && API_URLS[n] ? n : chosenNetwork()
+}
+
+/**
+ * The cookie holding the business's secret API key, one per network (a testnet business and
+ * a mainnet business are different accounts). httpOnly: page scripts never see it.
+ */
+export const sessionCookieName = (n: NetworkName) =>
+  n === 'testnet' ? 'swipe_key' : 'swipe_key_mainnet'
+
+export const sessionCookie = (n: NetworkName, value: string, secure: boolean) => ({
+  name: sessionCookieName(n),
   value,
   httpOnly: true,
   sameSite: 'lax' as const,

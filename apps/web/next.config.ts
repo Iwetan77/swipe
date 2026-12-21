@@ -4,12 +4,20 @@ import type { NextConfig } from 'next'
 // One .env for the whole repo: load it when the web app starts from apps/web.
 for (const p of ['../../.env', '.env']) if (existsSync(p)) process.loadEnvFile(p)
 
+const network = (process.env.STELLAR_NETWORK ?? 'testnet').trim().toLowerCase()
+
 const config: NextConfig = {
   transpilePackages: ['@swipe/chain', '@swipe/sdk', '@swipe/ui'],
   env: {
-    // The browser learns which network it is on from the same switch as the API.
-    NEXT_PUBLIC_STELLAR_NETWORK: process.env.STELLAR_NETWORK ?? 'testnet',
-    NEXT_PUBLIC_STELLAR_RPC_URL: process.env.STELLAR_RPC_URL ?? '',
+    // The browser's default network is the same switch as the API's; Settings can change it.
+    NEXT_PUBLIC_STELLAR_NETWORK: network,
+    // An RPC for each network the browser may use: STELLAR_RPC_URL serves the default one.
+    NEXT_PUBLIC_STELLAR_RPC_URL_TESTNET:
+      (network === 'testnet' ? process.env.STELLAR_RPC_URL : process.env.STELLAR_RPC_URL_TESTNET) ??
+      '',
+    NEXT_PUBLIC_STELLAR_RPC_URL_MAINNET:
+      (network === 'mainnet' ? process.env.STELLAR_RPC_URL : process.env.STELLAR_RPC_URL_MAINNET) ??
+      '',
   },
   poweredByHeader: false,
   // The shared packages are TypeScript written for Node (imports end in .js). Webpack maps
