@@ -253,4 +253,17 @@ test('charge takes a payment, checkout pays by swipe, tape updates live', async 
   await keys.waitForTimeout(1200)
   await keys.evaluate(() => window.scrollTo(0, 0))
   await keys.screenshot({ path: `${SHOTS}/key-frozen-390.png` })
+
+  // Settings: the business, and the network switch. Only testnet has an API on this server.
+  await deskPage.goto('/dashboard/settings')
+  const nets = deskPage.locator('.settings-net-row')
+  await expect(nets.filter({ hasText: 'Testnet' })).toHaveAttribute('aria-pressed', 'true')
+  const main = nets.filter({ hasText: 'Mainnet' })
+  await expect(main).toContainText('Not set up')
+  await expect(main).toContainText('No Swipe API for mainnet is set up on this server.')
+  await expect(main).toBeDisabled()
+  await deskPage.screenshot({ path: `${SHOTS}/settings-1440.png`, fullPage: true })
+  await keys.getByRole('link', { name: 'Settings' }).click()
+  await expect(keys.locator('.settings-net-row').first()).toBeVisible()
+  await keys.screenshot({ path: `${SHOTS}/settings-390.png` })
 })
