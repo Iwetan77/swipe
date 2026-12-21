@@ -7,6 +7,7 @@ import type { Deps, Env } from './context.js'
 import { ApiError, onError } from './errors.js'
 import { businessRoutes } from './routes/businesses.js'
 import { cashOutRoutes, dayaWebhookRoutes } from './routes/cash-outs.js'
+import { cctpRoutes } from './routes/cctp.js'
 import { checkoutRoutes } from './routes/checkout.js'
 import { intentRoutes } from './routes/intents.js'
 import { invoiceRoutes, payLinkRoutes } from './routes/invoices.js'
@@ -60,6 +61,7 @@ export function createApp(
   app.route('/', payoutRoutes(deps))
   app.route('/', cashOutRoutes(deps, deps.offramp))
   app.route('/', dayaWebhookRoutes(deps))
+  app.route('/', cctpRoutes(deps))
   app.route('/', summaryRoutes(deps))
   app.route('/', keyRoutes(deps))
   app.route('/', checkoutRoutes(deps))

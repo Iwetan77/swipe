@@ -176,3 +176,19 @@ CREATE TABLE IF NOT EXISTS cash_outs (
   UNIQUE (business_id, idempotency_key)
 );
 CREATE INDEX IF NOT EXISTS cash_outs_ref ON cash_outs (provider, ref);
+
+-- USDC brought in from another chain with Circle's CCTP: a burn there, a mint here.
+CREATE TABLE IF NOT EXISTS cctp_claims (
+  id TEXT PRIMARY KEY,
+  business_id TEXT NOT NULL REFERENCES businesses(id),
+  source_domain INTEGER NOT NULL,
+  source_tx TEXT NOT NULL,
+  status TEXT NOT NULL,
+  amount_units TEXT,
+  fee_units TEXT,
+  mint_tx TEXT,
+  problem TEXT,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL,
+  UNIQUE (source_domain, source_tx)
+);

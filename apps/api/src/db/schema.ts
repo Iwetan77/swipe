@@ -251,3 +251,19 @@ export const cashOuts = sqliteTable('cash_outs', {
   createdAt: integer('created_at').notNull(),
   updatedAt: integer('updated_at').notNull(),
 })
+
+export const cctpClaims = sqliteTable('cctp_claims', {
+  id: text('id').primaryKey(),
+  businessId: text('business_id').notNull(),
+  sourceDomain: integer('source_domain').notNull(),
+  sourceTx: text('source_tx').notNull(),
+  /** waiting: Circle hasn't attested yet. minted: the USDC is in the account. refused: not ours. */
+  status: text('status', { enum: ['waiting', 'minted', 'refused'] }).notNull(),
+  /** What arrived on Stellar, in 7-decimal units, after Circle's fee. */
+  amountUnits: text('amount_units'),
+  feeUnits: text('fee_units'),
+  mintTx: text('mint_tx'),
+  problem: text('problem'),
+  createdAt: integer('created_at').notNull(),
+  updatedAt: integer('updated_at').notNull(),
+})

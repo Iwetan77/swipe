@@ -5,8 +5,10 @@ import {
   contracts,
   contractWasm,
   createInvoiceScoped,
+  fetchAttestation,
   isAllFrozen,
   latestLedger,
+  mintAndForward,
   prepareOwnerAction,
   preparePay,
   preparePayout,
@@ -107,6 +109,9 @@ export const liveChain: ChainPort = {
   },
 
   readPayoutResults,
+
+  cctpAttestation: fetchAttestation,
+  cctpMint: (message, attestation) => mintAndForward(message, attestation, sponsorKeypair()),
 
   latestLedger,
 }

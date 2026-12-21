@@ -31,6 +31,8 @@ export function fakeChain(overrides: Partial<ChainPort> = {}) {
       calls.push({ fn: 'preparePayout', args }), { func: 'BBBB', auth: [], latestLedger: 100 }
     ),
     readPayoutResults: async () => null,
+    cctpAttestation: async () => null,
+    cctpMint: async (...args) => (calls.push({ fn: 'cctpMint', args }), { hash: 'h-mint' }),
     latestLedger: async () => 1_000,
     ...overrides,
   }

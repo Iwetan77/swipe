@@ -1,5 +1,6 @@
 import type { xdr } from '@stellar/stellar-sdk'
 import type {
+  Attested,
   KeyRule,
   OwnerAction,
   PayoutLine,
@@ -58,6 +59,10 @@ export interface ChainPort {
     account: string,
     batch: bigint,
   ): Promise<{ ledger: number; lines: PayoutLineResult[] } | null>
+  /** Circle's attestation for a CCTP burn; null while Circle hasn't seen it. */
+  cctpAttestation(sourceDomain: number, txHash: string): Promise<Attested | null>
+  /** Submit Circle's forwarder mint for an attested message, fee sponsored. */
+  cctpMint(message: string, attestation: string): Promise<{ hash: string }>
   /** The latest closed ledger. */
   latestLedger(): Promise<number>
 }
