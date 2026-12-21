@@ -168,3 +168,36 @@ export const approvalRequests = sqliteTable('approval_requests', {
   /** The owner's on-chain `approve` transaction. */
   approveTx: text('approve_tx'),
 })
+
+/**
+ * An invoice: who it's for, what it's for, and when it's due. The money side is an ordinary
+ * payment intent (registry invoice + muxed address), so every way of paying a charge works.
+ */
+export const invoices = sqliteTable('invoices', {
+  id: text('id').primaryKey(),
+  businessId: text('business_id').notNull(),
+  intentId: text('intent_id').notNull(),
+  /** 1, 2, 3… per business: shown as INV-0001. */
+  number: integer('number').notNull(),
+  customerName: text('customer_name').notNull(),
+  customerEmail: text('customer_email'),
+  /** JSON: [{ description, quantity, unit_amount_units }]. */
+  lines: text('lines').notNull(),
+  memo: text('memo'),
+  dueAt: integer('due_at').notNull(),
+  createdAt: integer('created_at').notNull(),
+})
+
+/**
+ * "Someone else pays": a link the person billed sends to whoever will pay for them. It opens
+ * the same checkout with their name on it, for 24 hours.
+ */
+export const payLinks = sqliteTable('pay_links', {
+  id: text('id').primaryKey(),
+  intentId: text('intent_id').notNull(),
+  businessId: text('business_id').notNull(),
+  fromName: text('from_name').notNull(),
+  note: text('note'),
+  createdAt: integer('created_at').notNull(),
+  expiresAt: integer('expires_at').notNull(),
+})

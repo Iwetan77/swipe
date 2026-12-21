@@ -107,3 +107,26 @@ CREATE TABLE IF NOT EXISTS approval_requests (
   approve_tx TEXT
 );
 CREATE INDEX IF NOT EXISTS approval_requests_business ON approval_requests (business_id, status);
+CREATE TABLE IF NOT EXISTS invoices (
+  id TEXT PRIMARY KEY,
+  business_id TEXT NOT NULL REFERENCES businesses(id),
+  intent_id TEXT NOT NULL UNIQUE REFERENCES payment_intents(id),
+  number INTEGER NOT NULL,
+  customer_name TEXT NOT NULL,
+  customer_email TEXT,
+  lines TEXT NOT NULL,
+  memo TEXT,
+  due_at INTEGER NOT NULL,
+  created_at INTEGER NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS invoice_number ON invoices (business_id, number);
+CREATE TABLE IF NOT EXISTS pay_links (
+  id TEXT PRIMARY KEY,
+  intent_id TEXT NOT NULL REFERENCES payment_intents(id),
+  business_id TEXT NOT NULL REFERENCES businesses(id),
+  from_name TEXT NOT NULL,
+  note TEXT,
+  created_at INTEGER NOT NULL,
+  expires_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS pay_links_intent ON pay_links (intent_id);
