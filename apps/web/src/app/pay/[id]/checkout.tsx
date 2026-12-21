@@ -269,7 +269,6 @@ function Shell({ children }: { children: React.ReactNode }) {
     <main className="pay">
       <header className="pay-head">
         <SwipeMark />
-        {isTestnet ? <span className="net">Testnet</span> : null}
       </header>
       {children}
     </main>

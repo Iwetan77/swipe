@@ -847,18 +847,6 @@ textarea {
   font-size: var(--mark-size);
 }
 
-.net {
-  flex: none;
-  padding: 2px 9px;
-  border: 2px solid var(--ink);
-  border-radius: 9px;
-  background: var(--gold);
-  color: var(--ink);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.03em;
-}
-
 .btn-small {
   min-height: 46px;
   padding: 0 16px;

@@ -2,7 +2,6 @@ import Link from 'next/link'
 import { PaidStamp, RechargeCard } from '@/components/card'
 import { Coin } from '@/components/coin'
 import { SwipeMark } from '@/components/swipe-mark'
-import { isTestnet } from '@/lib/format'
 import './home.css'
 
 export default function Home() {
@@ -10,7 +9,6 @@ export default function Home() {
     <div className="home">
       <header className="home-head">
         <SwipeMark />
-        {isTestnet ? <span className="net">Testnet</span> : null}
       </header>
       <main className="home-main">
         <section className="home-copy">

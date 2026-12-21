@@ -7,7 +7,7 @@ import { CopyValue } from '@/components/copy'
 import { Check, Fingerprint } from '@/components/icons'
 import { SwipeMark } from '@/components/swipe-mark'
 import { api, SwipeApiError } from '@/lib/api'
-import { isTestnet, shortAddress } from '@/lib/format'
+import { shortAddress } from '@/lib/format'
 import { useBusiness } from '@/lib/session'
 import { addInvoicingKey, createWallet } from '@/lib/wallet'
 import './start.css'
@@ -82,7 +82,6 @@ export function Start() {
         <Link href="/" aria-label="Swipe home">
           <SwipeMark />
         </Link>
-        {isTestnet ? <span className="net">Testnet</span> : null}
       </header>
       <main className="start-main">
         {existing && step === 'name' ? (

@@ -8,7 +8,7 @@ import { CopyValue } from '@/components/copy'
 import { Qr } from '@/components/qr'
 import { SwipeMark } from '@/components/swipe-mark'
 import { api, type Intent } from '@/lib/api'
-import { clock, dollars, isTestnet, txUrl } from '@/lib/format'
+import { clock, dollars, txUrl } from '@/lib/format'
 import { useBusiness, useEvents } from '@/lib/session'
 import './charge.css'
 
@@ -161,7 +161,6 @@ export function Charge() {
         <span>Charge</span>
       </Link>
       <div className="charge-top-end">
-        {isTestnet ? <span className="net">Testnet</span> : null}
         <Link className="round" href="/dashboard" aria-label="Close and go to today">
           <Icon name="close" size={20} />
         </Link>
