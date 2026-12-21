@@ -99,9 +99,30 @@ or EURC, on Swipe's network.
 another business pays one, asks for and gets approval for the dearer one, and is refused once
 it reaches its daily limit.
 
-## Not built
+## MPP
 
-- MPP (`@stellar/mpp`) charges.
+`swipe.protect` also charges over MPP (the Machine Payments Protocol, mpp.dev): the `stellar`
+method's `charge` intent, in sponsored pull mode. An unpaid request gets both an x402 offer and
+a `WWW-Authenticate: Payment` challenge; a request that sends `Accept-Payment: stellar/charge`
+gets the MPP challenge alone. The challenge asks for the signed transaction (`transaction`
+credentials only) and says Swipe pays the fee (`feePayer: true`). It lapses after two minutes.
+
+A payer signs the token transfer's authorization on a transaction with a placeholder source. The
+merchant's middleware hands it to `POST /v1/mpp/settle`, which puts it through the same checks
+as x402 (one `transfer` of the exact amount, token and payee; the payer's authorization and any
+spend policy run on-chain in the simulation) and submits it from Swipe's sponsor account. The
+transaction hash comes back in the `Payment-Receipt` header.
+
+`swipe pay` (and the MCP tool `swipe_pay`) pays MPP challenges with a key, after the same
+on-chain rule check as x402. It prefers x402 when a route offers both; `--via mpp` (or
+`via: "mpp"`) picks MPP.
+
+The stock `@stellar/mpp` server checks a payer's signature off-chain and refuses contract
+accounts, so Swipe keys (smart accounts) can't pay MPP servers built on it. They pay MPP routes
+that settle through Swipe.
+
+`pnpm e2e:mpp` runs it on testnet: an agent key pays over MPP, is refused past its daily limit,
+and a plain wallet pays the same route with the stock `@stellar/mpp` client, unmodified.
 
 ## Security
 
