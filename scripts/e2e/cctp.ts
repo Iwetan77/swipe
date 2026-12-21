@@ -2,8 +2,9 @@
  * Gate for money in from other chains (Circle CCTP), against Base Sepolia and Stellar testnet:
  *
  *   - a payer on Base Sepolia burns USDC with the hook Swipe gives for a business's account;
- *   - Swipe fetches Circle's attestation, checks the message pays that business through Circle's
- *     forwarder, and submits the mint on Stellar (fee sponsored);
+ *   - nobody tells Swipe: its watcher sees the burn on Base Sepolia, fetches Circle's
+ *     attestation, checks the message pays that business through Circle's forwarder, and submits
+ *     the mint on Stellar (fee sponsored);
  *   - the business's USDC on Stellar goes up by exactly the burned amount less Circle's fee.
  *
  * Needs CCTP_EVM_SECRET in .env: a testnet-only key with Base Sepolia ETH for gas and USDC from
@@ -69,7 +70,8 @@ check(
   `the payer has Base Sepolia ETH for gas and at least 0.50 USDC (fund ${payer.address}: ETH from a Base Sepolia faucet, USDC from https://faucet.circle.com)`,
 )
 
-const api = await startApi(8794)
+// The API's CCTP watcher looks every 5 s here (15 s by default).
+const api = await startApi(8794, { CCTP_INTERVAL_MS: '5000' })
 stop = api.stop
 const sponsor = await testnetKey('SWIPE_SPONSOR_SECRET')
 
@@ -139,25 +141,25 @@ const burnTx = await wallet.writeContract({
 const receipt = await base.waitForTransactionReceipt({ hash: burnTx })
 check(receipt.status === 'success', `burned on Base Sepolia: ${src.explorer}/tx/${burnTx}`)
 
-step('Swipe claims it: Circle’s attestation, then the mint on Stellar')
-type Claim = {
-  id: string
+step('nobody tells Swipe: its watcher sees the burn, waits for Circle, and mints on Stellar')
+type Arrival = {
   status: string
+  source_tx: string
   amount: string | null
   fee: string | null
   mint_tx: string | null
   problem: string | null
 }
-let claim = await call<Claim>('/v1/cctp/claims', { source: 'baseSepolia', tx_hash: burnTx })
-for (let i = 0; i < 120 && claim.status === 'waiting'; i++) {
+let claim: Arrival | undefined
+for (let i = 0; i < 120 && claim?.status !== 'arrived' && claim?.status !== 'refused'; i++) {
   await sleep(5000)
-  claim = await call<Claim>(`/v1/cctp/claims/${claim.id}`)
-  if (i % 6 === 5) console.log(`  still waiting for Circle… ${claim.problem ?? ''}`)
+  const list = await call<{ data: Arrival[] }>('/v1/cctp/arrivals')
+  claim = list.data.find((a) => a.source_tx === burnTx.toLowerCase())
+  if (i % 6 === 5)
+    console.log(`  ${claim ? `seen, ${claim.status}` : 'not seen yet'}… ${claim?.problem ?? ''}`)
 }
-check(
-  claim.status === 'minted' && !!claim.mint_tx,
-  `minted on Stellar (${claim.problem ?? 'no problems'})`,
-)
+check(claim?.status === 'arrived', `arrived on Stellar (${claim?.problem ?? 'no problems'})`)
+check(!!claim.mint_tx, 'Swipe submitted the mint itself')
 const after = await tokenBalance(contracts.usdc, biz.contractId, sponsor.publicKey())
 const arrived = after - before
 check(
