@@ -31,6 +31,7 @@ pay staff and suppliers.
 | Keys screens: asks waiting with swipe to approve, new key with passkey, key page with swipe to freeze                                          | **live** on testnet (`pnpm e2e:web`)                                                                               |
 | Agents pay x402 routes from the business account with a key (`pnpm swipe pay <url>`), asking the owner above the threshold                     | **live** on testnet (`pnpm e2e:agents`)                                                                            |
 | Merchants charge agents with `swipe.protect(route, price)`; Swipe's own facilitator settles, fee sponsored                                     | **live** on testnet (`pnpm e2e:agents`)                                                                            |
+| Settings: business details; switch the browser between testnet and mainnet                                                                     | **live** (`pnpm e2e:web`); mainnet shows as not set up, since no mainnet contracts are deployed                    |
 | MPP charges, MCP tools for agent keys                                                                                                          | not built                                                                                                          |
 | Invoices anyone can pay, batch payouts                                                                                                         | not built                                                                                                          |
 | Naira cash-out (Daya)                                                                                                                          | not built                                                                                                          |
@@ -66,11 +67,27 @@ Passkeys need a secure origin: `localhost` works; to use a phone, serve the web 
   it spent this period; asks above a key's threshold wait here for a swipe to approve; one
   switch freezes every key. A key's page shows what it has left and its rules as the chain holds
   them, with a swipe to freeze it. See [docs/KEYS.md](docs/KEYS.md).
+- `/dashboard/settings`: the business's details, and the network switch (below).
 
 The business's secret API key stays in an httpOnly cookie; the web server adds it to API calls.
 Swipe sponsors fees only for an allowlist of calls: deploying a Swipe passkey account, an
 account changing its own rules, the owner's actions on its keys, a key's payment out of its
 account, and paying a checkout's exact invoice.
+
+## Testnet and mainnet
+
+`STELLAR_NETWORK` picks the network a server runs on (testnet by default). In the web app,
+**Settings → Network** switches a browser between the two. A network can be chosen once this
+web server reaches a Swipe API running on it with Swipe's contracts deployed there; until then
+Settings says what is missing. A business lives on one network, so each network keeps its own
+sign-in. Payment links name their network (`/pay/<id>?network=mainnet`; a link without one is
+testnet), so a customer's browser always opens them on the right one.
+
+Mainnet is set up but not deployed: `DEPLOYMENTS.mainnet.json` has no Swipe contracts yet, so
+Settings shows it as not set up. To run it you would deploy with a funded mainnet key
+(`STELLAR_NETWORK=mainnet pnpm deploy:contracts`), start a second API with
+`STELLAR_NETWORK=mainnet`, its own `DATABASE_PATH`, `API_PORT` and `STELLAR_RPC_URL`, and give
+the web app `API_URL_MAINNET` and `STELLAR_RPC_URL_MAINNET`.
 
 ## Agents
 
