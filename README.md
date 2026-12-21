@@ -103,7 +103,7 @@ amount the owner is asked first. A business sells to agents with one line of Hon
 the network fee. Details in [docs/KEYS.md](docs/KEYS.md).
 
 For AI clients, `pnpm swipe-mcp` is an MCP server over stdio with two tools, `swipe_key` and
-`swipe_pay`. Add it to Claude Desktop, Claude Code or Cursor with the key's secret:
+`swipe_pay`. Add it to any MCP client with the key's secret:
 
 ```json
 {

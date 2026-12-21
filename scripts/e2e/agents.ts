@@ -212,7 +212,7 @@ try {
   check(state.approvals.length === 0, 'the approval is used up')
 
   step('3. the same key in an AI client over MCP: two more reports would pass $0.25')
-  // The real stdio server, as an MCP client (Claude, Cursor, ...) would start it.
+  // The real stdio server, started the way any MCP client starts it.
   const mcp = new Client({ name: 'agents-gate', version: '1' })
   await mcp.connect(
     new StdioClientTransport({

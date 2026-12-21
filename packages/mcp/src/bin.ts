@@ -5,7 +5,7 @@
  *   SWIPE_KEY=S... SWIPE_API_URL=http://localhost:8787 swipe-mcp
  *
  * SWIPE_KEY is an agent key's secret from the dashboard's Keys page. Add it to an MCP client
- * (Claude Desktop, Claude Code, Cursor, ...) as a stdio server; the agent gets swipe_key and
+ * as a stdio server; the agent gets swipe_key and
  * swipe_pay.
  */
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
