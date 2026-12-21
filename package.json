@@ -23,6 +23,7 @@
     "e2e:control": "tsx scripts/e2e/control.ts",
     "e2e:agents": "tsx scripts/e2e/agents.ts",
     "e2e:move": "tsx scripts/e2e/move.ts",
+    "e2e:cctp": "tsx scripts/e2e/cctp.ts",
     "demo": "tsx scripts/not-built.ts demo",
     "deploy:contracts": "tsx scripts/deploy.ts",
     "setup": "tsx scripts/setup.ts",
@@ -40,6 +41,7 @@
     "hono": "4.13.27",
     "tsx": "4.23.16",
     "typescript": "6.0.3",
+    "viem": "^2.58.14",
     "vitest": "5.1.2"
   }
 }
