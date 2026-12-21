@@ -24,7 +24,8 @@
     "e2e:agents": "tsx scripts/e2e/agents.ts",
     "e2e:move": "tsx scripts/e2e/move.ts",
     "e2e:cctp": "tsx scripts/e2e/cctp.ts",
-    "demo": "tsx scripts/not-built.ts demo",
+    "demo": "tsx scripts/demo.ts",
+    "fresh-clone": "bash scripts/fresh-clone.sh",
     "deploy:contracts": "tsx scripts/deploy.ts",
     "setup": "tsx scripts/setup.ts",
     "swipe": "tsx packages/cli/src/bin.ts"
