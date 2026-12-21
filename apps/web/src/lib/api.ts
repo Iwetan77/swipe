@@ -67,6 +67,80 @@ export interface CheckoutView {
   paid_tx: string | null
   invoice_id: string
   business: { name: string; account: string }
+  /** Set when this payment is an invoice. */
+  invoice: PublicInvoice | null
+}
+
+export type InvoiceStatus = 'open' | 'overdue' | 'paid' | 'canceled' | 'expired'
+
+export interface InvoiceLine {
+  description: string
+  quantity: number
+  unit_amount: string
+  amount: string
+  amount_units: string
+}
+
+/** What the payer sees of an invoice (no email). */
+export interface PublicInvoice {
+  number: string
+  status: InvoiceStatus
+  customer_name: string
+  lines: InvoiceLine[]
+  memo: string | null
+  due_date: string
+}
+
+export interface PayLinkSummary {
+  id: string
+  from_name: string
+  note: string | null
+  status: 'active' | 'expired' | 'paid' | 'closed'
+  created_at: string
+  expires_at: string
+}
+
+export interface Invoice {
+  id: string
+  number: string
+  status: InvoiceStatus
+  customer: { name: string; email: string | null }
+  lines: InvoiceLine[]
+  amount: string
+  amount_units: string
+  asset: Intent['asset']
+  memo: string | null
+  due_date: string
+  due_at: string
+  created_at: string
+  payable_until: string
+  paid_at: string | null
+  paid_tx: string | null
+  payer: string | null
+  payment_intent: string
+  checkout_url: string
+  pay_links?: PayLinkSummary[]
+}
+
+/** A someone-else-pays link as its page opens it. */
+export interface PayLinkView {
+  id: string
+  status: PayLinkSummary['status']
+  from_name: string
+  note: string | null
+  business: { name: string }
+  amount: string
+  asset: Intent['asset']
+  expires_at: string
+  checkout: string | null
+}
+
+export interface CreatedPayLink {
+  id: string
+  url: string
+  from_name: string
+  note: string | null
+  expires_at: string
 }
 
 export interface Business {
@@ -180,4 +254,34 @@ export interface ApprovalRequest {
   created_at: string
   decided_at: string | null
   approve_tx: string | null
+}
+
+/** A batch payout: many people paid in one signed call. */
+export interface Payout {
+  id: string
+  object: 'payout'
+  batch: number
+  name: string | null
+  asset: 'USDC' | 'EURC'
+  /** draft: not signed yet. sent: on its way. settled: every line's result is known. */
+  status: 'draft' | 'sent' | 'settled'
+  amount: string
+  amount_units: string
+  line_count: number
+  paid_count: number
+  paid_amount: string
+  failed_count: number
+  failed_amount: string
+  lines: {
+    index: number
+    to: string
+    label: string | null
+    amount: string
+    amount_units: string
+    result: 'paid' | 'failed' | null
+  }[]
+  tx: string | null
+  created_at: string
+  sent_at: string | null
+  settled_at: string | null
 }
