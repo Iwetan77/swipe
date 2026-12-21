@@ -6,7 +6,7 @@ import type { Facilitator } from '../src/routes/x402.js'
 import { ACCOUNT, fakeChain, testDeps } from './helpers.js'
 
 /** A facilitator that settles whatever it is handed, and remembers what that was. */
-function fakeFacilitator() {
+function fakeFacilitator(refuse?: string) {
   const settled: string[] = []
   const f: Facilitator = {
     getSupported: () => ({
@@ -14,7 +14,8 @@ function fakeFacilitator() {
       extensions: [],
       signers: {},
     }),
-    verify: async () => ({ isValid: true, payer: 'CPAYER' }),
+    verify: async () =>
+      refuse ? { isValid: false, invalidReason: refuse } : { isValid: true, payer: 'CPAYER' },
     settle: async (_p, r) => {
       settled.push(r.payTo)
       return { success: true, transaction: 'ab'.repeat(32), network: x402Network, payer: 'CPAYER' }
@@ -23,7 +24,7 @@ function fakeFacilitator() {
   return { f, settled }
 }
 
-async function setup() {
+async function setup(refuse?: string) {
   const { chain } = fakeChain()
   const published: { type: string; data: unknown }[] = []
   const pokes: number[] = []
@@ -32,7 +33,7 @@ async function setup() {
     publish: (_b: string, e: { type: string; data: unknown }) => published.push(e),
     poke: () => pokes.push(1),
   }
-  const { f, settled } = fakeFacilitator()
+  const { f, settled } = fakeFacilitator(refuse)
   const app = createApp(deps, new Map(), () => f)
   await app.request('/v1/businesses', {
     method: 'POST',
@@ -57,7 +58,19 @@ async function setup() {
         },
       }),
     })
-  return { app, send, settled, published, pokes }
+  const mpp = (fields: Record<string, unknown> = {}) =>
+    app.request('/v1/mpp/settle', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        transaction: 'AAAA',
+        amount: '500000',
+        currency: contracts.usdc,
+        recipient: ACCOUNT,
+        ...fields,
+      }),
+    })
+  return { app, send, mpp, settled, published, pokes }
 }
 
 describe('x402 facilitator', () => {
@@ -106,5 +119,40 @@ describe('x402 facilitator', () => {
     expect(((await res.json()) as { kinds: { network: string }[] }).kinds[0]?.network).toBe(
       x402Network,
     )
+  })
+})
+
+describe('MPP charges', () => {
+  it('settles a signed transfer to a Swipe business and tells its dashboard', async () => {
+    const { mpp, settled, published, pokes } = await setup()
+    const res = await mpp()
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ reference: 'ab'.repeat(32), payer: 'CPAYER' })
+    expect(settled).toEqual([ACCOUNT])
+    expect(published).toEqual([
+      {
+        type: 'payment.mpp',
+        data: { amount_units: '500000', asset: 'USDC', payer: 'CPAYER', tx: 'ab'.repeat(32) },
+      },
+    ])
+    expect(pokes).toHaveLength(1)
+  })
+
+  it('submits nothing the checks refuse, and says why', async () => {
+    const { mpp, settled } = await setup('invalid_exact_stellar_payload_wrong_amount')
+    const res = await mpp()
+    expect(res.status).toBe(402)
+    const body = (await res.json()) as { error: { code: string; message: string } }
+    expect(body.error.code).toBe('payment_refused')
+    expect(body.error.message).toContain('wrong_amount')
+    expect(settled).toEqual([])
+  })
+
+  it('settles only to Swipe businesses, in USDC or EURC', async () => {
+    const { mpp, settled } = await setup()
+    expect((await mpp({ recipient: Keypair.random().publicKey() })).status).toBe(403)
+    expect((await mpp({ currency: Keypair.random().publicKey() })).status).toBe(400)
+    expect((await mpp({ amount: '-5' })).status).toBe(400)
+    expect(settled).toEqual([])
   })
 })
