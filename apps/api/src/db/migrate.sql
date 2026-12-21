@@ -74,3 +74,36 @@ CREATE TABLE IF NOT EXISTS kv (
   key TEXT PRIMARY KEY,
   value TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS spend_keys (
+  id TEXT PRIMARY KEY,
+  business_id TEXT NOT NULL REFERENCES businesses(id),
+  kind TEXT NOT NULL CHECK (kind IN ('staff', 'agent', 'card')),
+  name TEXT NOT NULL,
+  public_key TEXT NOT NULL UNIQUE,
+  asset TEXT NOT NULL CHECK (asset IN ('USDC', 'EURC')),
+  token TEXT NOT NULL,
+  "limit" TEXT NOT NULL,
+  period TEXT NOT NULL CHECK (period IN ('day', 'week', 'month')),
+  max_payment TEXT NOT NULL,
+  approval_over TEXT NOT NULL,
+  payees TEXT NOT NULL,
+  expires_at INTEGER,
+  valid_until_ledger INTEGER,
+  rule_id INTEGER,
+  status TEXT NOT NULL CHECK (status IN ('pending', 'active', 'removed')),
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS spend_keys_business ON spend_keys (business_id);
+CREATE TABLE IF NOT EXISTS approval_requests (
+  id TEXT PRIMARY KEY,
+  business_id TEXT NOT NULL REFERENCES businesses(id),
+  key_id TEXT NOT NULL REFERENCES spend_keys(id),
+  "to" TEXT NOT NULL,
+  amount TEXT NOT NULL,
+  note TEXT,
+  status TEXT NOT NULL CHECK (status IN ('pending', 'approved', 'declined')),
+  created_at INTEGER NOT NULL,
+  decided_at INTEGER,
+  approve_tx TEXT
+);
+CREATE INDEX IF NOT EXISTS approval_requests_business ON approval_requests (business_id, status);

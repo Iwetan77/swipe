@@ -21,6 +21,13 @@ export function fakeChain(overrides: Partial<ChainPort> = {}) {
     sendTestDollars: async (...args) => (
       calls.push({ fn: 'sendTestDollars', args }), { hash: 'h-faucet' }
     ),
+    readSpendKey: async () => null,
+    readKeyRule: async () => null,
+    allKeysFrozen: async () => false,
+    prepareOwnerAction: async (...args) => (
+      calls.push({ fn: 'prepareOwnerAction', args }), { func: 'AAAA', auth: [], latestLedger: 100 }
+    ),
+    latestLedger: async () => 1_000,
     ...overrides,
   }
   return { chain, calls }

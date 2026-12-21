@@ -1,4 +1,5 @@
 import type { xdr } from '@stellar/stellar-sdk'
+import type { KeyRule, OwnerAction, SpendKeyState } from '@swipe/chain'
 
 /**
  * Everything the API asks of the chain, behind one interface: the real implementation talks
@@ -27,6 +28,19 @@ export interface ChainPort {
   contractWasm(id: string): Promise<string | null>
   /** Testnet only: send test USDC to an account from the sponsor. */
   sendTestDollars(to: string, units: bigint): Promise<{ hash: string }>
+  /** A spend key's state in the spend policy (rules, freeze, spend, approvals); null if none. */
+  readSpendKey(account: string, ruleId: number): Promise<SpendKeyState | null>
+  /** Rule `ruleId` on the account (its signers, contract, policies, expiry); null if none. */
+  readKeyRule(account: string, ruleId: number): Promise<KeyRule | null>
+  /** Whether the owner has frozen every key on the account. */
+  allKeysFrozen(account: string): Promise<boolean>
+  /** Build an owner action on the spend policy; the owner signs the returned auth entries. */
+  prepareOwnerAction(
+    account: string,
+    action: OwnerAction,
+  ): Promise<{ func: string; auth: string[]; latestLedger: number }>
+  /** The latest closed ledger. */
+  latestLedger(): Promise<number>
 }
 
 export interface ScopedBusiness {

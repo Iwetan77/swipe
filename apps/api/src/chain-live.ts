@@ -1,10 +1,16 @@
 import { Address, nativeToScVal, type xdr } from '@stellar/stellar-sdk'
 import {
+  ChainRejected,
   cancelInvoiceScoped,
   contracts,
   contractWasm,
   createInvoiceScoped,
+  isAllFrozen,
+  latestLedger,
+  prepareOwnerAction,
   preparePay,
+  readKeyRule,
+  readSpendKey,
   sendTestDollars,
   signWithScopedKey,
   submitSponsored,
@@ -66,4 +72,28 @@ export const liveChain: ChainPort = {
 
   submitSponsored: (func: xdr.HostFunction, auth: xdr.SorobanAuthorizationEntry[]) =>
     submitSponsored(func, auth, sponsorKeypair()),
+
+  async readSpendKey(account, ruleId) {
+    try {
+      return await readSpendKey(account, ruleId, sponsorKeypair().publicKey())
+    } catch (err) {
+      if (err instanceof ChainRejected && /not a Swipe key/.test(err.message)) return null
+      throw err
+    }
+  },
+
+  readKeyRule: (account, ruleId) => readKeyRule(account, ruleId, sponsorKeypair().publicKey()),
+
+  allKeysFrozen: (account) => isAllFrozen(account, sponsorKeypair().publicKey()),
+
+  async prepareOwnerAction(account, action) {
+    const call = await prepareOwnerAction(account, action, sponsorKeypair().publicKey())
+    return {
+      func: call.func.toXdr('base64'),
+      auth: call.auth.map((a) => a.toXdr('base64')),
+      latestLedger: call.latestLedger,
+    }
+  },
+
+  latestLedger,
 }

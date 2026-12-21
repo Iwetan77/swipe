@@ -117,3 +117,54 @@ export const kv = sqliteTable('kv', {
   key: text('key').primaryKey(),
   value: text('value').notNull(),
 })
+
+export type KeyKind = 'staff' | 'agent' | 'card'
+export type KeyStatus = 'pending' | 'active' | 'removed'
+export type KeyPeriod = 'day' | 'week' | 'month'
+
+/**
+ * Spend keys: staff, agent and card keys on the business's smart account. The rules live
+ * on-chain in the spend policy; this row is the business's own record of each key (name,
+ * kind, which rule it is). Swipe never stores a spend key's secret: it is shown once.
+ */
+export const spendKeys = sqliteTable('spend_keys', {
+  id: text('id').primaryKey(),
+  businessId: text('business_id').notNull(),
+  kind: text('kind').$type<KeyKind>().notNull(),
+  name: text('name').notNull(),
+  /** The key's Ed25519 public key (G...). */
+  publicKey: text('public_key').notNull().unique(),
+  asset: text('asset', { enum: ['USDC', 'EURC'] }).notNull(),
+  token: text('token').notNull(),
+  /** The rules as asked for at creation; the chain's copy is the one that counts. */
+  limit: text('limit').notNull(),
+  period: text('period').$type<KeyPeriod>().notNull(),
+  maxPayment: text('max_payment').notNull(),
+  approvalOver: text('approval_over').notNull(),
+  /** JSON array of payee addresses; empty means anyone. */
+  payees: text('payees').notNull(),
+  /** Unix ms the key stops working, or null; and the ledger that maps to on-chain. */
+  expiresAt: integer('expires_at'),
+  validUntilLedger: integer('valid_until_ledger'),
+  /** The context rule that holds the key; null until the owner adds it with their passkey. */
+  ruleId: integer('rule_id'),
+  status: text('status').$type<KeyStatus>().notNull(),
+  createdAt: integer('created_at').notNull(),
+})
+
+export type ApprovalStatus = 'pending' | 'approved' | 'declined'
+
+/** A key holder asking the owner to approve one payment above the key's threshold. */
+export const approvalRequests = sqliteTable('approval_requests', {
+  id: text('id').primaryKey(),
+  businessId: text('business_id').notNull(),
+  keyId: text('key_id').notNull(),
+  to: text('to').notNull(),
+  amount: text('amount').notNull(),
+  note: text('note'),
+  status: text('status').$type<ApprovalStatus>().notNull(),
+  createdAt: integer('created_at').notNull(),
+  decidedAt: integer('decided_at'),
+  /** The owner's on-chain `approve` transaction. */
+  approveTx: text('approve_tx'),
+})
