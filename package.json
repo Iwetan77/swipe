@@ -22,7 +22,7 @@
     "e2e:web": "tsx scripts/e2e/web.ts",
     "e2e:control": "tsx scripts/e2e/control.ts",
     "e2e:agents": "tsx scripts/e2e/agents.ts",
-    "e2e:move": "tsx scripts/not-built.ts e2e:move",
+    "e2e:move": "tsx scripts/e2e/move.ts",
     "demo": "tsx scripts/not-built.ts demo",
     "deploy:contracts": "tsx scripts/deploy.ts",
     "setup": "tsx scripts/setup.ts",
