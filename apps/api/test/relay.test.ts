@@ -106,6 +106,27 @@ describe('relay classification: keys', () => {
     })
   })
 
+  it('sponsors the owner paying a batch from the account', () => {
+    const f = invoke(contracts.payoutBatch, 'pay', [
+      addr(ACCOUNT),
+      nativeToScVal(1n, { type: 'u64' }),
+    ])
+    expect(classifyRelay(f, [authBy(ACCOUNT, f)], T)).toEqual({ kind: 'payout', account: ACCOUNT })
+  })
+
+  it('refuses a batch payout signed by anyone but the paying account', () => {
+    const f = invoke(contracts.payoutBatch, 'pay', [
+      addr(ACCOUNT),
+      nativeToScVal(1n, { type: 'u64' }),
+    ])
+    expect(() => classifyRelay(f, [authBy(OTHER, f)], T)).toThrow(/only the account itself/)
+    const g = invoke(contracts.payoutBatch, 'get', [
+      addr(ACCOUNT),
+      nativeToScVal(1n, { type: 'u64' }),
+    ])
+    expect(() => classifyRelay(g, [authBy(ACCOUNT, g)], T)).toThrow(/function get/)
+  })
+
   it('refuses spend policy calls only the account itself makes', () => {
     const f = invoke(contracts.spendPolicy, 'enforce', [addr(ACCOUNT)])
     expect(() => classifyRelay(f, [authBy(ACCOUNT, f)], T)).toThrow(/function enforce/)

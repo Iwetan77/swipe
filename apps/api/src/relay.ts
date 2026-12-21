@@ -27,6 +27,8 @@ export interface RelayTargets {
   spendPolicy: string
   /** Token contracts (USDC, EURC) a key may pay in. */
   tokens: string[]
+  /** Swipe's payout-batch contract, or null where it isn't deployed. */
+  payoutBatch: string | null
 }
 
 export type RelayCall =
@@ -34,6 +36,7 @@ export type RelayCall =
   | { kind: 'account_admin'; account: string; fn: string }
   | { kind: 'key_owner'; account: string; fn: string }
   | { kind: 'key_payment'; account: string; token: string }
+  | { kind: 'payout'; account: string }
 
 const refuse = (why: string) =>
   new ApiError(400, 'not_relayable', `Swipe does not sponsor this call (${why}).`)
@@ -77,6 +80,14 @@ export function classifyRelay(
     const account = firstArg()
     onlyBy(account)
     return { kind: 'key_owner', account, fn }
+  }
+
+  // The owner paying many people at once from the account.
+  if (targets.payoutBatch && contract === targets.payoutBatch) {
+    if (fn !== 'pay') throw refuse(`function ${fn}`)
+    const account = firstArg()
+    onlyBy(account)
+    return { kind: 'payout', account }
   }
 
   // A key paying out of the account. The account's own rules (and the spend policy) decide

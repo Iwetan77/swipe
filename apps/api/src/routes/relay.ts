@@ -1,5 +1,5 @@
 import { StrKey, xdr } from '@stellar/stellar-sdk'
-import { ChainRejected, contracts, isMainnet, smartAccounts } from '@swipe/chain'
+import { ChainRejected, contracts, isMainnet, missingContracts, smartAccounts } from '@swipe/chain'
 import { eq } from 'drizzle-orm'
 import { Hono } from 'hono'
 import { z } from 'zod'
@@ -21,6 +21,7 @@ export const relayTargets = () => ({
   accountWasmHash: smartAccounts.accountWasmHash,
   spendPolicy: contracts.spendPolicy,
   tokens: [contracts.usdc, contracts.eurc],
+  payoutBatch: missingContracts().includes('payoutBatch') ? null : contracts.payoutBatch,
 })
 
 export function relayRoutes(deps: Deps) {
@@ -32,7 +33,7 @@ export function relayRoutes(deps: Deps) {
 
   /**
    * Submit, with the fee sponsored: a passkey account's deploy, its own admin calls, the owner's
-   * actions on its keys, or a key's payment out of it.
+   * actions on its keys, a key's payment out of it, or the owner's batch payout.
    */
   app.post('/v1/relay', async (c) => {
     relayLimit(ip((n) => c.req.header(n)))
