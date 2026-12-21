@@ -21,6 +21,12 @@ export function SwipeToPay(props: {
   phase: Phase
   disabled?: boolean
   onCommit: () => void
+  /** Under the cover while dragging. Defaults to paying. */
+  hint?: string
+  /** What Enter does, for screen readers ("pay", "freeze this key"). */
+  verb?: string
+  /** `ink` for actions that stop something (freeze), instead of tangerine. */
+  tone?: 'ink'
 }) {
   const track = useRef<HTMLDivElement>(null)
   const thumb = useRef<HTMLButtonElement>(null)
@@ -144,6 +150,7 @@ export function SwipeToPay(props: {
       data-phase={phase}
       data-ready={ready || undefined}
       data-disabled={!live || undefined}
+      data-tone={props.tone}
     >
       <div className="swipe-under" aria-live="polite">
         {phase === 'busy' ? (
@@ -154,7 +161,7 @@ export function SwipeToPay(props: {
         ) : phase === 'done' ? (
           <span>{props.doneLabel}</span>
         ) : (
-          <span>Let go to pay</span>
+          <span>{props.hint ?? 'Let go to pay'}</span>
         )}
       </div>
       <div className="swipe-foil foil-texture" ref={foil} aria-hidden="true">
@@ -166,7 +173,7 @@ export function SwipeToPay(props: {
         ref={thumb}
         onPointerDown={onPointerDown}
         onClick={onClick}
-        aria-label={`${props.label}. Press Enter to pay.`}
+        aria-label={`${props.label}. Press Enter to ${props.verb ?? 'pay'}.`}
         aria-disabled={!live}
       >
         {phase === 'done' ? <Check size={24} /> : <ArrowRight size={24} />}
