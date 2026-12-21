@@ -9,13 +9,47 @@ import mainnetDeployments from '../../../DEPLOYMENTS.mainnet.json' with { type: 
  */
 export type NetworkName = 'testnet' | 'mainnet'
 
+/** The cookie a browser keeps its chosen network in (Settings sets it). Not a secret. */
+export const NETWORK_COOKIE = 'swipe_network'
+
+const asName = (v: string | null | undefined): NetworkName | undefined => {
+  const n = v?.trim().toLowerCase()
+  return n === 'testnet' || n === 'mainnet' ? n : undefined
+}
+
+/** The network a server process runs on, or a browser falls back to. */
+export const defaultNetwork: NetworkName = (() => {
+  const v = process.env.STELLAR_NETWORK ?? process.env.NEXT_PUBLIC_STELLAR_NETWORK ?? 'testnet'
+  const n = asName(v)
+  if (!n) throw new Error(`STELLAR_NETWORK must be testnet or mainnet, not "${v}"`)
+  return n
+})()
+
+// The web app's RPC for each network. Next inlines these by name, so each is read literally.
+const browserRpc: Record<NetworkName, string | undefined> = {
+  testnet: process.env.NEXT_PUBLIC_STELLAR_RPC_URL_TESTNET,
+  mainnet: process.env.NEXT_PUBLIC_STELLAR_RPC_URL_MAINNET,
+}
+
+/**
+ * A server process (API, scripts, the web server) runs on one network: STELLAR_NETWORK. A
+ * browser can switch: a payment link names its network (`/pay/:id?network=mainnet`; a link
+ * without one is testnet), and the dashboard uses the network chosen in Settings. Choosing
+ * mainnet in a browser that has no mainnet RPC configured falls back to the default.
+ */
 export const networkName: NetworkName = (() => {
-  const v = (process.env.STELLAR_NETWORK ?? process.env.NEXT_PUBLIC_STELLAR_NETWORK ?? 'testnet')
-    .trim()
-    .toLowerCase()
-  if (v !== 'testnet' && v !== 'mainnet')
-    throw new Error(`STELLAR_NETWORK must be testnet or mainnet, not "${v}"`)
-  return v
+  // This package has no DOM types: read the page through a narrow view of the global.
+  const page = globalThis as {
+    location?: { pathname: string; search: string }
+    document?: { cookie: string }
+  }
+  if (!page.location || !page.document) return defaultNetwork
+  const onPayLink = page.location.pathname.startsWith('/pay/')
+  const chosen = onPayLink
+    ? (asName(new URLSearchParams(page.location.search).get('network')) ?? 'testnet')
+    : asName(page.document.cookie.match(new RegExp(`(?:^|;\\s*)${NETWORK_COOKIE}=([a-z]+)`))?.[1])
+  if (!chosen) return defaultNetwork
+  return chosen === 'mainnet' && !browserRpc.mainnet ? defaultNetwork : chosen
 })()
 
 export const isMainnet = networkName === 'mainnet'
@@ -70,7 +104,7 @@ const base = NETWORKS[networkName]
 
 export const network = {
   name: networkName,
-  rpcUrl: process.env.STELLAR_RPC_URL || process.env.NEXT_PUBLIC_STELLAR_RPC_URL || base.rpcUrl,
+  rpcUrl: process.env.STELLAR_RPC_URL || browserRpc[networkName] || base.rpcUrl,
   horizonUrl: process.env.STELLAR_HORIZON_URL || base.horizonUrl,
   passphrase: base.passphrase,
   explorer: base.explorer,
@@ -85,6 +119,18 @@ const contractId = (name: string): string => {
   const c = (deployments.contracts as Record<string, { id: string } | undefined>)[name]
   if (!c) throw new Error(`${name} is not deployed on ${networkName} (run pnpm deploy:contracts)`)
   return c.id
+}
+
+/** Swipe's own contracts that are not deployed on this network yet (empty when ready). */
+export const missingContracts = (): string[] =>
+  ['invoiceRegistry', 'spendPolicy'].filter(
+    (name) => !(deployments.contracts as Record<string, unknown>)[name],
+  )
+
+/** The block explorer for either network, for links shown next to a chosen network. */
+export const explorers: Record<NetworkName, string> = {
+  testnet: NETWORKS.testnet.explorer,
+  mainnet: NETWORKS.mainnet.explorer,
 }
 
 /** Contract ids for the selected network, recorded by `pnpm deploy:contracts`. */
