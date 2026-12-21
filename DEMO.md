@@ -80,7 +80,8 @@ failed.
 | `pnpm e2e:web`        | the whole web app in a real browser with virtual passkeys                       |
 | `pnpm e2e:accept`     | payment intents, any-wallet payments, webhooks                                  |
 | `pnpm e2e:control`    | key limits, approvals and freezes, each refusal a real failed transaction       |
-| `pnpm e2e:agents`     | x402 both ways                                                                  |
+| `pnpm e2e:agents`     | x402 both ways, and the MCP server                                              |
+| `pnpm e2e:mpp`        | MPP charges: an agent key and the stock `@stellar/mpp` client pay a Swipe route |
 | `pnpm e2e:move`       | invoice paid through a link, batch payout, replay refused, sandbox cash-out     |
 | `pnpm e2e:cctp`       | burn on Base Sepolia, mint on Stellar (needs `CCTP_EVM_SECRET` with test funds) |
 | `pnpm verify:onchain` | every recorded hash and contract is on testnet                                  |
