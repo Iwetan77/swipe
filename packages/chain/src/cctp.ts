@@ -1,5 +1,14 @@
-import { type Keypair, Operation, StrKey, xdr } from '@stellar/stellar-sdk'
-import { type Submitted, submitSponsored } from './submit.js'
+import {
+  type Keypair,
+  Operation,
+  rpc,
+  StrKey,
+  scValToNative,
+  TransactionBuilder,
+  xdr,
+} from '@stellar/stellar-sdk'
+import { network } from './network.js'
+import { type Submitted, server, simulate, submitSponsored } from './submit.js'
 
 /*
  * Money in from other chains with Circle's CCTP. Someone on Base or Ethereum burns USDC there
@@ -28,7 +37,7 @@ export const CCTP_SOURCES = {
     name: 'Base Sepolia',
     domain: 6,
     chainId: 84532,
-    rpc: 'https://sepolia.base.org',
+    rpc: 'https://base-sepolia-rpc.publicnode.com',
     tokenMessenger: '0x8FE6B999Dc680CcFDD5Bf7EB0974218be2542DAA',
     usdc: '0x036CbD53842c5426634e7929541eC2318f3dCF7e',
     explorer: 'https://sepolia.basescan.org',
@@ -184,4 +193,118 @@ export function viaForwarder(m: CctpMessage): boolean {
     m.mintRecipient.toLowerCase() === f &&
     m.destinationCaller.toLowerCase() === f
   )
+}
+
+/*
+ * Watching the source chains. Swipe reads Circle's Token Messenger logs on Base and Ethereum for
+ * burns to Stellar through the forwarder, so money sent to a Swipe account arrives without
+ * anyone telling Swipe about it.
+ */
+
+/** keccak256("DepositForBurn(address,uint256,address,bytes32,uint32,bytes32,bytes32,uint256,uint32,bytes)") */
+export const DEPOSIT_FOR_BURN = '0x0c8c1cbdc5190613ebd485511d4e2812cfa45eecb79d845893331fedad5130a5'
+
+/** A burn on a source chain headed for a Stellar account through Circle's forwarder. */
+export interface BurnSeen {
+  txHash: string
+  block: number
+  amount6: bigint
+  maxFee6: bigint
+  /** The Stellar account the hook names. */
+  forwardTo: string
+}
+
+async function evm<T>(url: string, method: string, params: unknown[]): Promise<T> {
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
+  })
+  const body = (await res.json()) as { result?: T; error?: { message: string } }
+  if (!res.ok || body.error) throw new Error(`${method}: ${body.error?.message ?? res.status}`)
+  return body.result as T
+}
+
+/** The latest block a source chain's RPC knows. */
+export async function evmHead(source: CctpSource): Promise<number> {
+  return Number(await evm<string>(CCTP_SOURCES[source].rpc, 'eth_blockNumber', []))
+}
+
+/**
+ * Read a DepositForBurn log: topics are burnToken, depositor and minFinalityThreshold; data is
+ * amount, mintRecipient, destinationDomain, destinationTokenMessenger, destinationCaller, maxFee,
+ * then hookData (dynamic). Returns null for anything that isn't for Stellar via the forwarder.
+ */
+export function parseBurnLog(log: {
+  transactionHash: string
+  blockNumber: string
+  data: string
+}): BurnSeen | null {
+  const d = Buffer.from(log.data.replace(/^0x/, ''), 'hex')
+  if (d.length < 256) return null
+  const w = (i: number) => d.subarray(i * 32, i * 32 + 32)
+  const f = contractBytes32(CCTP_TESTNET.forwarder).slice(2)
+  if (w(2).readUInt32BE(28) !== STELLAR_DOMAIN) return null
+  if (w(1).toString('hex') !== f || w(4).toString('hex') !== f) return null
+  const off = Number(BigInt(`0x${w(6).toString('hex')}`))
+  const len = Number(BigInt(`0x${d.subarray(off, off + 32).toString('hex')}`))
+  const hook = d.subarray(off + 32, off + 32 + len)
+  if (
+    hook.length < 32 ||
+    !hook.subarray(0, 24).every((x) => x === 0) ||
+    hook.readUInt32BE(24) !== 0
+  )
+    return null
+  const n = hook.readUInt32BE(28)
+  const forwardTo = hook.subarray(32, 32 + n).toString('utf8')
+  if (!StrKey.isValidContract(forwardTo) && !StrKey.isValidEd25519PublicKey(forwardTo)) return null
+  return {
+    txHash: log.transactionHash.toLowerCase(),
+    block: Number(log.blockNumber),
+    amount6: BigInt(`0x${w(0).toString('hex')}`),
+    maxFee6: BigInt(`0x${w(5).toString('hex')}`),
+    forwardTo,
+  }
+}
+
+/** Burns to Stellar through the forwarder in a block range (inclusive) on a source chain. */
+export async function burnsToStellar(
+  source: CctpSource,
+  fromBlock: number,
+  toBlock: number,
+): Promise<BurnSeen[]> {
+  const s = CCTP_SOURCES[source]
+  const logs = await evm<{ transactionHash: string; blockNumber: string; data: string }[]>(
+    s.rpc,
+    'eth_getLogs',
+    [
+      {
+        address: s.tokenMessenger,
+        topics: [DEPOSIT_FOR_BURN],
+        fromBlock: `0x${fromBlock.toString(16)}`,
+        toBlock: `0x${toBlock.toString(16)}`,
+      },
+    ],
+  )
+  return logs.map(parseBurnLog).filter((b): b is BurnSeen => b !== null)
+}
+
+/** Has Stellar already received this message? (Anyone may submit it, so someone may have.) */
+export async function cctpNonceUsed(nonce: string, feeSource: string): Promise<boolean> {
+  const tx = new TransactionBuilder(await server().getAccount(feeSource), {
+    fee: '100',
+    networkPassphrase: network.passphrase,
+  })
+    .addOperation(
+      Operation.invokeContractFunction({
+        contract: CCTP_TESTNET.messageTransmitter,
+        function: 'is_nonce_used',
+        args: [xdr.ScVal.scvBytes(Buffer.from(nonce.replace(/^0x/, ''), 'hex'))],
+      }),
+    )
+    .setTimeout(30)
+    .build()
+  const sim = await simulate(tx)
+  if (rpc.Api.isSimulationError(sim)) throw new Error(sim.error)
+  return Boolean(scValToNative(sim.result?.retval as xdr.ScVal))
 }
