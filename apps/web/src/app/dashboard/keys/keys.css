@@ -277,6 +277,15 @@
 }
 
 /* How keys work: three plain promises. */
+.keys-how {
+  display: grid;
+  gap: 14px;
+}
+
+.keys-how .keys-section {
+  margin: 6px 0 0;
+}
+
 .keys-how ul {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
