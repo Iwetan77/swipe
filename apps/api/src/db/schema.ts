@@ -201,3 +201,29 @@ export const payLinks = sqliteTable('pay_links', {
   createdAt: integer('created_at').notNull(),
   expiresAt: integer('expires_at').notNull(),
 })
+
+/** One line of a payout, as stored (JSON in payouts.lines). `result` is null until settled. */
+export interface PayoutLineRow {
+  to: string
+  amount_units: string
+  label: string | null
+  result: 'paid' | 'failed' | null
+}
+
+export const payouts = sqliteTable('payouts', {
+  id: text('id').primaryKey(),
+  businessId: text('business_id').notNull(),
+  batch: integer('batch').notNull(),
+  name: text('name'),
+  asset: text('asset', { enum: ['USDC', 'EURC'] }).notNull(),
+  token: text('token').notNull(),
+  /** draft: made, not signed. sent: submitted, results not read yet. settled: every line known. */
+  status: text('status', { enum: ['draft', 'sent', 'settled'] }).notNull(),
+  lines: text('lines').notNull(),
+  idempotencyKey: text('idempotency_key'),
+  requestHash: text('request_hash'),
+  txHash: text('tx_hash'),
+  createdAt: integer('created_at').notNull(),
+  sentAt: integer('sent_at'),
+  settledAt: integer('settled_at'),
+})

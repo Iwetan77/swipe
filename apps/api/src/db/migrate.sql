@@ -130,3 +130,24 @@ CREATE TABLE IF NOT EXISTS pay_links (
   expires_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS pay_links_intent ON pay_links (intent_id);
+
+-- A batch payout: many people paid in one call to the payout-batch contract. `batch` is the
+-- contract's batch id, counted per business, so a retried batch can never pay twice.
+CREATE TABLE IF NOT EXISTS payouts (
+  id TEXT PRIMARY KEY,
+  business_id TEXT NOT NULL REFERENCES businesses(id),
+  batch INTEGER NOT NULL,
+  name TEXT,
+  asset TEXT NOT NULL,
+  token TEXT NOT NULL,
+  status TEXT NOT NULL,
+  lines TEXT NOT NULL,
+  idempotency_key TEXT,
+  request_hash TEXT,
+  tx_hash TEXT,
+  created_at INTEGER NOT NULL,
+  sent_at INTEGER,
+  settled_at INTEGER,
+  UNIQUE (business_id, batch),
+  UNIQUE (business_id, idempotency_key)
+);

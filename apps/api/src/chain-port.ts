@@ -1,5 +1,11 @@
 import type { xdr } from '@stellar/stellar-sdk'
-import type { KeyRule, OwnerAction, SpendKeyState } from '@swipe/chain'
+import type {
+  KeyRule,
+  OwnerAction,
+  PayoutLine,
+  PayoutLineResult,
+  SpendKeyState,
+} from '@swipe/chain'
 
 /**
  * Everything the API asks of the chain, behind one interface: the real implementation talks
@@ -39,6 +45,19 @@ export interface ChainPort {
     account: string,
     action: OwnerAction,
   ): Promise<{ func: string; auth: string[]; latestLedger: number }>
+  /** Build a payout-batch `pay` call from the account; the owner signs the returned auth. */
+  preparePayout(
+    account: string,
+    batch: bigint,
+    token: string,
+    lines: PayoutLine[],
+  ): Promise<{ func: string; auth: string[]; latestLedger: number }>
+  /** Each line's result in a payout transaction; null while the transaction is unknown. */
+  readPayoutResults(
+    hash: string,
+    account: string,
+    batch: bigint,
+  ): Promise<{ ledger: number; lines: PayoutLineResult[] } | null>
   /** The latest closed ledger. */
   latestLedger(): Promise<number>
 }

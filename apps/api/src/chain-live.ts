@@ -9,7 +9,9 @@ import {
   latestLedger,
   prepareOwnerAction,
   preparePay,
+  preparePayout,
   readKeyRule,
+  readPayoutResults,
   readSpendKey,
   sendTestDollars,
   signWithScopedKey,
@@ -94,6 +96,17 @@ export const liveChain: ChainPort = {
       latestLedger: call.latestLedger,
     }
   },
+
+  async preparePayout(account, batch, token, lines) {
+    const call = await preparePayout(account, batch, token, lines, sponsorKeypair().publicKey())
+    return {
+      func: call.func.toXdr('base64'),
+      auth: call.auth.map((a) => a.toXdr('base64')),
+      latestLedger: call.latestLedger,
+    }
+  },
+
+  readPayoutResults,
 
   latestLedger,
 }

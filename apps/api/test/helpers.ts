@@ -27,6 +27,10 @@ export function fakeChain(overrides: Partial<ChainPort> = {}) {
     prepareOwnerAction: async (...args) => (
       calls.push({ fn: 'prepareOwnerAction', args }), { func: 'AAAA', auth: [], latestLedger: 100 }
     ),
+    preparePayout: async (...args) => (
+      calls.push({ fn: 'preparePayout', args }), { func: 'BBBB', auth: [], latestLedger: 100 }
+    ),
+    readPayoutResults: async () => null,
     latestLedger: async () => 1_000,
     ...overrides,
   }
