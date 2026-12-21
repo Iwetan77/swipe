@@ -63,7 +63,7 @@ The README's status table is the source of truth. In short:
 - **Live on testnet:** passkey accounts, payments, the Charge screen, the dashboard, keys and
   approvals, x402 for agents, invoices with 24-hour links, and batch payouts.
 - **Simulated:** naira cash-out, which uses a sandbox provider with a made-up rate.
-- **Built, not yet proven end to end:** USDC sent from Base or Ethereum over Circle's CCTP
+- **Built, not yet proven end to end:** USDC sent from Base, Ethereum or Arc over Circle's CCTP
   arrives by itself and prints on the Today tape. The live run needs a funded Base Sepolia
   wallet.
 - **Mainnet:** nothing is deployed there yet.
