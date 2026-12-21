@@ -167,6 +167,65 @@ export class Checkout {
   }
 }
 
+/** An invoice: lines, a due date, and the payment intent that collects it. */
+export interface Invoice {
+  id: string
+  object: 'invoice'
+  number: string
+  status: 'open' | 'overdue' | 'paid' | 'canceled' | 'expired'
+  customer: { name: string; email: string | null }
+  lines: { description: string; quantity: number; unit_amount: string; amount: string }[]
+  amount: string
+  amount_units: string
+  asset: 'USDC' | 'EURC'
+  memo: string | null
+  due_date: string
+  payable_until: string
+  paid_at: string | null
+  paid_tx: string | null
+  payer: string | null
+  payment_intent: string
+  checkout_url: string
+}
+
+/** A batch payout. The owner signs `prepare`'s call with their passkey; then report `sent`. */
+export interface Payout {
+  id: string
+  object: 'payout'
+  batch: number
+  name: string | null
+  asset: 'USDC' | 'EURC'
+  status: 'draft' | 'sent' | 'settled'
+  amount: string
+  line_count: number
+  paid_count: number
+  paid_amount: string
+  failed_count: number
+  lines: {
+    index: number
+    to: string
+    label: string | null
+    amount: string
+    result: 'paid' | 'failed' | null
+  }[]
+  tx: string | null
+}
+
+/** A cash-out to a Nigerian bank. `live: false` means the sandbox provider: no money moved. */
+export interface CashOut {
+  id: string
+  object: 'cash_out'
+  provider: 'daya' | 'sandbox'
+  live: boolean
+  state: 'awaiting_deposit' | 'processing' | 'paid' | 'failed'
+  usdc: string
+  ngn: string
+  rate: string
+  bank: { code: string; name: string }
+  account_name: string
+  deposit: { address: string; chain: string }
+}
+
 export class Swipe {
   readonly baseUrl: string
   private readonly apiKey: string
@@ -274,5 +333,64 @@ export class Swipe {
         await new Promise((r) => setTimeout(r, everyMs))
       }
     },
+  }
+
+  readonly invoices = {
+    create: (
+      body: {
+        customer: { name: string; email?: string }
+        lines: { description: string; quantity: number; unit_amount: string }[]
+        due_date: string
+        asset?: 'USDC' | 'EURC'
+        memo?: string
+      },
+      opts: { idempotencyKey: string },
+    ) => this.call<Invoice>('POST', '/v1/invoices', { body, idempotencyKey: opts.idempotencyKey }),
+    retrieve: (id: string) => this.call<Invoice>('GET', `/v1/invoices/${id}`),
+    list: (q: { status?: Invoice['status'] } = {}) =>
+      this.call<{ data: Invoice[] }>('GET', `/v1/invoices${q.status ? `?status=${q.status}` : ''}`),
+    cancel: (id: string) => this.call<Invoice>('POST', `/v1/invoices/${id}/cancel`),
+  }
+
+  readonly payouts = {
+    /** From a CSV (`address,amount,note` rows) or a list of lines. Nothing moves yet. */
+    create: (
+      body: { name?: string; asset?: 'USDC' | 'EURC' } & (
+        | { csv: string }
+        | { lines: { to: string; amount: string; label?: string }[] }
+      ),
+      opts: { idempotencyKey?: string } = {},
+    ) => this.call<Payout>('POST', '/v1/payouts', { body, ...opts }),
+    retrieve: (id: string) => this.call<Payout>('GET', `/v1/payouts/${id}`),
+    list: () => this.call<{ data: Payout[] }>('GET', '/v1/payouts'),
+    /** The one call that pays every line, for the owner's passkey to sign. */
+    prepare: (id: string) =>
+      this.call<{ func: string; auth: string[]; latest_ledger: number }>(
+        'POST',
+        `/v1/payouts/${id}/prepare`,
+      ),
+    /** After submitting: Swipe reads each line's result from the chain. */
+    sent: (id: string, tx: string) =>
+      this.call<Payout>('POST', `/v1/payouts/${id}/sent`, { body: { tx } }),
+  }
+
+  readonly cashOuts = {
+    quote: (amount: string) =>
+      this.call<{ usdc: string; ngn: string; rate: string; fee_ngn: string; live: boolean }>(
+        'POST',
+        '/v1/cash_outs/quote',
+        { body: { amount } },
+      ),
+    resolve: (bankCode: string, accountNumber: string) =>
+      this.call<{ bank: { code: string; name: string }; account_name: string }>(
+        'POST',
+        '/v1/cash_outs/resolve',
+        { body: { bank_code: bankCode, account_number: accountNumber } },
+      ),
+    create: (
+      body: { amount: string; bank_code: string; account_number: string },
+      opts: { idempotencyKey: string },
+    ) => this.call<CashOut>('POST', '/v1/cash_outs', { body, idempotencyKey: opts.idempotencyKey }),
+    retrieve: (id: string) => this.call<CashOut>('GET', `/v1/cash_outs/${id}`),
   }
 }
