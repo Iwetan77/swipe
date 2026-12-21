@@ -193,6 +193,14 @@ export function keyRoutes(deps: Deps) {
           token: row.token,
           spend_policy: contracts.spendPolicy,
           valid_until_ledger: validUntilLedger,
+          /** The rules in base units and ledgers, exactly as the passkey must install them. */
+          rules: {
+            limit_units: rules.limit.toString(),
+            period_ledgers: rules.periodLedgers,
+            max_payment_units: rules.maxPayment.toString(),
+            approval_over_units: rules.approvalOver.toString(),
+            payees: rules.payees,
+          },
         },
       },
       201,
