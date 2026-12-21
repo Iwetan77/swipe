@@ -5,3 +5,4 @@
 export * from './kit.js'
 export * from './muxed.js'
 export * from './network.js'
+export * from './spend-rules.js'

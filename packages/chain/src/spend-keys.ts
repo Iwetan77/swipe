@@ -9,7 +9,7 @@ import {
   scValToNative,
   type Transaction,
   TransactionBuilder,
-  xdr,
+  type xdr,
 } from '@stellar/stellar-sdk'
 import {
   createCallContractContext,
@@ -19,7 +19,15 @@ import {
 import { signForAccount } from './kit.js'
 import { contracts, network, smartAccounts } from './network.js'
 import { signWithScopedKey } from './scoped-keys.js'
-import { ChainRejected, type Submitted, server, simulate, submitSponsored } from './submit.js'
+import { rulesScVal, type SpendRules } from './spend-rules.js'
+import {
+  ChainRejected,
+  type Submitted,
+  server,
+  simulate,
+  sourceAccount,
+  submitSponsored,
+} from './submit.js'
 
 /**
  * Spend keys: staff, agent and card keys on a business's smart account. Each is an Ed25519 key,
@@ -27,20 +35,6 @@ import { ChainRejected, type Submitted, server, simulate, submitSponsored } from
  * spend policy attached. The account runs the policy on every payment the key signs, so the
  * limit, allowlist, freeze and approval threshold hold on-chain even if the key leaks.
  */
-
-/** A key's rules, as the spend policy stores them. Amounts are token base units. */
-export interface SpendRules {
-  /** Most the key may spend per period. */
-  limit: bigint
-  /** Period length in ledgers (~5s each). */
-  periodLedgers: number
-  /** No single payment above this, approved or not. 0n for no cap. */
-  maxPayment: bigint
-  /** One payment above this needs the owner's approval. 0n for none. */
-  approvalOver: bigint
-  /** Who the key may pay (G... or C... addresses). Empty means anyone. */
-  payees: string[]
-}
 
 /** A payment the owner approved in advance: this payee, this amount, once, until a ledger. */
 export interface Approval {
@@ -56,9 +50,6 @@ export interface SpendKeyState {
   spent: bigint
   approvals: Approval[]
 }
-
-/** About a day in ledgers. */
-export const LEDGERS_PER_DAY = 17_280
 
 /** Error numbers from contracts/spend-policy (stable), as words for people. */
 export const SPEND_ERRORS: Record<number, string> = {
@@ -77,14 +68,23 @@ export const SPEND_ERRORS: Record<number, string> = {
   13: 'too many approvals waiting',
 }
 
-/** The OpenZeppelin account's error for a rule past its `valid_until`. */
-const PAST_VALID_UNTIL = 3005
+/**
+ * The OpenZeppelin smart account's own refusals, as seen from a key's payment. A key's rule
+ * whose `valid_until` has passed no longer counts, so the account finds no rule that covers the
+ * payment (3002); probing testnet showed exactly that for an expired card key.
+ */
+export const ACCOUNT_ERRORS: Record<number, string> = {
+  3000: 'no such key on this account',
+  3002: 'key has expired or does not cover this payment',
+  3005: 'key has expired',
+  3016: 'not signed by this key',
+}
 
-/** Turn a chain error message into the reason a key was refused, if we know it. */
-export function spendError(message: string): string | undefined {
-  const n = Number(/Error\(Contract, #(\d+)\)/.exec(message)?.[1])
-  if (n === PAST_VALID_UNTIL) return 'key has expired'
-  return SPEND_ERRORS[n]
+/** The token contract's (Stellar Asset Contract) refusals that a payer can hit. */
+export const TOKEN_ERRORS: Record<number, string> = {
+  10: 'not enough balance',
+  11: 'the account is not authorized to hold this token',
+  13: 'the payee cannot hold this token yet (no trustline)',
 }
 
 /**
@@ -94,18 +94,21 @@ export function spendError(message: string): string | undefined {
  */
 export function refusalFromEvents(
   events: unknown[] | undefined,
-  account?: string,
+  payment?: { account?: string; token?: string },
 ): string | undefined {
-  const ids = (id: string) => [id, Buffer.from(StrKey.decodeContract(id)).toString('hex')]
-  const policy = ids(contracts.spendPolicy)
-  const owner = account ? ids(account) : []
   for (const ev of events ?? []) {
+    // The JSON form names the emitting contract by its address (C...). Only that contract's
+    // own codes count: the same number means different things in different contracts.
     const json = JSON.stringify(ev, (_k, v) => (typeof v === 'bigint' ? v.toString() : v))
-    if (!json.includes('{"symbol":"error"}')) continue
-    const code = Number(/"error":\{"contract":(\d+)\}/.exec(json)?.[1])
+    const e = (JSON.parse(json) as { event?: { contract_id?: string | null; body?: unknown } })
+      .event
+    const body = JSON.stringify(e?.body ?? null)
+    if (!e?.contract_id || !body.includes('{"symbol":"error"}')) continue
+    const code = Number(/"error":\{"contract":(\d+)\}/.exec(body)?.[1])
     if (!code) continue
-    if (policy.some((p) => json.includes(p)) && SPEND_ERRORS[code]) return SPEND_ERRORS[code]
-    if (owner.some((p) => json.includes(p)) && code === PAST_VALID_UNTIL) return 'key has expired'
+    if (e.contract_id === contracts.spendPolicy && SPEND_ERRORS[code]) return SPEND_ERRORS[code]
+    if (e.contract_id === payment?.account && ACCOUNT_ERRORS[code]) return ACCOUNT_ERRORS[code]
+    if (e.contract_id === payment?.token && TOKEN_ERRORS[code]) return TOKEN_ERRORS[code]
   }
   return undefined
 }
@@ -113,19 +116,6 @@ export function refusalFromEvents(
 const addr = (a: string) => new Address(a).toScVal()
 const i128 = (n: bigint) => nativeToScVal(n, { type: 'i128' })
 const u32 = (n: number) => nativeToScVal(n, { type: 'u32' })
-
-/** The `KeyRules` struct as the contract decodes it: a map with its fields in name order. */
-export function rulesScVal(r: SpendRules): xdr.ScVal {
-  const field = (name: string, val: xdr.ScVal) =>
-    new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol(name), val })
-  return xdr.ScVal.scvMap([
-    field('approval_over', i128(r.approvalOver)),
-    field('limit', i128(r.limit)),
-    field('max_payment', i128(r.maxPayment)),
-    field('payees', xdr.ScVal.scvVec(r.payees.map(addr))),
-    field('period_ledgers', u32(r.periodLedgers)),
-  ])
-}
 
 /**
  * The owner (passkey) adds a spend key: a rule on `token` whose only signer is `publicKey`,
@@ -189,7 +179,7 @@ export async function signKeyPayment(
       feeSource,
     )
   } catch (err) {
-    throw explain(err)
+    throw explain(err, p)
   }
 }
 
@@ -206,10 +196,11 @@ export async function checkKeyPayment(
   try {
     signed = await signKeyPayment(p, feeSource)
   } catch (err) {
-    if (err instanceof ChainRejected) return spendError(err.message) ?? err.message
+    if (err instanceof ChainRejected)
+      return refusalFromEvents(err.events, { account: p.account, token: p.token }) ?? err.message
     throw err
   }
-  const tx = new TransactionBuilder(await server().getAccount(feeSource), {
+  const tx = new TransactionBuilder(await sourceAccount(feeSource), {
     fee: '1000000',
     networkPassphrase: network.passphrase,
   })
@@ -218,7 +209,7 @@ export async function checkKeyPayment(
     .build()
   const sim = await simulate(tx)
   if (!rpc.Api.isSimulationError(sim)) return null
-  return refusalFromEvents(sim.events, p.account) ?? spendError(sim.error) ?? sim.error
+  return refusalFromEvents(sim.events, { account: p.account, token: p.token }) ?? sim.error
 }
 
 /** Sign and submit a key's payment with the fee sponsored. */
@@ -230,15 +221,15 @@ export async function payWithKey(
   try {
     return await submitSponsored(func, auth, sponsor)
   } catch (err) {
-    throw explain(err)
+    throw explain(err, p)
   }
 }
 
 /** Wrap a chain refusal so its message starts with the policy's reason, when there is one. */
-function explain(err: unknown): unknown {
+function explain(err: unknown, p: { account?: string; token?: string } = {}): unknown {
   if (!(err instanceof ChainRejected)) return err
-  const reason = spendError(err.message)
-  return reason ? new ChainRejected(`${reason} (${err.message})`, err.hash) : err
+  const reason = refusalFromEvents(err.events, p)
+  return reason ? new ChainRejected(`${reason} (${err.message})`, err.hash, err.events) : err
 }
 
 /**
@@ -274,7 +265,8 @@ export async function presign(
     .setTimeout(timeoutSeconds)
     .build()
   const sim = await simulate(tx)
-  if (rpc.Api.isSimulationError(sim)) throw explain(new ChainRejected(sim.error))
+  if (rpc.Api.isSimulationError(sim))
+    throw explain(new ChainRejected(sim.error, undefined, sim.events))
   const prepared = rpc.assembleTransaction(tx, sim).build()
   prepared.sign(payer.keypair)
   return prepared
@@ -324,7 +316,7 @@ export async function prepareOwnerAction(
   auth: xdr.SorobanAuthorizationEntry[]
   latestLedger: number
 }> {
-  const tx = new TransactionBuilder(await server().getAccount(feeSource), {
+  const tx = new TransactionBuilder(await sourceAccount(feeSource), {
     fee: '1000000',
     networkPassphrase: network.passphrase,
   })
@@ -338,7 +330,8 @@ export async function prepareOwnerAction(
     .setTimeout(60)
     .build()
   const sim = await simulate(tx)
-  if (rpc.Api.isSimulationError(sim)) throw explain(new ChainRejected(sim.error))
+  if (rpc.Api.isSimulationError(sim))
+    throw explain(new ChainRejected(sim.error, undefined, sim.events))
   const op = tx.operations[0] as Operation.InvokeHostFunction
   return { func: op.func, auth: sim.result?.auth ?? [], latestLedger: sim.latestLedger }
 }
@@ -365,7 +358,7 @@ export async function readSpendKey(
   ruleId: number,
   feeSource: string,
 ): Promise<SpendKeyState> {
-  const tx = new TransactionBuilder(await server().getAccount(feeSource), {
+  const tx = new TransactionBuilder(await sourceAccount(feeSource), {
     fee: '100',
     networkPassphrase: network.passphrase,
   })
@@ -379,7 +372,8 @@ export async function readSpendKey(
     .setTimeout(30)
     .build()
   const sim = await simulate(tx)
-  if (rpc.Api.isSimulationError(sim)) throw explain(new ChainRejected(sim.error))
+  if (rpc.Api.isSimulationError(sim))
+    throw explain(new ChainRejected(sim.error, undefined, sim.events))
   const raw = sim.result ? scValToNative(sim.result.retval) : null
   if (!raw) throw new Error('spend policy returned nothing')
   const r = raw.rules
@@ -425,7 +419,7 @@ export async function readKeyRule(
   ruleId: number,
   feeSource: string,
 ): Promise<KeyRule | null> {
-  const tx = new TransactionBuilder(await server().getAccount(feeSource), {
+  const tx = new TransactionBuilder(await sourceAccount(feeSource), {
     fee: '100',
     networkPassphrase: network.passphrase,
   })
@@ -459,7 +453,7 @@ export async function readKeyRule(
 
 /** Whether the owner has frozen every key on the account. */
 export async function isAllFrozen(account: string, feeSource: string): Promise<boolean> {
-  const tx = new TransactionBuilder(await server().getAccount(feeSource), {
+  const tx = new TransactionBuilder(await sourceAccount(feeSource), {
     fee: '100',
     networkPassphrase: network.passphrase,
   })

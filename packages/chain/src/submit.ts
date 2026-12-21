@@ -1,8 +1,28 @@
 import { ChannelsClient } from '@openzeppelin/relayer-plugin-channels'
-import { type Keypair, Operation, rpc, TransactionBuilder, type xdr } from '@stellar/stellar-sdk'
+import {
+  Account,
+  type Keypair,
+  Operation,
+  rpc,
+  TransactionBuilder,
+  type xdr,
+} from '@stellar/stellar-sdk'
 import { network } from './network.js'
 
 export const server = () => new rpc.Server(network.rpcUrl)
+
+/**
+ * A source for simulations when the caller has no funded account (an agent with only a key).
+ * The chain simulates against it without it existing; it can never submit.
+ */
+export const NULL_ACCOUNT = 'GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF'
+
+/** The account to build a transaction from: the fee source, or the null account to simulate. */
+export async function sourceAccount(feeSource: string): Promise<Account> {
+  return feeSource === NULL_ACCOUNT
+    ? new Account(NULL_ACCOUNT, '0')
+    : server().getAccount(feeSource)
+}
 
 /**
  * Simulate with retries. The public testnet RPC sometimes answers "preflight queue full"
@@ -41,6 +61,8 @@ export class ChainRejected extends Error {
   constructor(
     message: string,
     readonly hash?: string,
+    /** The simulation's diagnostic events, when the refusal came from a simulation. */
+    readonly events?: unknown[],
   ) {
     super(message)
     this.name = 'ChainRejected'

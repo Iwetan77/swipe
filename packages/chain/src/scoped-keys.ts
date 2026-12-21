@@ -16,7 +16,14 @@ import {
 } from 'smart-account-kit'
 import { countCalls, entryAddress } from './account.js'
 import { network, smartAccounts } from './network.js'
-import { ChainRejected, type Submitted, server, simulate, submitSponsored } from './submit.js'
+import {
+  ChainRejected,
+  type Submitted,
+  server,
+  simulate,
+  sourceAccount,
+  submitSponsored,
+} from './submit.js'
 
 /**
  * Scoped keys: an Ed25519 key added to a smart account as the only signer of a context rule
@@ -25,7 +32,8 @@ import { ChainRejected, type Submitted, server, simulate, submitSponsored } from
  * transfer, needs a different rule and its signers (the owner's passkey).
  */
 
-const signScheme = () => {
+/** How this account build hashes what its signers sign. */
+export const signScheme = () => {
   const scheme = KNOWN_AUTH_DIGEST_SCHEMES[smartAccounts.accountWasmHash]
   if (!scheme) throw new Error(`no auth digest scheme known for ${smartAccounts.accountWasmHash}`)
   return scheme
@@ -79,7 +87,7 @@ export async function signWithScopedKey(
   feeSource: string,
 ): Promise<{ func: xdr.HostFunction; auth: xdr.SorobanAuthorizationEntry[] }> {
   const s = server()
-  const tx = new TransactionBuilder(await s.getAccount(feeSource), {
+  const tx = new TransactionBuilder(await sourceAccount(feeSource), {
     fee: '1000000',
     networkPassphrase: network.passphrase,
   })
@@ -87,7 +95,7 @@ export async function signWithScopedKey(
     .setTimeout(60)
     .build()
   const sim = await simulate(tx)
-  if (rpc.Api.isSimulationError(sim)) throw new ChainRejected(sim.error)
+  if (rpc.Api.isSimulationError(sim)) throw new ChainRejected(sim.error, undefined, sim.events)
   const signer = Ed25519Signer.fromSecret(secret, smartAccounts.ed25519Verifier)
   const auth: xdr.SorobanAuthorizationEntry[] = []
   for (const entry of sim.result?.auth ?? []) {
@@ -144,7 +152,7 @@ export async function wouldAccept(
   feeSource: string,
 ): Promise<boolean> {
   const s = server()
-  const tx = new TransactionBuilder(await s.getAccount(feeSource), {
+  const tx = new TransactionBuilder(await sourceAccount(feeSource), {
     fee: '1000000',
     networkPassphrase: network.passphrase,
   })
