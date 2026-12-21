@@ -28,11 +28,14 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",
+    "@hono/node-server": "1.19.20",
     "@playwright/test": "1.66.1",
     "@stellar/stellar-sdk": "^17.5.0",
     "@swipe/chain": "workspace:*",
+    "@swipe/cli": "workspace:*",
     "@swipe/sdk": "workspace:*",
     "@types/node": "^22.19.0",
+    "hono": "4.13.27",
     "tsx": "4.23.16",
     "typescript": "6.0.3",
     "vitest": "5.1.2"
