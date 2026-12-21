@@ -1,6 +1,7 @@
 import type { ChainPort } from './chain-port.js'
 import type { Db } from './db/index.js'
 import type { businesses } from './db/schema.js'
+import type { OffRampProvider } from './offramp/provider.js'
 
 /** What every route needs: the database, the chain, and a nudge for the watcher. */
 export interface Deps {
@@ -11,6 +12,8 @@ export interface Deps {
   /** Called when an intent changes, for live dashboards. */
   publish: (businessId: string, event: { type: string; data: unknown }) => void
   now: () => number
+  /** The cash-out provider; by default Daya if configured, else the sandbox. */
+  offramp?: OffRampProvider
 }
 
 export type Business = typeof businesses.$inferSelect

@@ -227,3 +227,27 @@ export const payouts = sqliteTable('payouts', {
   sentAt: integer('sent_at'),
   settledAt: integer('settled_at'),
 })
+
+export const cashOuts = sqliteTable('cash_outs', {
+  id: text('id').primaryKey(),
+  businessId: text('business_id').notNull(),
+  provider: text('provider', { enum: ['daya', 'sandbox'] }).notNull(),
+  live: integer('live', { mode: 'boolean' }).notNull(),
+  ref: text('ref').notNull(),
+  usdc: text('usdc').notNull(),
+  ngn: text('ngn').notNull(),
+  rate: text('rate').notNull(),
+  feeNgn: text('fee_ngn').notNull(),
+  bankCode: text('bank_code').notNull(),
+  bankName: text('bank_name').notNull(),
+  accountNumber: text('account_number').notNull(),
+  accountName: text('account_name').notNull(),
+  state: text('state', {
+    enum: ['awaiting_deposit', 'processing', 'paid', 'failed'],
+  }).notNull(),
+  depositAddress: text('deposit_address').notNull(),
+  depositChain: text('deposit_chain').notNull(),
+  idempotencyKey: text('idempotency_key').notNull(),
+  createdAt: integer('created_at').notNull(),
+  updatedAt: integer('updated_at').notNull(),
+})

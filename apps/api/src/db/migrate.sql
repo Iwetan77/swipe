@@ -151,3 +151,28 @@ CREATE TABLE IF NOT EXISTS payouts (
   UNIQUE (business_id, batch),
   UNIQUE (business_id, idempotency_key)
 );
+
+-- A cash-out to a Nigerian bank through an off-ramp provider (Daya, or the sandbox).
+CREATE TABLE IF NOT EXISTS cash_outs (
+  id TEXT PRIMARY KEY,
+  business_id TEXT NOT NULL REFERENCES businesses(id),
+  provider TEXT NOT NULL,
+  live INTEGER NOT NULL,
+  ref TEXT NOT NULL,
+  usdc TEXT NOT NULL,
+  ngn TEXT NOT NULL,
+  rate TEXT NOT NULL,
+  fee_ngn TEXT NOT NULL,
+  bank_code TEXT NOT NULL,
+  bank_name TEXT NOT NULL,
+  account_number TEXT NOT NULL,
+  account_name TEXT NOT NULL,
+  state TEXT NOT NULL,
+  deposit_address TEXT NOT NULL,
+  deposit_chain TEXT NOT NULL,
+  idempotency_key TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL,
+  UNIQUE (business_id, idempotency_key)
+);
+CREATE INDEX IF NOT EXISTS cash_outs_ref ON cash_outs (provider, ref);

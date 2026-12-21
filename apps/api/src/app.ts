@@ -6,6 +6,7 @@ import { requireBusiness } from './auth.js'
 import type { Deps, Env } from './context.js'
 import { ApiError, onError } from './errors.js'
 import { businessRoutes } from './routes/businesses.js'
+import { cashOutRoutes, dayaWebhookRoutes } from './routes/cash-outs.js'
 import { checkoutRoutes } from './routes/checkout.js'
 import { intentRoutes } from './routes/intents.js'
 import { invoiceRoutes, payLinkRoutes } from './routes/invoices.js'
@@ -57,6 +58,8 @@ export function createApp(
   app.route('/', invoiceRoutes(deps))
   app.route('/', payLinkRoutes(deps))
   app.route('/', payoutRoutes(deps))
+  app.route('/', cashOutRoutes(deps, deps.offramp))
+  app.route('/', dayaWebhookRoutes(deps))
   app.route('/', summaryRoutes(deps))
   app.route('/', keyRoutes(deps))
   app.route('/', checkoutRoutes(deps))

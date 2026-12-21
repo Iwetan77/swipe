@@ -14,6 +14,14 @@ export const config = {
   /** How often the watcher asks the chain for new events, in ms. */
   watchIntervalMs: Number(process.env.WATCH_INTERVAL_MS ?? 2000),
   sponsorSecret: process.env.SWIPE_SPONSOR_SECRET ?? '',
+  /** Daya off-ramp. With all of url, key, customer and chain set, cash-outs go to Daya. */
+  daya: {
+    url: process.env.DAYA_API_URL ?? '',
+    apiKey: process.env.DAYA_API_KEY ?? '',
+    customerId: process.env.DAYA_CUSTOMER_ID ?? '',
+    chain: process.env.DAYA_CHAIN ?? '',
+    webhookSecret: process.env.DAYA_WEBHOOK_SECRET ?? '',
+  },
 }
 
 /** The account that pays network fees when Channels can't. */
