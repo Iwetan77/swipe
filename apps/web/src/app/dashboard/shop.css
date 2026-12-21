@@ -717,7 +717,8 @@
   border-top: 2px dashed var(--hair);
 }
 
-.tape-line a {
+.tape-line a,
+.tape-line > div {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;

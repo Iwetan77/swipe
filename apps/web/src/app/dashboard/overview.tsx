@@ -8,7 +8,7 @@ import { CopyValue } from '@/components/copy'
 import { DayChart } from '@/components/day-chart'
 import { useShopBusiness } from '@/components/shell'
 import { Tape } from '@/components/tape'
-import { api, type Intent, type Summary } from '@/lib/api'
+import { type Arrival, api, type Intent, type Summary } from '@/lib/api'
 import { accountUrl, ago, hourName, units } from '@/lib/format'
 import { useEvents } from '@/lib/session'
 
@@ -20,6 +20,7 @@ export function Overview() {
   const business = useShopBusiness()
   const [summary, setSummary] = useState<Summary | null>(null)
   const [intents, setIntents] = useState<Intent[]>([])
+  const [arrivals, setArrivals] = useState<Arrival[]>([])
   const [connected, setConnected] = useState(true)
   const [fresh, setFresh] = useState<Set<string>>(new Set())
   const seen = useRef<Set<string> | null>(null)
@@ -28,16 +29,20 @@ export function Overview() {
   const tick = useCallback(async () => {
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone
     try {
-      const [s, list] = await Promise.all([
+      const [s, list, came] = await Promise.all([
         api<Summary>(`/v1/summary?tz=${encodeURIComponent(tz)}`),
         api<{ data: Intent[] }>('/v1/payment_intents?limit=16'),
+        // USDC from other chains (testnet only for now: mainnet answers 404).
+        api<{ data: Arrival[] }>('/v1/cctp/arrivals').catch(() => ({ data: [] as Arrival[] })),
       ])
       const first = seen.current === null
       seen.current ??= new Set()
-      const landed = list.data.filter((i) => !seen.current?.has(`${i.id}:${i.status}`))
-      for (const i of list.data) seen.current.add(`${i.id}:${i.status}`)
+      const everything = [...list.data, ...came.data.slice(0, 8)]
+      const landed = everything.filter((i) => !seen.current?.has(`${i.id}:${i.status}`))
+      for (const i of everything) seen.current.add(`${i.id}:${i.status}`)
       setSummary(s)
       setIntents(list.data)
+      setArrivals(came.data.slice(0, 8))
       setConnected(true)
       if (!first && landed.length) setFresh(new Set(landed.map((i) => i.id)))
     } catch {
@@ -72,7 +77,11 @@ export function Overview() {
 
   const total = units(summary.today.total_units)
   const count = summary.today.count
-  const average = count ? units(BigInt(summary.today.total_units) / BigInt(count)) : '0.00'
+  // An average is a summary, not a record: shown to the nearest cent (100,000 units).
+  const CENT = 100_000n
+  const average = count
+    ? units(((BigInt(summary.today.total_units) / BigInt(count) + CENT / 2n) / CENT) * CENT)
+    : '0.00'
   const busiest = summary.hourly.reduce<Summary['hourly'][number] | null>(
     (best, h) =>
       h.count > 0 && (!best || BigInt(h.total_units) > BigInt(best.total_units)) ? h : best,
@@ -182,7 +191,7 @@ export function Overview() {
         </a>
       </section>
 
-      <Tape intents={intents} fresh={fresh} connected={connected} />
+      <Tape intents={intents} arrivals={arrivals} fresh={fresh} connected={connected} />
     </div>
   )
 }

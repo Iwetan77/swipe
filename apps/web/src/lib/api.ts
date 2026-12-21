@@ -315,35 +315,13 @@ export interface CashOutQuote {
   live: boolean
 }
 
-/** How a payer on another chain sends this business USDC with Circle's CCTP. */
-export interface CctpInstructions {
-  destination_domain: number
-  recipient: string
-  forwarder: string
-  mint_recipient: string
-  destination_caller: string
-  hook_data: string
-  min_finality_threshold: number
-  sources: {
-    key: string
-    name: string
-    domain: number
-    chain_id: number
-    token_messenger: string
-    usdc: string
-  }[]
-}
-
-export interface CctpClaim {
+/** USDC that arrived, or is on its way, from another chain over Circle's CCTP. */
+export interface Arrival {
   id: string
-  source: string
   source_name: string
-  source_tx: string
-  source_tx_url: string | null
-  status: 'waiting' | 'minted' | 'refused'
+  status: 'waiting' | 'arrived' | 'refused'
   amount: string | null
-  fee: string | null
   mint_tx: string | null
-  problem: string | null
   created_at: string
+  updated_at: string
 }
