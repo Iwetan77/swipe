@@ -6,6 +6,12 @@
       "wasmHash": "e2f736f99735bd4452b8189a4c4621b1f7ebaccaf2a2e02e0c4fc37386f01f94",
       "deployTx": "6ed25d53521501b85934a3240956af5d32cea793a42f4132b0dd3709619c0c61",
       "at": "2026-12-19T19:57:36.793Z"
+    },
+    "spendPolicy": {
+      "id": "CBK73AW3ABTHXFJX3JUHP3WSXG5FJ34ONDM6DHWGIB4BLGII76UPL3P2",
+      "wasmHash": "7a0f1cbff8ccf1cac16f99c29a6c2c93e94e4e64ae13f8601e17e3fa70fa6c15",
+      "deployTx": "c84a35c10f214a93721985e96a731ce455311857d9ac22212c0f2d2f741c2757",
+      "at": "2026-12-21T06:53:55.320Z"
     }
   },
   "external": {

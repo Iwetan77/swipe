@@ -9,11 +9,12 @@ import { execFileSync, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { readDeployments, writeDeployments } from './lib/deployments.js'
-import { loadEnv, PASSPHRASE, RPC_URL, testnetKey } from './lib/env.js'
+import { loadEnv, NETWORK, PASSPHRASE, RPC_URL, testnetKey } from './lib/env.js'
 
 /** Contract name in DEPLOYMENTS.json -> cargo package (wasm file name uses underscores). */
 const CONTRACTS: Record<string, string> = {
   invoiceRegistry: 'invoice-registry',
+  spendPolicy: 'spend-policy',
 }
 
 loadEnv()
