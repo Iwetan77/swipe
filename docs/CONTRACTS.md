@@ -144,8 +144,10 @@ the truth about what left the account. The cap is the one rule an approval can't
 that must never pay more than $50 in one go stays that way.
 
 **Expiry isn't here.** The account's rule already has `valid_until`, a ledger after which the
-account itself stops accepting the key. The gate shows an expired card key's payment failing
-on-chain.
+account itself stops accepting the key: an expired rule stops counting, so the account finds
+no rule covering the payment and refuses in its own auth check (error 3002; probed on testnet).
+The gate shows an expired card key's payment failing on-chain, and reads the rule back to show
+its end ledger has passed.
 
 **Why the contract carries copies of OpenZeppelin's types.** The account passes `enforce` its
 `ContextRule` and `Signer` values. OpenZeppelin's Rust crate is built on an older Soroban SDK

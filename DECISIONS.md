@@ -5,6 +5,31 @@ Format: **decision**, why, cost.
 
 ---
 
+### 2026-12-21: Swipe runs its own x402 facilitator (supersedes the 12-19 choice of OZ's)
+
+**Decision.** The API serves `/x402/facilitator/{supported,verify,settle}` with
+`@x402/stellar`'s `exact` facilitator, signing and paying fees with Swipe's sponsor key.
+`swipe.protect` points merchants at it; `swipe pay` signs as the business smart account with an
+agent key, so the account's spend policy decides on-chain.
+**Why.** It runs wherever the API runs, at no cost, so anyone who clones the repo can see an
+agent pay without an outside service. It sponsors only payments to a Swipe business's account,
+in USDC or EURC, so it can't be used as a free relay for anyone's traffic. It is the same open
+code a hosted facilitator runs.
+**Cost.** Swipe pays the fee for every agent payment. A smart account's payment runs its auth
+check and the policy, and a merchant's first payment also pays rent for its new USDC balance:
+measured on testnet at 0.33 XLM, far above the library's default ceiling (0.005 XLM).
+`X402_MAX_FEE_STROOPS` sets Swipe's ceiling (default 1 XLM).
+
+### 2026-12-21: An expired key is recognised by the account's own refusal
+
+**Decision.** When a key's rule has passed its `valid_until`, the account refuses in its auth
+check with error 3002: no rule covers the call. Swipe reports that as "key has expired or does
+not cover this payment". The control gate shows the rule's end ledger has passed as well.
+**Why.** That is what testnet does: probing an expired card key's rule gave 3002, not
+`PastValidUntil` (3005). 3005 is only raised when a rule is added with a past end.
+**Cost.** 3002 also means "this key isn't for this token", so the wording admits both. The
+dashboard knows the key's end date and says which.
+
 ### 2026-12-21: Swipe's spend policy does the per-period limit itself
 
 **Decision.** One policy contract per key holds the limit, cap, allowlist, approval threshold,
