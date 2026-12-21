@@ -2,7 +2,7 @@
 /**
  * swipe: the command line.
  *
- *   SWIPE_KEY=S... swipe pay https://api.example.com/report [--max 0.50] [--method POST --data '{}']
+ *   SWIPE_KEY=S... swipe pay https://api.example.com/report [--max 0.50] [--via mpp] [--method POST --data '{}']
  *   SWIPE_KEY=S... swipe key
  *
  * SWIPE_KEY is a staff, agent or card key's secret, made in the dashboard's Keys page. It spends
@@ -12,11 +12,12 @@
 import { txUrl } from '@swipe/chain'
 import { keyInfo, PayRefused, pay } from './pay.js'
 
-const HELP = `swipe pay <url> [--max <amount>] [--method <verb>] [--data <body>] [--header 'k: v']
+const HELP = `swipe pay <url> [--max <amount>] [--via x402|mpp] [--method <verb>] [--data <body>] [--header 'k: v']
 swipe key
 
-  pay   Fetch a URL that asks for payment (x402) and pay it from your business account.
+  pay   Fetch a URL that asks for payment (x402 or MPP) and pay it from your business account.
         Above your key's approval amount, the owner is asked first and the command waits.
+        --via picks the protocol when the URL offers both; x402 by default.
   key   Show which business and account your key spends from.
 
 Environment: SWIPE_KEY (the key's secret), SWIPE_API_URL (default http://localhost:8787)`
@@ -24,6 +25,11 @@ Environment: SWIPE_KEY (the key's secret), SWIPE_API_URL (default http://localho
 function flag(args: string[], name: string): string | undefined {
   const i = args.indexOf(name)
   return i >= 0 ? args[i + 1] : undefined
+}
+
+function via(v: string | undefined): 'x402' | 'mpp' | undefined {
+  if (v === undefined || v === 'x402' || v === 'mpp') return v
+  throw new PayRefused(`--via takes x402 or mpp, not "${v}".`)
 }
 
 async function main(argv: string[]): Promise<number> {
@@ -67,6 +73,7 @@ async function main(argv: string[]): Promise<number> {
       body: data,
       headers,
       max: flag(args, '--max'),
+      via: via(flag(args, '--via')),
       log,
     })
     if (result.paid?.tx) log(`Paid. ${txUrl(result.paid.tx)}`)

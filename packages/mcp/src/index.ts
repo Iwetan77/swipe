@@ -84,7 +84,7 @@ export function createSwipeMcp(o: {
     {
       title: 'Pay for a URL',
       description:
-        "Fetches a URL; if it answers 402 Payment Required (x402), pays it in USDC from the business's account with this key and returns the response. The chain enforces the key's limits. Above the key's approval amount the owner is asked first and this waits for their answer. Set max to cap what you'll pay.",
+        "Fetches a URL; if it answers 402 Payment Required (x402 or MPP), pays it in USDC from the business's account with this key and returns the response. The chain enforces the key's limits. Above the key's approval amount the owner is asked first and this waits for their answer. Set max to cap what you'll pay.",
       inputSchema: {
         url: z.string().url().describe('The URL to fetch'),
         method: z.string().optional().describe('HTTP method, GET by default'),
@@ -94,9 +94,13 @@ export function createSwipeMcp(o: {
           .regex(/^\d+(\.\d{1,2})?$/)
           .optional()
           .describe('Never pay more than this many dollars, e.g. "0.10"'),
+        via: z
+          .enum(['x402', 'mpp'])
+          .optional()
+          .describe('Pay with this protocol when the URL offers both; x402 by default'),
       },
     },
-    async ({ url, method, body, max }) => {
+    async ({ url, method, body, max, via }) => {
       const log: string[] = []
       try {
         const res = await pay({
@@ -107,6 +111,7 @@ export function createSwipeMcp(o: {
           body,
           headers: body ? { 'content-type': 'application/json' } : undefined,
           max,
+          via,
           waitMs: o.waitMs,
           log: (s) => log.push(s),
         })
@@ -119,6 +124,7 @@ export function createSwipeMcp(o: {
                 to: res.paid.to,
                 transaction: res.paid.tx ? txUrl(res.paid.tx) : null,
                 owner_approved: res.approved ?? false,
+                via: res.via ?? null,
               }
             : null,
           body: res.body.length > 8000 ? `${res.body.slice(0, 8000)}…` : res.body,
