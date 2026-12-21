@@ -1,9 +1,12 @@
+import type { SpendKeyState } from '@swipe/chain'
 import { fromBaseUnits } from '@swipe/sdk'
 import { config } from './config.js'
-import type { paymentIntents, products } from './db/schema.js'
+import type { approvalRequests, paymentIntents, products, spendKeys } from './db/schema.js'
 
 type Intent = typeof paymentIntents.$inferSelect
 type Product = typeof products.$inferSelect
+export type KeyRow = typeof spendKeys.$inferSelect
+type ApprovalRow = typeof approvalRequests.$inferSelect
 
 const iso = (ms: number | null) => (ms === null ? null : new Date(ms).toISOString())
 
@@ -39,5 +42,71 @@ export function productJson(p: Product) {
     price: fromBaseUnits(BigInt(p.price)),
     price_units: p.price,
     asset: p.asset,
+  }
+}
+
+const dollars = (units: string | bigint) => fromBaseUnits(BigInt(units))
+/** 0 means "no cap" / "no threshold" on-chain; the API says null. */
+const optional = (units: string | bigint) => (BigInt(units) === 0n ? null : dollars(units))
+
+/**
+ * The public shape of a spend key. `rules` is Swipe's record; `chain` is what the spend policy
+ * holds right now (null until the key is on the account), and it is the one that counts.
+ */
+export function keyJson(k: KeyRow, chain: SpendKeyState | null) {
+  return {
+    id: k.id,
+    object: 'key' as const,
+    kind: k.kind,
+    name: k.name,
+    public_key: k.publicKey,
+    asset: k.asset,
+    token: k.token,
+    status: k.status,
+    rule_id: k.ruleId,
+    rules: {
+      limit: dollars(k.limit),
+      period: k.period,
+      max_payment: optional(k.maxPayment),
+      approval_over: optional(k.approvalOver),
+      payees: JSON.parse(k.payees) as string[],
+    },
+    expires_at: iso(k.expiresAt),
+    valid_until_ledger: k.validUntilLedger,
+    created_at: iso(k.createdAt),
+    chain: chain && {
+      frozen: chain.frozen,
+      spent: dollars(chain.spent),
+      spent_units: chain.spent.toString(),
+      left: dollars(chain.rules.limit > chain.spent ? chain.rules.limit - chain.spent : 0n),
+      limit: dollars(chain.rules.limit),
+      max_payment: optional(chain.rules.maxPayment),
+      approval_over: optional(chain.rules.approvalOver),
+      payees: chain.rules.payees,
+      period_started_ledger: chain.windowStart,
+      approvals: chain.approvals.map((a) => ({
+        to: a.to,
+        amount: dollars(a.amount),
+        until_ledger: a.until,
+      })),
+    },
+  }
+}
+
+/** The public shape of an approval request, with the key it came from. */
+export function approvalJson(r: ApprovalRow, k: KeyRow) {
+  return {
+    id: r.id,
+    object: 'approval_request' as const,
+    status: r.status,
+    key: { id: k.id, name: k.name, kind: k.kind, public_key: k.publicKey },
+    to: r.to,
+    amount: dollars(r.amount),
+    amount_units: r.amount,
+    asset: k.asset,
+    note: r.note,
+    created_at: iso(r.createdAt),
+    decided_at: iso(r.decidedAt),
+    approve_tx: r.approveTx,
   }
 }
