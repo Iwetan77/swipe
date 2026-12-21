@@ -5,7 +5,7 @@ extern crate std;
 use super::*;
 use soroban_sdk::{
     auth::{Context, ContractContext},
-    testutils::{Address as _, Ledger},
+    testutils::{Address as _, Events, Ledger},
     vec, IntoVal, Symbol,
 };
 
@@ -26,8 +26,8 @@ struct Setup {
     shop: Address,
 }
 
-/// A key on rule 3 of an account, allowed 20 dollars a day, owner approval over 10, paying the
-/// one shop on its allowlist.
+/// A key on rule 3 of an account: 20 dollars a day, never more than 50 in one payment, owner
+/// approval over 10, paying the one shop on its allowlist.
 fn setup() -> Setup {
     let e = Env::default();
     e.mock_all_auths();
@@ -48,6 +48,7 @@ fn setup() -> Setup {
     let rules = KeyRules {
         limit: 20 * DOLLAR,
         period_ledgers: DAY,
+        max_payment: 50 * DOLLAR,
         approval_over: 10 * DOLLAR,
         payees: vec![&e, shop.clone()],
     };
@@ -255,4 +256,135 @@ fn freezing_needs_the_account() {
     let s = setup();
     s.e.set_auths(&[]);
     assert!(s.policy.try_freeze(&s.account, &3).is_err());
+}
+
+#[test]
+fn the_payment_cap_holds_even_when_approved() {
+    let s = setup();
+    s.policy
+        .approve(&s.account, &3, &s.shop, &(60 * DOLLAR), &100);
+    assert_eq!(
+        pay(&s, &s.shop, 60 * DOLLAR),
+        Err(code(Error::OverPaymentCap))
+    );
+}
+
+#[test]
+fn an_approved_payment_goes_through_once() {
+    let s = setup();
+    assert_eq!(
+        pay(&s, &s.shop, 15 * DOLLAR),
+        Err(code(Error::NeedsApproval))
+    );
+    s.policy
+        .approve(&s.account, &3, &s.shop, &(15 * DOLLAR), &100);
+    assert_eq!(pay(&s, &s.shop, 15 * DOLLAR), Ok(()));
+    // Used up: the same payment again needs a new approval.
+    assert_eq!(
+        pay(&s, &s.shop, 15 * DOLLAR),
+        Err(code(Error::NeedsApproval))
+    );
+}
+
+#[test]
+fn an_approval_is_for_that_exact_amount() {
+    let s = setup();
+    s.policy
+        .approve(&s.account, &3, &s.shop, &(15 * DOLLAR), &100);
+    assert_eq!(
+        pay(&s, &s.shop, 16 * DOLLAR),
+        Err(code(Error::NeedsApproval))
+    );
+    assert_eq!(s.policy.get(&s.account, &3).approvals.len(), 1);
+}
+
+#[test]
+fn an_approved_payment_counts_but_is_not_blocked_by_the_limit() {
+    let s = setup();
+    assert_eq!(pay(&s, &s.shop, 10 * DOLLAR), Ok(()));
+    s.policy
+        .approve(&s.account, &3, &s.shop, &(15 * DOLLAR), &100);
+    assert_eq!(pay(&s, &s.shop, 15 * DOLLAR), Ok(()));
+    assert_eq!(s.policy.get(&s.account, &3).spent, 25 * DOLLAR);
+    // The key itself is now over its limit for the day.
+    assert_eq!(pay(&s, &s.shop, 1), Err(code(Error::OverLimit)));
+}
+
+#[test]
+fn the_owner_can_approve_a_payee_off_the_allowlist() {
+    let s = setup();
+    let landlord = Address::generate(&s.e);
+    assert_eq!(
+        pay(&s, &landlord, 12 * DOLLAR),
+        Err(code(Error::PayeeNotAllowed))
+    );
+    s.policy
+        .approve(&s.account, &3, &landlord, &(12 * DOLLAR), &100);
+    assert_eq!(pay(&s, &landlord, 12 * DOLLAR), Ok(()));
+}
+
+#[test]
+fn approvals_expire() {
+    let s = setup();
+    s.policy
+        .approve(&s.account, &3, &s.shop, &(15 * DOLLAR), &10);
+    s.e.ledger().with_mut(|l| l.sequence_number += 11);
+    assert_eq!(
+        pay(&s, &s.shop, 15 * DOLLAR),
+        Err(code(Error::NeedsApproval))
+    );
+    assert_eq!(s.policy.get(&s.account, &3).approvals.len(), 0);
+}
+
+#[test]
+fn approvals_are_bounded_and_can_be_withdrawn() {
+    let s = setup();
+    for i in 1..=10 {
+        s.policy
+            .approve(&s.account, &3, &s.shop, &(i * 11 * DOLLAR / 10), &100);
+    }
+    let res = s
+        .policy
+        .try_approve(&s.account, &3, &s.shop, &(20 * DOLLAR), &100);
+    assert_eq!(res, Err(Ok(code(Error::TooManyApprovals))));
+    s.policy.clear_approvals(&s.account, &3);
+    assert_eq!(s.policy.get(&s.account, &3).approvals.len(), 0);
+    let bad = s.policy.try_approve(&s.account, &3, &s.shop, &0, &100);
+    assert_eq!(bad, Err(Ok(code(Error::InvalidApproval))));
+}
+
+#[test]
+fn freeze_all_stops_every_key_and_keeps_single_freezes() {
+    let s = setup();
+    s.policy.freeze(&s.account, &3);
+    s.policy.freeze_all(&s.account);
+    assert!(s.policy.is_all_frozen(&s.account));
+    assert_eq!(pay(&s, &s.shop, DOLLAR), Err(code(Error::AllKeysFrozen)));
+    s.policy.unfreeze_all(&s.account);
+    // This key was frozen on its own, so it stays frozen.
+    assert_eq!(pay(&s, &s.shop, DOLLAR), Err(code(Error::Frozen)));
+    s.policy.unfreeze(&s.account, &3);
+    assert_eq!(pay(&s, &s.shop, DOLLAR), Ok(()));
+}
+
+#[test]
+fn a_cap_below_the_threshold_is_refused() {
+    let s = setup();
+    let mut rules = s.policy.get(&s.account, &3).rules;
+    rules.max_payment = 5 * DOLLAR; // below the 10 dollar approval threshold
+    let res = s.policy.try_set_rules(&s.account, &3, &rules);
+    assert_eq!(res, Err(Ok(code(Error::InvalidRules))));
+}
+
+#[test]
+fn rule_changes_are_on_the_record() {
+    let s = setup();
+    let mut rules = s.policy.get(&s.account, &3).rules;
+    rules.limit = 30 * DOLLAR;
+    s.policy.set_rules(&s.account, &3, &rules);
+    // The change is published as an event the chain keeps.
+    let events = s.e.events().all();
+    let last = std::format!("{:?}", events.events().last().unwrap());
+    assert!(last.contains("key_rules_changed"), "{last}");
+    assert_eq!(s.policy.get(&s.account, &3).rules.limit, 30 * DOLLAR);
 }
