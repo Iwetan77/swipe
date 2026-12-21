@@ -314,3 +314,36 @@ export interface CashOutQuote {
   provider: 'daya' | 'sandbox'
   live: boolean
 }
+
+/** How a payer on another chain sends this business USDC with Circle's CCTP. */
+export interface CctpInstructions {
+  destination_domain: number
+  recipient: string
+  forwarder: string
+  mint_recipient: string
+  destination_caller: string
+  hook_data: string
+  min_finality_threshold: number
+  sources: {
+    key: string
+    name: string
+    domain: number
+    chain_id: number
+    token_messenger: string
+    usdc: string
+  }[]
+}
+
+export interface CctpClaim {
+  id: string
+  source: string
+  source_name: string
+  source_tx: string
+  source_tx_url: string | null
+  status: 'waiting' | 'minted' | 'refused'
+  amount: string | null
+  fee: string | null
+  mint_tx: string | null
+  problem: string | null
+  created_at: string
+}

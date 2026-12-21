@@ -371,6 +371,17 @@ test('charge takes a payment, checkout pays by swipe, tape updates live', async 
   await expect(deskPage.locator('.payout-row')).toContainText('1 of 2 paid')
   await deskPage.screenshot({ path: `${SHOTS}/payouts-1440.png`, fullPage: true })
 
+  // ---- Bring in USDC from another chain (CCTP): the values a payer burns with ----
+  await deskPage.getByRole('link', { name: 'Bring in USDC' }).click()
+  await expect(deskPage.locator('.copy[data-value="27"]')).toBeVisible()
+  await expect(
+    deskPage.locator(
+      '.copy[data-value^="0x0000000000000000000000000000000000000000000000000000000000000000"]',
+    ),
+  ).toBeVisible()
+  await deskPage.screenshot({ path: `${SHOTS}/bring-in-1440.png`, fullPage: true })
+  await deskPage.goto('/dashboard/payouts')
+
   // ---- Cash out to a Nigerian bank (sandbox provider: made-up rate, no money moves) ----
   await deskPage.getByRole('link', { name: 'Cash out to a bank' }).click()
   await deskPage.getByLabel('USDC to cash out').fill('10')

@@ -48,6 +48,9 @@ export function Payouts() {
         title="Payouts"
         sub={rows?.length ? `$${units(paidOut)} paid out` : 'Pay many people in one go'}
       >
+        <Link href="/dashboard/bring-in" className="btn btn-quiet">
+          Bring in USDC
+        </Link>
         <Link href="/dashboard/cash-out" className="btn btn-quiet">
           Cash out to a bank
         </Link>
