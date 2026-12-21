@@ -16,21 +16,25 @@ pay staff and suppliers.
 
 ## Status
 
-| Feature                                                                                      | Status                                                                                        |
-| -------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| Invoice registry contract (pay once, emits receipt event)                                    | **live** on testnet                                                                           |
-| Passkey account pays an invoice holding zero XLM, fee sponsored                              | **live** on testnet, in the browser (`pnpm e2e:web`) and by script (`pnpm e2e:sponsored-pay`) |
-| Payment intents (Idempotency-Key, server-side prices), chain watcher, signed webhooks        | **live** on testnet via the API and SDK (`pnpm e2e:accept`)                                   |
-| Payments from any wallet to the invoice's muxed address settle                               | **live** on testnet (`pnpm e2e:accept`)                                                       |
-| Hosted checkout: swipe to pay with a passkey, or pay from any Stellar wallet                 | **live** on testnet (`pnpm e2e:web` covers the passkey path)                                  |
-| Charge screen (keypad, QR, flips to Paid from the chain; cancel closes the invoice on-chain) | **live** on testnet (`pnpm e2e:web`)                                                          |
-| Dashboard: today's takings, day chart, live tape, payments list with CSV, payment detail     | **live** on testnet (`pnpm e2e:web`)                                                          |
-| Test dollars for a new payer's account                                                       | **testnet only**: 5 test USDC once per account, from Swipe's sponsor                          |
-| Staff / agent / card keys with on-chain spend policy                                         | not built                                                                                     |
-| Agent payments over x402                                                                     | not built                                                                                     |
-| Invoices anyone can pay, batch payouts                                                       | not built                                                                                     |
-| Naira cash-out (Daya)                                                                        | not built                                                                                     |
-| Money in from other chains (CCTP)                                                            | not built                                                                                     |
+| Feature                                                                                                                                        | Status                                                                                                             |
+| ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Invoice registry contract (pay once, emits receipt event)                                                                                      | **live** on testnet                                                                                                |
+| Passkey account pays an invoice holding zero XLM, fee sponsored                                                                                | **live** on testnet, in the browser (`pnpm e2e:web`) and by script (`pnpm e2e:sponsored-pay`)                      |
+| Payment intents (Idempotency-Key, server-side prices), chain watcher, signed webhooks                                                          | **live** on testnet via the API and SDK (`pnpm e2e:accept`)                                                        |
+| Payments from any wallet to the invoice's muxed address settle                                                                                 | **live** on testnet (`pnpm e2e:accept`)                                                                            |
+| Hosted checkout: swipe to pay with a passkey, or pay from any Stellar wallet                                                                   | **live** on testnet (`pnpm e2e:web` covers the passkey path)                                                       |
+| Charge screen (keypad, QR, flips to Paid from the chain; cancel closes the invoice on-chain)                                                   | **live** on testnet (`pnpm e2e:web`)                                                                               |
+| Dashboard: today's takings, day chart, live tape, payments list with CSV, payment detail                                                       | **live** on testnet (`pnpm e2e:web`)                                                                               |
+| Test dollars for a new payer's account                                                                                                         | **testnet only**: 5 test USDC once per account, from Swipe's sponsor                                               |
+| Staff / agent / card keys: limit per day, week or month, per-payment cap, payee allowlist, end date, enforced on-chain by Swipe's spend policy | **live** on testnet (`pnpm e2e:control`: every refusal is a real failed transaction, hashes in `DEPLOYMENTS.json`) |
+| Owner approval above a key's threshold (one exact payment, written on-chain); freeze one key or every key                                      | **live** on testnet (`pnpm e2e:control`)                                                                           |
+| Keys screens: asks waiting with swipe to approve, new key with passkey, key page with swipe to freeze                                          | **live** on testnet (`pnpm e2e:web`)                                                                               |
+| Agents pay x402 routes from the business account with a key (`pnpm swipe pay <url>`), asking the owner above the threshold                     | **live** on testnet (`pnpm e2e:agents`)                                                                            |
+| Merchants charge agents with `swipe.protect(route, price)`; Swipe's own facilitator settles, fee sponsored                                     | **live** on testnet (`pnpm e2e:agents`)                                                                            |
+| MPP charges, MCP tools for agent keys                                                                                                          | not built                                                                                                          |
+| Invoices anyone can pay, batch payouts                                                                                                         | not built                                                                                                          |
+| Naira cash-out (Daya)                                                                                                                          | not built                                                                                                          |
+| Money in from other chains (CCTP)                                                                                                              | not built                                                                                                          |
 
 ## How to run
 
@@ -58,10 +62,23 @@ Passkeys need a secure origin: `localhost` works; to use a phone, serve the web 
 - `/dashboard`: today's takings, the day hour by hour (or 14 days), a live tape that prints
   payments as they land, and `/dashboard/payments`: every charge by day, filters, a CSV download
   and a detail page with the timeline and on-chain proof.
+- `/dashboard/keys`: who else can spend. Staff, agent and card keys, each with a meter of what
+  it spent this period; asks above a key's threshold wait here for a swipe to approve; one
+  switch freezes every key. A key's page shows what it has left and its rules as the chain holds
+  them, with a swipe to freeze it. See [docs/KEYS.md](docs/KEYS.md).
 
 The business's secret API key stays in an httpOnly cookie; the web server adds it to API calls.
 Swipe sponsors fees only for an allowlist of calls: deploying a Swipe passkey account, an
-account adding a rule to itself, and paying a checkout's exact invoice.
+account changing its own rules, the owner's actions on its keys, a key's payment out of its
+account, and paying a checkout's exact invoice.
+
+## Agents
+
+An agent gets a key with limits, like a staff member. `pnpm swipe pay <url>` pays any x402
+endpoint from the business account: the chain checks the key's rules, and above its approval
+amount the owner is asked first. A business sells to agents with one line of Hono middleware,
+`swipe.protect('GET /report', '$0.05')`. Swipe's API is the x402 facilitator for both and pays
+the network fee. Details in [docs/KEYS.md](docs/KEYS.md).
 
 ## How the zero-XLM payment works
 
@@ -75,8 +92,9 @@ on-chain WebAuthn verifier; in the browser it is the device's own passkey.
 
 ## Security
 
-Testnet only. The smart-account client kit (`smart-account-kit`) and the OpenZeppelin
-stellar-accounts v0.8.0 artifacts it deploys are **not independently audited**. Keep value small.
+Testnet only. The smart-account client kit (`smart-account-kit`), the OpenZeppelin
+stellar-accounts v0.8.0 artifacts it deploys, and Swipe's own spend policy contract are **not
+independently audited**. Keep value small.
 
 ## License
 
