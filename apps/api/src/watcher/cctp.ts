@@ -14,7 +14,7 @@ import { newId } from '../ids.js'
 
 /*
  * Money in from other chains, with nobody lifting a finger. Swipe follows Circle's Token
- * Messenger on Base and Ethereum for USDC burned to Stellar through Circle's forwarder. When a
+ * Messenger on Base, Ethereum and Arc for USDC burned to Stellar through Circle's forwarder. When a
  * burn names a Swipe business's account, Swipe waits for Circle's attestation and submits the
  * mint on Stellar (fee sponsored). The forwarder pays the account in the same transaction. If
  * someone else submitted it first (anyone may), Swipe sees the message is used and records the

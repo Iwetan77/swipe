@@ -11,7 +11,7 @@ import { network } from './network.js'
 import { type Submitted, server, simulate, submitSponsored } from './submit.js'
 
 /*
- * Money in from other chains with Circle's CCTP. Someone on Base or Ethereum burns USDC there
+ * Money in from other chains with Circle's CCTP. Someone on Base, Ethereum or Arc burns USDC there
  * with a "hook" naming a Stellar account; Circle attests to the burn; anyone then calls Circle's
  * CctpForwarder on Stellar with the message and attestation, which mints the same amount of
  * USDC on Stellar and passes it straight to the named account, in one transaction.
@@ -31,7 +31,10 @@ export const CCTP_TESTNET = {
   iris: 'https://iris-api-sandbox.circle.com',
 }
 
-/** Where USDC can come from: testnet chains with CCTP V2 (Circle's contract-addresses page). */
+/**
+ * Where USDC can come from: EVM testnets with CCTP V2, each checked on chain (domain, contracts,
+ * USDC). Solana also routes to Stellar but needs its own reader; Circle has no Sui-to-Stellar route.
+ */
 export const CCTP_SOURCES = {
   baseSepolia: {
     name: 'Base Sepolia',
@@ -50,6 +53,16 @@ export const CCTP_SOURCES = {
     tokenMessenger: '0x8FE6B999Dc680CcFDD5Bf7EB0974218be2542DAA',
     usdc: '0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238',
     explorer: 'https://sepolia.etherscan.io',
+  },
+  arcTestnet: {
+    name: 'Arc',
+    domain: 26,
+    chainId: 5042002,
+    rpc: 'https://rpc.testnet.arc.io',
+    tokenMessenger: '0x8FE6B999Dc680CcFDD5Bf7EB0974218be2542DAA',
+    // USDC is Arc's gas token; this is its ERC-20 interface (6 decimals).
+    usdc: '0x3600000000000000000000000000000000000000',
+    explorer: 'https://explorer.testnet.arc.io',
   },
 } as const
 export type CctpSource = keyof typeof CCTP_SOURCES
@@ -196,7 +209,7 @@ export function viaForwarder(m: CctpMessage): boolean {
 }
 
 /*
- * Watching the source chains. Swipe reads Circle's Token Messenger logs on Base and Ethereum for
+ * Watching the source chains. Swipe reads Circle's Token Messenger logs on Base, Ethereum and Arc for
  * burns to Stellar through the forwarder, so money sent to a Swipe account arrives without
  * anyone telling Swipe about it.
  */
