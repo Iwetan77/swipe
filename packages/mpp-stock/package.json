@@ -1,0 +1,24 @@
+{
+  "name": "@swipe/mpp-stock",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The stock @stellar/mpp client, on a Stellar SDK that reads the current network, for proving that any MPP payer can pay a Swipe merchant.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@stellar/mpp": "0.7.1",
+    "@stellar/stellar-sdk": "16.4.1",
+    "mppx": "0.6.31",
+    "viem": "2.58.14"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "vitest": "^3.2.7"
+  }
+}

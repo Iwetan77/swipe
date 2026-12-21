@@ -32,6 +32,9 @@ importers:
       '@swipe/mcp':
         specifier: workspace:*
         version: link:packages/mcp
+      '@swipe/mpp-stock':
+        specifier: workspace:*
+        version: link:packages/mpp-stock
       '@swipe/sdk':
         specifier: workspace:*
         version: link:packages/sdk
@@ -199,6 +202,28 @@ importers:
       zod:
         specifier: 4.6.7
         version: 4.6.7
+    devDependencies:
+      '@types/node':
+        specifier: ^26.6.12
+        version: 26.6.12
+      vitest:
+        specifier: ^3.2.7
+        version: 3.2.7(@types/node@26.6.12)(lightningcss@1.33.0)(tsx@4.23.16)(yaml@2.9.1)
+
+  packages/mpp-stock:
+    dependencies:
+      '@stellar/mpp':
+        specifier: 0.7.1
+        version: 0.7.1(@stellar/stellar-sdk@16.4.1)(mppx@0.6.31)
+      '@stellar/stellar-sdk':
+        specifier: 16.4.1
+        version: 16.4.1
+      mppx:
+        specifier: 0.6.31
+        version: 0.6.31(@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.1.9)(zod@4.6.7))(express@5.3.0)(hono@4.13.27)(typescript@6.0.3)(viem@2.58.14)
+      viem:
+        specifier: 2.58.14
+        version: 2.58.14(mppx@0.6.31)(typescript@6.0.3)(zod@4.6.7)
     devDependencies:
       '@types/node':
         specifier: ^26.6.12
@@ -1133,6 +1158,10 @@ packages:
   '@simplewebauthn/browser@13.3.0':
     resolution: {integrity: sha512-BE/UWv6FOToAdVk0EokzkqQQDOWtNydYlY6+OrmiZ5SCNmb41VehttboTetUM3T/fr6EAFYVXjz4My2wg230rQ==}
 
+  '@stellar/js-xdr@4.0.0':
+    resolution: {integrity: sha512-+NmNa7Tk5BI5XFdy/6xGTqAN4J9a9KgCrCGhj2uEUTCBhLkch0M+QbKzNH8zEnejWe0p8w+0q5hUVX6L3OzoVA==}
+    engines: {node: '>=20.0.0', pnpm: '>=9.0.0'}
+
   '@stellar/js-xdr@5.0.0':
     resolution: {integrity: sha512-HBDNKnxr+ecdaEmbZ0mcKkirOF8tXXEbWSw34P3wT40Tn3g+u+cCH17xAWZymzscq8cojHB8340pR8QNVaD32w==}
     engines: {node: '>=22.0.0', pnpm: '>=10.0.0'}
@@ -1143,6 +1172,11 @@ packages:
     peerDependencies:
       '@stellar/stellar-sdk': ^15.1.0
       mppx: ^0.6.29
+
+  '@stellar/stellar-sdk@16.4.1':
+    resolution: {integrity: sha512-0kT+ShOUE6dc0smLEsajuizss1hvlGDsCooM88FqgxNOCKpY8IuQPzCs75RNKMSMITz+dX7KZ5qGhQ2EWGMTTg==}
+    engines: {node: '>=22.0.0'}
+    hasBin: true
 
   '@stellar/stellar-sdk@17.5.0':
     resolution: {integrity: sha512-jjxOLZOC/7EPK2ck8IRA5SpZzE4rqPeB7SwsPmzHwOw8rFDJY8v26ovMJTLcCXsbp9spvqqYkJrkGQSxTyhbWg==}
@@ -1303,6 +1337,13 @@ packages:
   axios@1.20.0:
     resolution: {integrity: sha512-r8aOh8j9cGKpgQAqpzrUHnSIc6a59Y3Xf/cv8sy1DrHCkZHzQGEuoq1tARk6qSyDdtQGSDgpb9kFlruzPvrgwg==}
 
+  base32.js@0.1.0:
+    resolution: {integrity: sha512-n3TkB02ixgBOhTvANakDb4xaMXnYUVkNoRFJjQflcqMQhyEKxEHdj3E6N8t8sUQ0mjH/3/JxzlXuz3ul/J90pQ==}
+    engines: {node: '>=0.12.0'}
+
+  base64-js@1.5.1:
+    resolution: {integrity: sha512-AKpaYlHn8t4SVbOHCy+b5+KKgvR4vrsD8vbvrbiQJps7fKDTkjkDry6ji0rUJjC0kzbNePLwzxq8iypo41qeWA==}
+
   baseline-browser-mapping@2.11.45:
     resolution: {integrity: sha512-jGxu1T0sEMbUclTZUWjvzFS07g157xXDJsNtift5Tj/j1anqGYRDV9YriaNBWImKyzOMvKS4VLP7azfl4D4gWQ==}
     engines: {node: '>=6.0.0'}
@@ -1314,6 +1355,9 @@ packages:
   body-parser@2.4.0:
     resolution: {integrity: sha512-Ifk1KcLrxaGt1occQagQNFNNOqRt1LFuehEnHHzB8Z6cRgIxRU1TBaiIsUiCdA+gy5PL7Y1IX31DNKkRmxtXjQ==}
     engines: {node: '>=18'}
+
+  buffer@6.0.3:
+    resolution: {integrity: sha512-FTiCpNxtwiZZHEZbcbTIcZjERVICn9yq/pDFkTl95/AxzD1naBctN7YO68riM/gLSDY7sdrMby8hofADYuuqOA==}
 
   bytes@3.1.2:
     resolution: {integrity: sha512-/Nf7TyzTx6S3yRJObOAV7956r8cr2+Oj8AC5dt8wSP3BQAoeX58NoHyCU8P8zGkNXStjTSi6fzO6F0pBdcYbEg==}
@@ -1707,6 +1751,9 @@ packages:
   iconv-lite@0.7.3:
     resolution: {integrity: sha512-IKXpvIzjnC9XTAUbVBcMfGS0EPaIXtW6v+zr+RRp+hqULEpo0owZax6wyRwPOJbWbzjYspQwusTsfVr0ifh4uQ==}
     engines: {node: '>=0.10.0'}
+
+  ieee754@1.2.1:
+    resolution: {integrity: sha512-dcyqhDvX1C46lXZcVqCpK+FtMRQVdIMN6/Df5js2zouUsqG7I6sFxitIC+7KYK29KdXOLHdu9zL4sFnoVQnqaA==}
 
   incur@0.4.26:
     resolution: {integrity: sha512-63lwOc8+o1VeFkIW3sWWMrDSP5Dd1NsvucUWyxLUk+DoNRiNl7cj481nlLdlboXkq+tqYPBSlV/7XbylS2S4BA==}
@@ -3091,13 +3138,39 @@ snapshots:
 
   '@simplewebauthn/browser@13.3.0': {}
 
+  '@stellar/js-xdr@4.0.0': {}
+
   '@stellar/js-xdr@5.0.0': {}
+
+  '@stellar/mpp@0.7.1(@stellar/stellar-sdk@16.4.1)(mppx@0.6.31)':
+    dependencies:
+      '@stellar/stellar-sdk': 16.4.1
+      mppx: 0.6.31(@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.1.9)(zod@4.6.7))(express@5.3.0)(hono@4.13.27)(typescript@6.0.3)(viem@2.58.14)
+      zod: 4.6.7
 
   '@stellar/mpp@0.7.1(@stellar/stellar-sdk@17.5.0)(mppx@0.6.31)':
     dependencies:
       '@stellar/stellar-sdk': 17.5.0
       mppx: 0.6.31(@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.1.9)(zod@4.6.7))(express@5.3.0)(hono@4.13.27)(typescript@6.0.3)(viem@2.58.14)
       zod: 4.6.7
+
+  '@stellar/stellar-sdk@16.4.1':
+    dependencies:
+      '@noble/ed25519': 3.3.0
+      '@noble/hashes': 2.5.1
+      '@stellar/js-xdr': 4.0.0
+      axios: 1.20.0
+      base32.js: 0.1.0
+      bignumber.js: 11.1.5
+      buffer: 6.0.3
+      commander: 14.0.3
+      eventsource: 4.1.1
+      feaxios: 0.0.23
+      smol-toml: 1.9.1
+      uint8array-extras: 1.6.0
+    transitivePeerDependencies:
+      - debug
+      - supports-color
 
   '@stellar/stellar-sdk@17.5.0':
     dependencies:
@@ -3306,6 +3379,10 @@ snapshots:
       - debug
       - supports-color
 
+  base32.js@0.1.0: {}
+
+  base64-js@1.5.1: {}
+
   baseline-browser-mapping@2.11.45: {}
 
   bignumber.js@11.1.5: {}
@@ -3323,6 +3400,11 @@ snapshots:
       type-is: 2.1.0
     transitivePeerDependencies:
       - supports-color
+
+  buffer@6.0.3:
+    dependencies:
+      base64-js: 1.5.1
+      ieee754: 1.2.1
 
   bytes@3.1.2: {}
 
@@ -3637,6 +3719,8 @@ snapshots:
   iconv-lite@0.7.3:
     dependencies:
       safer-buffer: 2.1.2
+
+  ieee754@1.2.1: {}
 
   incur@0.4.26:
     dependencies:
