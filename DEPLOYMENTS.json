@@ -86,6 +86,21 @@
       "hash": "7cfddcf4dd26fac5ffcfdb809502726ad4a2e1ce171b9ada89aa9973f81d5631",
       "what": "staff key pays the approved $0.70 (counts towards its spend)",
       "at": "2026-12-21T08:16:59.898Z"
+    },
+    "agentX402Pay": {
+      "hash": "8e4a61a942d61d5da344587c15c46c3a4287f3ecd667d5dc9b90637b961f76c0",
+      "what": "an agent key pays a $0.05 x402 route",
+      "at": "2026-12-21T08:29:09.909Z"
+    },
+    "agentApprove": {
+      "hash": "a4dc6853f1ee3653d26d515265ecc0202ffbade77b4c610cb19f854121e8879e",
+      "what": "the owner approves one $0.15 payment for the agent's key",
+      "at": "2026-12-21T08:29:34.579Z"
+    },
+    "agentX402Approved": {
+      "hash": "84d47a1d219014ebc852cf44f7ca09975fb6a44c46dc1f28ae08a9298184e3b3",
+      "what": "the agent pays the approved $0.15",
+      "at": "2026-12-21T08:29:34.581Z"
     }
   },
   "rejections": {
@@ -133,6 +148,11 @@
       "reason": "key has expired or does not cover this payment",
       "hash": "6f77e18f0aaa30aed785c77ff160f1af9ede6f70d792f09a339c93330288fa98",
       "at": "2026-12-21T08:19:45.917Z"
+    },
+    "agentOverLimit": {
+      "what": "an agent key past its $0.25 daily limit tries a $0.05 x402 route",
+      "reason": "over the limit for this period",
+      "at": "2026-12-21T08:29:51.405Z"
     }
   }
 }
