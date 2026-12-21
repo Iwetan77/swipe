@@ -1,0 +1,647 @@
+/* ---------- Keys: who else can spend, and how much ---------- */
+
+.keys {
+  display: grid;
+  gap: 22px;
+  max-width: 860px;
+}
+
+.keys-section {
+  margin: 6px 0 -8px;
+  font-family: var(--display);
+  font-size: 20px;
+  font-weight: 750;
+}
+
+.keys-quiet {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 15px;
+}
+
+/* New key tiles: three stickers in a row, one per kind. */
+.keys-new {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.keys-tile {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 14px 14px 16px;
+  border: var(--outline);
+  border-radius: var(--radius-card);
+  background: var(--white);
+  box-shadow: var(--lip-sm);
+  text-decoration: none;
+  transition:
+    transform 160ms var(--ease-out),
+    box-shadow 160ms var(--ease-out);
+}
+
+.keys-tile:active {
+  transform: translateY(3px);
+  box-shadow: 0 0 0 var(--ink);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .keys-tile:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 0 var(--ink);
+  }
+}
+
+.keys-tile-icon,
+.row-icon[data-kind] {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border: 2px solid var(--ink);
+  border-radius: 13px;
+  background: var(--tang-soft);
+  color: var(--ink);
+}
+
+.row-icon[data-kind] {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+}
+
+.keys-tile-icon[data-kind="agent"],
+.row-icon[data-kind="agent"] {
+  background: var(--gold-soft);
+}
+
+.keys-tile-icon[data-kind="card"],
+.row-icon[data-kind="card"] {
+  background: var(--green-soft);
+}
+
+.keys-tile-text {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.keys-tile-text strong {
+  font-family: var(--display);
+  font-size: 17px;
+}
+
+.keys-tile-text span {
+  color: var(--ink-2);
+  font-size: 13.5px;
+  line-height: 1.35;
+}
+
+.keys-tile-plus {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--cream);
+}
+
+/* A key on the list: its name, where it stands, and a meter of what it has used. */
+.keys-row {
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+}
+
+.keys-you .row-icon {
+  background: var(--ink);
+  color: var(--gold);
+  border-color: var(--ink);
+}
+
+.keys-meter {
+  display: block;
+  height: 6px;
+  margin-top: 7px;
+  max-width: 220px;
+  border-radius: 99px;
+  background: var(--hair);
+  overflow: hidden;
+}
+
+.keys-meter span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--tang);
+  transition: width 400ms var(--ease-out);
+}
+
+.keys-row-limit {
+  display: grid;
+  justify-items: end;
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+
+.keys-row-limit span {
+  font-family: var(--sans);
+  font-weight: 600;
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+
+.keys-row[data-frozen] .row-icon {
+  background: #dfe8f2;
+  color: #1d3a5c;
+}
+
+.keys-row[data-frozen] .keys-meter span {
+  background: #6f8aa8;
+}
+
+.keys-row[data-pending] {
+  opacity: 0.7;
+}
+
+/* An ask: a ticket torn off for the owner, with a swipe to approve it. */
+.keys-asks {
+  display: grid;
+  gap: 14px;
+}
+
+.keys-ask {
+  display: grid;
+  gap: 12px;
+  padding: 18px;
+  border: var(--outline);
+  border-radius: var(--radius-card);
+  background: var(--gold-soft);
+  box-shadow: var(--lip);
+}
+
+.keys-ask-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.keys-ask-who {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+}
+
+.keys-ask-amount {
+  font-family: var(--display);
+  font-size: 30px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.keys-ask-to {
+  margin: -6px 0 0;
+  color: var(--ink-2);
+}
+
+.keys-ask-foot {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* Freeze every key: a night panel, the one serious switch on the page. */
+.keys-freezeall {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 340px);
+  align-items: center;
+  gap: 18px;
+  padding: 20px;
+  border: var(--outline);
+  border-radius: var(--radius-card);
+  background: var(--night);
+  color: var(--on-night);
+  box-shadow: var(--lip);
+}
+
+.keys-freezeall h2 {
+  margin: 0 0 4px;
+  font-family: var(--display);
+  font-size: 20px;
+}
+
+.keys-freezeall p {
+  margin: 0;
+  color: var(--on-night-2);
+}
+
+.keys-freezeall .keys-quiet,
+.keys-freezeall .error {
+  grid-column: 1 / -1;
+}
+
+.keys-freezeall .keys-quiet {
+  color: var(--on-night-2);
+}
+
+.keys-freezeall[data-frozen] {
+  background: #1d3a5c;
+}
+
+/* The ink tone: for swipes that stop something. Cream track, ink cover, ink thumb. */
+.swipe[data-tone="ink"] {
+  background: var(--gold);
+}
+
+.swipe[data-tone="ink"] .swipe-foil {
+  background: var(--white);
+  color: var(--ink);
+}
+
+.swipe[data-tone="ink"] .swipe-thumb {
+  background: var(--ink);
+  color: var(--gold);
+}
+
+.keys-freezeall .swipe[data-tone="ink"] {
+  border-color: var(--on-night);
+  box-shadow: 0 5px 0 #000;
+}
+
+.keys-freezeall .swipe[data-tone="ink"] .swipe-thumb {
+  border-color: var(--ink);
+}
+
+/* How keys work: three plain promises. */
+.keys-how ul {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.keys-how li {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  padding: 16px;
+  border: 2px dashed var(--ink-2);
+  border-radius: var(--radius-card);
+  color: var(--ink-2);
+  font-size: 14.5px;
+  line-height: 1.45;
+}
+
+.keys-how li > svg {
+  color: var(--tang);
+}
+
+.keys-how strong {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: 16.5px;
+}
+
+/* ---------- New key ---------- */
+
+.keys-newpage {
+  max-width: 620px;
+}
+
+.keys-form {
+  display: grid;
+  gap: 18px;
+}
+
+.keys-kinds {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.keys-kind {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 14px 8px;
+  border: var(--outline);
+  border-radius: var(--radius);
+  background: var(--white);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.keys-kind input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.keys-kind:has(input:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.keys-kind[data-on] {
+  background: var(--tang);
+  box-shadow: var(--lip-sm);
+}
+
+.keys-limit {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 12px;
+}
+
+.keys-period {
+  margin: 0;
+  min-width: 0;
+}
+
+.keys-two {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.keys-form textarea {
+  width: 100%;
+  padding: 12px 14px;
+  border: var(--outline);
+  border-radius: var(--radius);
+  background: var(--white);
+  color: var(--ink);
+  font: inherit;
+  font-family: var(--mono);
+  font-size: 14px;
+  resize: vertical;
+}
+
+.keys-form textarea::placeholder {
+  font-family: var(--sans);
+  color: var(--ink-2);
+}
+
+/* The secret, shown once. */
+.keys-made {
+  max-width: 560px;
+}
+
+.keys-made-card {
+  display: grid;
+  gap: 16px;
+  padding: 24px;
+  border: var(--outline);
+  border-radius: var(--radius-card);
+  background: var(--white);
+  box-shadow: var(--lip);
+}
+
+.keys-made-card h1 {
+  margin: 0;
+  font-family: var(--display);
+  font-size: 32px;
+}
+
+.keys-made-card p {
+  margin: 0;
+  color: var(--ink-2);
+}
+
+.keys-made-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-self: start;
+  padding: 5px 12px;
+  border: 2px solid var(--ink);
+  border-radius: 99px;
+  background: var(--green-soft);
+  color: var(--green);
+  font-weight: 700;
+}
+
+.keys-use {
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+  border-radius: var(--radius);
+  background: var(--ground);
+}
+
+.keys-use h2 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.keys-use pre,
+.keydetail-agent pre {
+  margin: 0;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--night);
+  color: var(--on-night);
+  font-size: 13px;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.keys-saved {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 650;
+}
+
+.keys-saved input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--tang);
+}
+
+/* ---------- One key ---------- */
+
+.keydetail {
+  max-width: 720px;
+}
+
+/* The key as a card: what it has left, big, on its kind's colour. */
+.keyhero {
+  position: relative;
+  display: grid;
+  gap: 6px;
+  padding: 22px 24px 24px;
+  border: var(--outline);
+  border-radius: var(--radius-card);
+  background: var(--tang);
+  color: var(--ink);
+  box-shadow: var(--lip);
+  overflow: hidden;
+}
+
+.keyhero[data-kind="agent"] {
+  background: var(--gold);
+}
+
+.keyhero[data-kind="card"] {
+  background: var(--night);
+  color: var(--on-night);
+}
+
+.keyhero[data-frozen] {
+  background: #dfe8f2;
+  color: #1d3a5c;
+}
+
+.keyhero-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.keyhero-kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.keyhero h1 {
+  margin: 4px 0 0;
+  font-family: var(--display);
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.keyhero-amount {
+  margin: 4px 0 0;
+  font-family: var(--display);
+  font-size: clamp(54px, 12vw, 80px);
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.keyhero-sign,
+.keyhero-cents {
+  font-size: 0.45em;
+  vertical-align: 0.9em;
+  letter-spacing: 0;
+}
+
+.keyhero-sub {
+  margin: 0;
+  font-weight: 650;
+  opacity: 0.85;
+}
+
+.keyhero-meter {
+  display: block;
+  height: 10px;
+  margin-top: 10px;
+  border: 2px solid currentColor;
+  border-radius: 99px;
+  overflow: hidden;
+}
+
+.keyhero-meter span {
+  display: block;
+  height: 100%;
+  background: currentColor;
+  transition: width 500ms var(--ease-out);
+}
+
+.keyhero-chip-frozen {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: #1d3a5c;
+  color: #fff;
+}
+
+.keydetail-freeze {
+  display: grid;
+  gap: 10px;
+}
+
+.keydetail-sub {
+  margin: 18px 0 8px;
+  font-size: 15px;
+}
+
+.keydetail-payees {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.keydetail-payees li {
+  padding: 5px 10px;
+  border: 2px solid var(--ink);
+  border-radius: 99px;
+  background: var(--white);
+  font-size: 13.5px;
+}
+
+.keydetail-agent {
+  display: grid;
+  gap: 12px;
+}
+
+.keydetail-agent p {
+  margin: 0;
+  color: var(--ink-2);
+}
+
+.keydetail-remove {
+  justify-self: start;
+  color: var(--error);
+}
+
+@media (max-width: 760px) {
+  .keys-new,
+  .keys-how ul {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .keys-freezeall {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .keys-two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .keys-limit {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .keys-tile,
+  .keys-meter span,
+  .keyhero-meter span {
+    transition: none;
+  }
+}

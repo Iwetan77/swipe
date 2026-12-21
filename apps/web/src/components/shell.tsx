@@ -12,6 +12,7 @@ import { SwipeMark } from './swipe-mark'
 const TABS: { href: string; label: string; icon: IconName }[] = [
   { href: '/dashboard', label: 'Today', icon: 'home' },
   { href: '/dashboard/payments', label: 'Payments', icon: 'list' },
+  { href: '/dashboard/keys', label: 'Keys', icon: 'key' },
 ]
 
 const current = (path: string, href: string) =>
@@ -98,6 +99,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           <span>Charge</span>
         </Link>
         {tab(TABS[1] as (typeof TABS)[number], 'dock')}
+        {tab(TABS[2] as (typeof TABS)[number], 'dock')}
       </nav>
     </div>
   )
