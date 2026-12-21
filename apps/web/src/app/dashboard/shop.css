@@ -90,18 +90,27 @@
 
 .rail-foot {
   display: grid;
-  justify-items: start;
-  gap: 8px;
   margin-top: auto;
-  padding: 0 6px;
+}
+
+/* Settings sits at the foot of the rail, with the business it belongs to under it. */
+.rail-settings {
+  min-height: 60px;
+}
+
+.rail-settings-text {
+  display: grid;
+  min-width: 0;
+  line-height: 1.25;
 }
 
 .rail-biz {
-  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-weight: 650;
+  color: var(--on-card-2);
+  font-size: 13px;
+  font-weight: 550;
 }
 
 /* ---------- Top bar and dock (phones) ---------- */
@@ -141,21 +150,30 @@
     text-decoration: none;
   }
 
-  .shop-top-end {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    min-width: 0;
+  .shop-settings {
+    display: grid;
+    place-items: center;
+    width: 46px;
+    height: 46px;
     margin-left: auto;
+    border: 2px solid var(--ink);
+    border-radius: 14px;
+    background: var(--white);
+    color: var(--ink);
+    box-shadow: var(--lip-sm);
+    transition:
+      transform 90ms var(--ease-out),
+      box-shadow 90ms var(--ease-out);
   }
 
-  /* The page under it already leads with the business's name; the bar keeps only the network. */
-  .shop-biz {
-    display: none;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-weight: 650;
+  .shop-settings:active {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 var(--ink);
+  }
+
+  .shop-settings[aria-current="page"] {
+    background: var(--ink);
+    color: var(--tang);
   }
 
   .shop-main {

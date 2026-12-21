@@ -5,7 +5,6 @@ import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { createContext, useContext, useEffect } from 'react'
 import type { Business } from '@/lib/api'
-import { isTestnet } from '@/lib/format'
 import { useBusiness } from '@/lib/session'
 import { SwipeMark } from './swipe-mark'
 
@@ -35,6 +34,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const business = useBusiness()
   const path = usePathname()
   const router = useRouter()
+  const settingsOn = path.startsWith('/dashboard/settings')
 
   useEffect(() => {
     if (business === null) router.replace('/start')
@@ -69,8 +69,17 @@ export function Shell({ children }: { children: React.ReactNode }) {
           {TABS.map((t) => tab(t, 'rail'))}
         </nav>
         <div className="rail-foot">
-          {business ? <p className="rail-biz">{business.name}</p> : null}
-          {isTestnet ? <span className="net">Testnet</span> : null}
+          <Link
+            href="/dashboard/settings"
+            className="rail-tab rail-settings"
+            aria-current={settingsOn ? 'page' : undefined}
+          >
+            <Icon name="settings" size={22} />
+            <span className="rail-settings-text">
+              <span>Settings</span>
+              {business ? <span className="rail-biz">{business.name}</span> : null}
+            </span>
+          </Link>
         </div>
       </aside>
 
@@ -78,10 +87,14 @@ export function Shell({ children }: { children: React.ReactNode }) {
         <Link href="/" className="shop-brand" aria-label="Swipe home">
           <SwipeMark />
         </Link>
-        <div className="shop-top-end">
-          {business ? <span className="shop-biz">{business.name}</span> : null}
-          {isTestnet ? <span className="net">Testnet</span> : null}
-        </div>
+        <Link
+          href="/dashboard/settings"
+          className="shop-settings"
+          aria-label="Settings"
+          aria-current={settingsOn ? 'page' : undefined}
+        >
+          <Icon name="settings" size={22} />
+        </Link>
       </header>
 
       <main className="shop-main">
