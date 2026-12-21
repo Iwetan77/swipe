@@ -266,4 +266,60 @@ test('charge takes a payment, checkout pays by swipe, tape updates live', async 
   await keys.getByRole('link', { name: 'Settings' }).click()
   await expect(keys.locator('.settings-net-row').first()).toBeVisible()
   await keys.screenshot({ path: `${SHOTS}/settings-390.png` })
+
+  // ---- Invoices: billed to one person, paid by another through a 24-hour link ----
+  await deskPage.goto('/dashboard/invoices')
+  await expect(deskPage.getByText('No invoices yet')).toBeVisible()
+  await deskPage.getByRole('link', { name: 'New invoice' }).click()
+  await deskPage.getByLabel('Bill to').fill('Kola Foods')
+  await deskPage.getByLabel('Item 1', { exact: true }).fill('Sourdough, wholesale')
+  await deskPage.getByLabel('Qty', { exact: true }).fill('4')
+  await deskPage.getByLabel('Price each', { exact: true }).fill('0.50')
+  await deskPage.getByLabel('Note on the invoice (optional)').fill('Thanks, Kola!')
+  await expect(deskPage.locator('.invnew-total strong')).toHaveText('$2.00')
+  await deskPage.screenshot({ path: `${SHOTS}/invoice-new-1440.png`, fullPage: true })
+  await deskPage.getByRole('button', { name: 'Send invoice' }).click()
+  await expect(deskPage.locator('.invdoc-number')).toContainText('INV-0001')
+  await deskPage.screenshot({ path: `${SHOTS}/invoice-1440.png`, fullPage: true })
+  const billLink = await deskPage.locator('.copy[data-value*="/pay/"]').getAttribute('data-value')
+  expect(billLink).toBeTruthy()
+
+  // The person billed opens it and asks someone else to pay.
+  const billed = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    deviceScaleFactor: 2,
+  })
+  const kola = await billed.newPage()
+  await kola.goto(billLink as string)
+  await expect(kola.getByText('Swipe to pay $2.00')).toBeVisible()
+  await kola.locator('.pay-invoice summary').click()
+  await expect(kola.locator('.pay-invoice-lines')).toContainText('Sourdough, wholesale × 4')
+  await kola.locator('.pay-invoice').evaluate((el) => el.scrollIntoView({ block: 'center' }))
+  await kola.screenshot({ path: `${SHOTS}/invoice-checkout-390.png` })
+  await kola.getByRole('button', { name: 'Ask someone else to pay' }).click()
+  await kola.getByLabel('Your name').fill('Kola')
+  await kola.getByLabel('A note for them (optional)').fill('Uncle, could you cover the bread?')
+  await kola.getByRole('button', { name: 'Make the link' }).click()
+  const askLink = await kola.locator('.copy[data-value*="/p/"]').getAttribute('data-value')
+  expect(askLink).toMatch(/\/p\/pl_/)
+  await kola.locator('.pay-ask').evaluate((el) => el.scrollIntoView({ block: 'center' }))
+  await kola.screenshot({ path: `${SHOTS}/invoice-ask-390.png` })
+
+  // The relative opens that link on their own phone (with a Swipe account) and swipes.
+  await payPage.goto(askLink as string)
+  await expect(payPage.getByText('Kola asked you to pay this')).toBeVisible()
+  await expect(payPage.getByText('Uncle, could you cover the bread?')).toBeVisible()
+  await payPage.screenshot({ path: `${SHOTS}/invoice-pay-for-someone-390.png` })
+  await swipe(payPage)
+  await expect(payPage.locator('.paid-word')).toBeVisible({ timeout: 240_000 })
+
+  // The business sees it paid, and by whose link.
+  await deskPage.reload()
+  await expect(deskPage.locator('.invdoc-status')).toHaveText('Paid', { timeout: 60_000 })
+  await expect(deskPage.locator('.invdoc-links')).toContainText('Kola asked someone to pay')
+  await deskPage.screenshot({ path: `${SHOTS}/invoice-paid-1440.png`, fullPage: true })
+  await deskPage.goto('/dashboard/invoices')
+  await expect(deskPage.locator('.invoice-row')).toContainText('Kola Foods')
+  await deskPage.screenshot({ path: `${SHOTS}/invoices-1440.png`, fullPage: true })
+  await billed.close()
 })
