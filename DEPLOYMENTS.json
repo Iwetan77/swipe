@@ -94,19 +94,19 @@
       "at": "2026-12-21T08:16:59.898Z"
     },
     "agentX402Pay": {
-      "hash": "d2c85c43d167b4c093cb7e2b2eae25218b8e86013f2087e924bedb09c6a5813f",
+      "hash": "01141e128f1125c29bddf7cb76824f8e49d27c0eb518af8cd50d18e228359a2d",
       "what": "an agent key pays a $0.05 x402 route",
-      "at": "2026-12-21T18:49:32.816Z"
+      "at": "2026-12-21T19:16:37.633Z"
     },
     "agentApprove": {
-      "hash": "b16596df69d040afe925a7a3fa3e9e06abcb5836a6a7d0115888b55c3dc0520e",
+      "hash": "5d93608afcfff165126666af6c1382dc83126bbdeeb26374341093fb594e9018",
       "what": "the owner approves one $0.15 payment for the agent's key",
-      "at": "2026-12-21T18:49:57.228Z"
+      "at": "2026-12-21T19:17:01.605Z"
     },
     "agentX402Approved": {
-      "hash": "8021e8e38402585caa2749f93c8a4cf5a20143dde93c77419c0375cd151e96e6",
+      "hash": "4e185c34314e3e6b6d1b3574aef4d1c161426258e0f3a706dab5a4de6a8daad2",
       "what": "the agent pays the approved $0.15",
-      "at": "2026-12-21T18:49:57.229Z"
+      "at": "2026-12-21T19:17:01.607Z"
     },
     "webPayoutBatch": {
       "hash": "ecb6df36ce9c6852485e6df6629a33bc8a695a791ec82a34de8c23fc91f29b35",
@@ -124,9 +124,9 @@
       "at": "2026-12-21T17:55:33.005Z"
     },
     "agentMcpPay": {
-      "hash": "adf81280f9ef68dcdb3d344f93366934996536be37b34aaf9d72eb7816a6645f",
+      "hash": "4f3a78c6f3e1821c1753191439ff1d0c06c118b15e77fc44d5342f14728d3544",
       "what": "an AI client pays a $0.05 x402 route through Swipe's MCP server, with an agent key",
-      "at": "2026-12-21T18:50:16.682Z"
+      "at": "2026-12-21T19:17:22.411Z"
     },
     "mppAgentPay": {
       "hash": "e233c7f75bbc7ea5b1cc0544dfbba267bf67252d63a01e4d24c471a05ca0f3e3",
@@ -188,7 +188,7 @@
     "agentOverLimit": {
       "what": "an agent key past its $0.25 daily limit tries a $0.05 x402 route (through MCP)",
       "reason": "over the limit for this period",
-      "at": "2026-12-21T18:50:19.281Z"
+      "at": "2026-12-21T19:17:25.503Z"
     },
     "movePayoutReplay": {
       "what": "the same payout batch id submitted again (simulation)",
