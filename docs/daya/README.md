@@ -50,5 +50,22 @@ only on `deposit.completed`; dedupe by the envelope `id`
 - Minimum NGN payout: ₦100. Bank transfer fee 1%, capped at ₦100
   ([fees](https://docs.daya.co/api-reference/fees/get-fees.md)).
 
+## Response shapes Swipe relies on
+
+- `GET /v1/banks` wraps its list in `data`; `POST /v1/quotes`, `POST /v1/funding-accounts` and
+  `GET /v1/deposits/{id}` return the object itself. `GET /v1/deposits` returns `data` plus paging
+  ([list deposits](https://docs.daya.co/api-reference/deposits/list-deposits.md)).
+- A crypto funding account's `instructions[]` carry `address` and `chain`
+  ([create funding account](https://docs.daya.co/api-reference/funding-accounts/create-funding-account.md)).
+- Quote `fees[]` are `{type, amount, currency}`; `BANK_PAYOUT` and `DEPOSIT` are in NGN
+  ([quotes](https://docs.daya.co/api-reference/quotes/create-quote.md)).
+- Deposit `status`: `RECEIVED`, `PROCESSING`, `REQUIRES_REVIEW`, `COMPLETED`, `FAILED`,
+  `REVERSED`. Only `COMPLETED` is final money
+  ([get deposit](https://docs.daya.co/api-reference/deposits/get-deposit.md)).
+- Deposits can't be filtered by funding account: Swipe lists recent crypto deposits and matches
+  `funding_account_id` itself.
+- Webhook envelope: `{id, event, data, timestamp}`; `data.funding_account_id` links a deposit to
+  its funding account ([events](https://docs.daya.co/api-reference/webhooks/events.md)).
+
 Not read yet, to check before going live: customer creation and KYC tiers, the webhook
-secret's source, and the full deposit status list.
+secret's source, the exact `chain` value names, and the funding account's own status list.
