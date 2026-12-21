@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { charge } from '@stellar/mpp/charge'
-import { Method, Receipt } from 'mppx'
+import { Expires, Method, Receipt } from 'mppx'
 import { Mppx } from 'mppx/server'
 import { toBaseUnits } from './money.js'
 
@@ -84,11 +84,19 @@ function swipeStellarCharge(o: SwipeMppOptions) {
   })
 }
 
+/**
+ * How long a challenge stays open. A payer signs its authorization until the challenge lapses,
+ * and Swipe accepts authorizations up to five minutes out, so this stays well inside that.
+ */
+export const challengeExpires = () => Expires.minutes(2)
+
 /** What a route needs from an MPP server: a challenge, or the paid request with its receipt. */
 export interface MppCharger {
   charge(o: {
     amount: string
     description?: string
+    /** When the challenge lapses (RFC 3339). */
+    expires?: string
   }): (
     request: Request,
   ) => Promise<

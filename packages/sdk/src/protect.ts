@@ -4,7 +4,7 @@ import { paymentMiddleware, x402ResourceServer } from '@x402/hono'
 import { ExactStellarScheme } from '@x402/stellar/exact/server'
 import type { MiddlewareHandler } from 'hono'
 import { toBaseUnits } from './money.js'
-import { type MppNetwork, swipeMpp } from './mpp.js'
+import { challengeExpires, type MppNetwork, swipeMpp } from './mpp.js'
 
 /** A route's price: "$0.05" or "0.05" in dollars (USDC), or an amount in USDC or EURC. */
 export type RoutePrice = string | { amount: string; asset: 'USDC' | 'EURC' }
@@ -89,7 +89,11 @@ export function protectRoute(
     })
     const { x402, mpp, amount } = await ready
     if (!mpp) return x402(c, next)
-    const charge = mpp.charge({ amount, description: extra.description })
+    const charge = mpp.charge({
+      amount,
+      description: extra.description,
+      expires: challengeExpires(),
+    })
 
     // Paid with MPP: Swipe settles it, then the route runs and the receipt rides on its answer.
     if (/^Payment\s/i.test(c.req.header('authorization') ?? '')) {
@@ -98,6 +102,12 @@ export function protectRoute(
       await next()
       c.res = result.withReceipt(c.res)
       return
+    }
+    // An MPP client says so up front (Accept-Payment): it gets MPP's challenge alone, since some
+    // MPP clients read every 402 header and stop at an x402 offer for a network they don't know.
+    if (acceptsStellarCharge(c.req.header('accept-payment'))) {
+      const offer = await charge(c.req.raw)
+      if (offer.status === 402) return offer.challenge
     }
     // Paid with x402, or not paid yet: x402 answers; an unpaid 402 also carries MPP's challenge.
     const out = await x402(c, next)
@@ -112,4 +122,26 @@ export function protectRoute(
     if (out instanceof Response) return both
     c.res = both
   }
+}
+
+/**
+ * Whether an `Accept-Payment` header (MPP) takes the `stellar` method's `charge` intent. The most
+ * specific entry decides, so `stellar/charge;q=0` opts out even beside a wildcard.
+ */
+export function acceptsStellarCharge(header: string | undefined): boolean {
+  if (!header) return false
+  let best: { specificity: number; q: number } | null = null
+  for (const part of header.split(',')) {
+    const [kind = '', ...params] = part.trim().split(';')
+    const [method = '', intent = ''] = kind.trim().split('/')
+    if (!(method === 'stellar' || method === '*') || !(intent === 'charge' || intent === '*'))
+      continue
+    const q = params.map((p) => p.trim()).find((p) => p.startsWith('q='))
+    const entry = {
+      specificity: (method === 'stellar' ? 2 : 0) + (intent === 'charge' ? 1 : 0),
+      q: q === undefined ? 1 : Number(q.slice(2)),
+    }
+    if (!best || entry.specificity > best.specificity) best = entry
+  }
+  return best !== null && best.q > 0
 }
