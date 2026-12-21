@@ -9,7 +9,7 @@ Swipe adds only what those don't do. Contract ids on testnet are in `DEPLOYMENTS
 | ---------------- | ---------------------------- | ------------------- |
 | Invoice registry | `contracts/invoice-registry` | deployed to testnet |
 | Spend policy     | `contracts/spend-policy`     | deployed to testnet |
-| Payout batch     | `contracts/payout-batch`     | Phase 6             |
+| Payout batch     | `contracts/payout-batch`     | deployed to testnet |
 
 ---
 
@@ -211,3 +211,55 @@ New ideas on top of the registry's:
   the closure, which here stops the contract with `NotInstalled`.
 - **Struct update syntax** in the tests: `ContextRule { id: 4, ..s.rule.clone() }` makes a copy
   with one field changed.
+
+---
+
+## Payout batch
+
+**What it's for.** A business pays many people at once: staff on payday, suppliers at month
+end, a stack of refunds. Without this contract that is one transaction per person, each signed
+and each paid for. With it, the business signs one call, `pay(from, batch, token, lines)`, and
+every line is paid inside it.
+
+**How a line can fail without spoiling the batch.** Each line is its own token transfer, made
+with `try_transfer`. If the token refuses one (the payee's account can't hold USDC yet, or the
+issuer has frozen it), the chain undoes that one transfer and hands the refusal back; the
+contract records the line as failed and goes on to the next. The money for a failed line never
+leaves the business. Every line gets a `payout_line` event that says `paid: true` or `false`, so
+the business sees exactly who was paid and who wasn't, from the chain itself. A `payout_done`
+event closes the batch with the counts and the total paid.
+
+**What it refuses outright** (nobody is paid):
+
+| Error               | When                                                        |
+| ------------------- | ----------------------------------------------------------- |
+| `AlreadyRun` (1)    | this business already ran a batch with this id              |
+| `Empty` (2)         | no lines                                                    |
+| `TooManyLines` (3)  | more than 60 lines, to stay inside one transaction's budget |
+| `InvalidAmount` (4) | any line's amount is zero or negative                       |
+
+**Why a batch id.** A payroll run that times out on the network gets retried. The batch id
+(chosen by Swipe's API, once per batch) is stored with the batch's totals, so the second
+attempt is refused instead of paying everyone twice. `get(from, batch)` reads those totals back.
+
+**Who signs.** Only the business: `from.require_auth()`. That one authorization covers each
+transfer inside the call, with these payees and amounts, and nothing else.
+
+### Rust notes: payout batch
+
+New ideas on top of the other two contracts':
+
+- **`try_` calls.** Every generated client has a `try_` twin of each function:
+  `client.try_transfer(...)` returns a `Result` instead of stopping the contract when the token
+  says no. The outer `Result` says whether the call itself ran, the inner one what the token
+  returned, so `matches!(r, Ok(Ok(())))` means "it ran and succeeded".
+- **`for (index, line) in lines.iter().enumerate()`** walks a list and counts as it goes, like
+  `lines.forEach((line, index) => …)`. `index as u32` converts the count to the type the event
+  uses.
+- **Checking before acting.** The amounts are checked in a first loop, before anyone is paid,
+  so a typo refuses the batch instead of paying half of it.
+- **`overflow-checks = true`** in the release profile (workspace `Cargo.toml`) makes `+=` on the
+  total stop the contract on overflow instead of wrapping round to a small number.
+- **Test token flags.** In the tests, `sac.issuer().set_flag(IssuerFlags::RevocableFlag)` makes
+  the test dollar revocable like real USDC, so `set_authorized(&payee, &false)` can freeze one
+  payee and prove a refused line moves nothing.
