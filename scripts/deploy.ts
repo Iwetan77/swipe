@@ -15,6 +15,7 @@ import { loadEnv, NETWORK, PASSPHRASE, RPC_URL, testnetKey } from './lib/env.js'
 const CONTRACTS: Record<string, string> = {
   invoiceRegistry: 'invoice-registry',
   spendPolicy: 'spend-policy',
+  payoutBatch: 'payout-batch',
 }
 
 loadEnv()

@@ -12,6 +12,12 @@
       "wasmHash": "47cc549e9418b6ab38a4189fd9ccdc07df57df443799de70fa05a8425c4e1073",
       "deployTx": "9c54813b22f917cc820e90c4844f211527846e3e458d42bb4a5eb3323c4f820e",
       "at": "2026-12-21T06:59:55.298Z"
+    },
+    "payoutBatch": {
+      "id": "CABES52H3TQD4SQKACZVW6D3ON5YPVZICHBJ2QCVS23CXDCFPJQ7SI4F",
+      "wasmHash": "4834c1ff509205179ddc1561b034359ea619a5a2638c6d694e5010c06e529ed9",
+      "deployTx": "01068b9128dd3bfc74df40779ce0efeb8e0d0a8e6601251688c1560335b7949f",
+      "at": "2026-12-21T17:27:51.883Z"
     }
   },
   "external": {
@@ -63,9 +69,9 @@
       "at": "2026-12-19T21:45:44.354Z"
     },
     "webCheckoutPay": {
-      "hash": "04f56f1920af6562b3c234c5a896a55fdd83814c2475f2a3ad728adc4d059470",
+      "hash": "4002725e1bffa9f77a3d69b41c0854b397dacf2de13de1118259bc425a37fa22",
       "what": "browser passkey account pays a charge by swipe (Phase 4 web gate)",
-      "at": "2026-12-21T12:38:48.178Z"
+      "at": "2026-12-21T17:35:01.830Z"
     },
     "controlInsideLimit": {
       "hash": "76d17f3f6b9a1f30e6c9a3fc0127d020ad04139aebab39acbbb84820643f6c11",
