@@ -5,6 +5,45 @@ Format: **decision**, why, cost.
 
 ---
 
+### 2026-12-21: Swipe's spend policy does the per-period limit itself
+
+**Decision.** One policy contract per key holds the limit, cap, allowlist, approval threshold,
+approvals and both freezes. OpenZeppelin's spending-limit policy isn't attached.
+**Why.** An approved payment must skip the limit but still count towards it, and the cap must
+beat an approval. Those rules only work if the limit lives in the same contract as the
+approvals. One policy also means one install per key and one place to read a key's state. Our
+periods are fixed and back to back (one number to store) instead of OpenZeppelin's rolling
+history, which caps at 815 payments per period.
+**Cost.** We don't reuse OpenZeppelin's limit code. Ours is covered by unit tests and by the
+testnet gate.
+
+### 2026-12-21: Owner approvals are on-chain, for one exact payment
+
+**Decision.** Above a key's threshold, the owner approves "this payee, this amount, once" with
+their passkey (`approve`), and the key then makes that payment itself. Approvals expire and at
+most ten can wait at once.
+**Why.** The payment still comes from the key and lands in its spend history, so the record of
+what each key spent stays whole. An approval can't be reused for a different amount or payee.
+**Cost.** Two transactions for a big payment (approve, then pay) instead of one.
+
+### 2026-12-21: The spend policy carries copies of OpenZeppelin's account types
+
+**Decision.** `ContextRule`, `ContextRuleType` and `Signer` are declared in the contract with the
+same fields and variants as stellar-accounts v0.8.
+**Why.** stellar-accounts 0.8.0 is built on soroban-sdk 28; we're on 30, and types from two SDK
+versions can't mix. Values are encoded by name on-chain, so the copies decode what the account
+sends; the testnet gate proves it end to end.
+**Cost.** If OpenZeppelin changes those types, our copies must change too.
+
+### 2026-12-21: Refusals are proved with real failed transactions
+
+**Decision.** The control gate has a key sign a payment while it is allowed, then changes the
+situation (freeze, payee removed, the key expires, the limit used up) and submits the signed
+payment. The ledger records the failure, and the hash goes in `DEPLOYMENTS.json`.
+**Why.** A refused simulation only shows what a node predicted. A failed transaction shows the
+chain itself refused, which anyone can check on an explorer.
+**Cost.** Failed transactions still pay a fee (testnet XLM, from a throwaway fee payer).
+
 ### 2026-12-20: "Charge", not "till"; a summary endpoint; cancel closes the invoice on-chain
 
 **Decision.** The merchant screen is `/charge`. `GET /v1/summary?tz=` returns today's total,
