@@ -1,0 +1,135 @@
+/* ---------- Cash out: USDC to naira in a bank ---------- */
+
+.cashout {
+  display: grid;
+  gap: 22px;
+  max-width: 640px;
+}
+
+.cashout-form {
+  display: grid;
+  gap: 16px;
+}
+
+.cashout-two {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 14px;
+}
+
+.cashout-amount {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 16px;
+  border: var(--outline);
+  border-radius: var(--radius);
+  background: var(--white);
+}
+
+.cashout-amount span {
+  font-family: var(--display);
+  font-size: 28px;
+  font-weight: 800;
+}
+
+.field .cashout-amount input {
+  flex: 1;
+  min-width: 0;
+  min-height: 60px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-family: var(--display);
+  font-size: 28px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  box-shadow: none;
+}
+
+.field .cashout-amount input:focus {
+  outline: none;
+}
+
+.cashout-amount:focus-within {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.field select {
+  min-height: 54px;
+  padding: 0 14px;
+  border: var(--outline);
+  border-radius: var(--radius);
+  background: var(--white);
+  color: var(--ink);
+  font: inherit;
+}
+
+.cashout-holder {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 22px;
+  margin: -6px 0 0;
+  color: var(--green);
+  font-weight: 700;
+}
+
+.cashout-quote {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: baseline;
+  gap: 4px 12px;
+  padding: 16px 18px;
+  border: 2.5px dashed var(--ink);
+  border-radius: var(--radius);
+  background: var(--cream);
+}
+
+.cashout-quote span {
+  font-weight: 650;
+}
+
+.cashout-quote strong {
+  justify-self: end;
+  font-family: var(--display);
+  font-size: 30px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.cashout-quote small {
+  grid-column: 1 / -1;
+  justify-self: end;
+  color: var(--ink-2);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.cashout-list {
+  display: grid;
+  gap: 12px;
+}
+
+.cashout-list h2 {
+  font-family: var(--display);
+  font-size: 20px;
+  font-weight: 750;
+}
+
+.cashout-row[data-state="paid"] .row-icon {
+  background: var(--green-soft);
+  color: var(--green);
+}
+
+.cashout-row[data-state="failed"] .row-amount {
+  color: var(--ink-2);
+  text-decoration: line-through;
+}
+
+@media (max-width: 640px) {
+  .cashout-two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

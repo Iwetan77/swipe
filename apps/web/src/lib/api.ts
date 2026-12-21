@@ -285,3 +285,32 @@ export interface Payout {
   sent_at: string | null
   settled_at: string | null
 }
+
+/** A cash-out to a Nigerian bank. `live: false` means the sandbox: no money moved. */
+export interface CashOut {
+  id: string
+  object: 'cash_out'
+  provider: 'daya' | 'sandbox'
+  live: boolean
+  state: 'awaiting_deposit' | 'processing' | 'paid' | 'failed'
+  usdc: string
+  ngn: string
+  rate: string
+  fee_ngn: string
+  bank: { code: string; name: string }
+  account_number: string
+  account_name: string
+  deposit: { address: string; chain: string }
+  created_at: string
+  updated_at: string
+}
+
+export interface CashOutQuote {
+  usdc: string
+  ngn: string
+  rate: string
+  fee_ngn: string
+  expires_at: string
+  provider: 'daya' | 'sandbox'
+  live: boolean
+}
