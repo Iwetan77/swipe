@@ -8,5 +8,5 @@
     "moduleResolution": "Bundler",
     "verbatimModuleSyntax": false
   },
-  "include": ["src", "lib"]
+  "include": ["src"]
 }

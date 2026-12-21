@@ -1,6 +1,5 @@
-import { glyphs } from '../lib/glyphs'
+import { glyphs } from './glyphs'
 
-/** Swipe's own drawings, added during the hackathon. */
 const swipeGlyphs = {
   // A cog: a ring with eight teeth.
   settings: [
