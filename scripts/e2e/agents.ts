@@ -14,6 +14,8 @@
  */
 import '../lib/load-env.js'
 import { serve } from '@hono/node-server'
+import { Client } from '@modelcontextprotocol/sdk/client/index.js'
+import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 import { xdr } from '@stellar/stellar-sdk'
 import {
   addSpendKey,
@@ -209,24 +211,63 @@ try {
   check(state.spent === 20n * CENT, `the key has spent ${dollars(state.spent)} of $0.25 today`)
   check(state.approvals.length === 0, 'the approval is used up')
 
-  step('3. two more reports would pass $0.25: the second is refused, and nothing is paid')
-  const third = await pay({ ...agent, url: `${shopUrl}/report` })
-  check(third.status === 200, 'a third report ($0.05, $0.25 spent) goes through')
-  const held = await merchantBalance()
-  let refused = ''
-  try {
-    await pay({ ...agent, url: `${shopUrl}/report` })
-  } catch (err) {
-    if (!(err instanceof PayRefused)) throw err
-    refused = err.message
+  step('3. the same key in an AI client over MCP: two more reports would pass $0.25')
+  // The real stdio server, as an MCP client (Claude, Cursor, ...) would start it.
+  const mcp = new Client({ name: 'agents-gate', version: '1' })
+  await mcp.connect(
+    new StdioClientTransport({
+      command: process.execPath,
+      args: ['--import', 'tsx', 'packages/mcp/src/bin.ts'],
+      env: {
+        ...(process.env as Record<string, string>),
+        SWIPE_KEY: made.secret,
+        SWIPE_API_URL: api.url,
+      },
+      stderr: 'inherit',
+    }),
+  )
+  type ToolText = { isError?: boolean; content: { type: string; text: string }[] }
+  const tool = async (name: string, args: Record<string, unknown> = {}) => {
+    const res = (await mcp.callTool({ name, arguments: args })) as ToolText
+    return { isError: res.isError === true, text: res.content.map((c) => c.text).join('\n') }
+  }
+  const tools = (await mcp.listTools()).tools.map((t) => t.name).sort()
+  check(tools.join(',') === 'swipe_key,swipe_pay', `the MCP server offers ${tools.join(' and ')}`)
+  const status = JSON.parse((await tool('swipe_key')).text) as {
+    spent: string
+    left: string
+    asks_owner_above: string
   }
   check(
-    refused === 'The chain refuses this payment: over the limit for this period.',
-    `refused: "${refused}"`,
+    status.spent === '$0.20' && status.left === '$0.05' && status.asks_owner_above === '$0.10',
+    `swipe_key reads the chain: spent ${status.spent}, ${status.left} left, asks above ${status.asks_owner_above}`,
+  )
+  const third = await tool('swipe_pay', { url: `${shopUrl}/report`, max: '0.10' })
+  const thirdBody = JSON.parse(third.text) as {
+    status: number
+    paid: { transaction: string } | null
+    body: string
+  }
+  check(
+    !third.isError && thirdBody.status === 200 && thirdBody.body.includes('rice'),
+    'swipe_pay pays the third report ($0.05, $0.25 spent) and returns it',
+  )
+  recordTx(
+    'agentMcpPay',
+    (thirdBody.paid?.transaction ?? '').split('/').pop() as string,
+    "an AI client pays a $0.05 x402 route through Swipe's MCP server, with an agent key",
+  )
+  const held = await merchantBalance()
+  const fourth = await tool('swipe_pay', { url: `${shopUrl}/report` })
+  check(
+    fourth.isError &&
+      fourth.text.endsWith('The chain refuses this payment: over the limit for this period.'),
+    `swipe_pay is refused at the limit: "${fourth.text.split('\n').pop()}"`,
   )
   check((await merchantBalance()) === held, 'the merchant received nothing more')
+  await mcp.close()
   recordRejection('agentOverLimit', {
-    what: 'an agent key past its $0.25 daily limit tries a $0.05 x402 route',
+    what: 'an agent key past its $0.25 daily limit tries a $0.05 x402 route (through MCP)',
     reason: 'over the limit for this period',
   })
 

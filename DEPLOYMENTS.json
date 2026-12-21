@@ -94,19 +94,19 @@
       "at": "2026-12-21T08:16:59.898Z"
     },
     "agentX402Pay": {
-      "hash": "8e4a61a942d61d5da344587c15c46c3a4287f3ecd667d5dc9b90637b961f76c0",
+      "hash": "d2c85c43d167b4c093cb7e2b2eae25218b8e86013f2087e924bedb09c6a5813f",
       "what": "an agent key pays a $0.05 x402 route",
-      "at": "2026-12-21T08:29:09.909Z"
+      "at": "2026-12-21T18:49:32.816Z"
     },
     "agentApprove": {
-      "hash": "a4dc6853f1ee3653d26d515265ecc0202ffbade77b4c610cb19f854121e8879e",
+      "hash": "b16596df69d040afe925a7a3fa3e9e06abcb5836a6a7d0115888b55c3dc0520e",
       "what": "the owner approves one $0.15 payment for the agent's key",
-      "at": "2026-12-21T08:29:34.579Z"
+      "at": "2026-12-21T18:49:57.228Z"
     },
     "agentX402Approved": {
-      "hash": "84d47a1d219014ebc852cf44f7ca09975fb6a44c46dc1f28ae08a9298184e3b3",
+      "hash": "8021e8e38402585caa2749f93c8a4cf5a20143dde93c77419c0375cd151e96e6",
       "what": "the agent pays the approved $0.15",
-      "at": "2026-12-21T08:29:34.581Z"
+      "at": "2026-12-21T18:49:57.229Z"
     },
     "webPayoutBatch": {
       "hash": "ecb6df36ce9c6852485e6df6629a33bc8a695a791ec82a34de8c23fc91f29b35",
@@ -122,6 +122,11 @@
       "hash": "8ce02af70a70711c8694f1b7fe872e6a6e61fee0d99504d63c916b31cfba8a15",
       "what": "batch payout: one line paid, one refused, one signature (Phase 6 gate)",
       "at": "2026-12-21T17:55:33.005Z"
+    },
+    "agentMcpPay": {
+      "hash": "adf81280f9ef68dcdb3d344f93366934996536be37b34aaf9d72eb7816a6645f",
+      "what": "an AI client pays a $0.05 x402 route through Swipe's MCP server, with an agent key",
+      "at": "2026-12-21T18:50:16.682Z"
     }
   },
   "rejections": {
@@ -171,9 +176,9 @@
       "at": "2026-12-21T08:19:45.917Z"
     },
     "agentOverLimit": {
-      "what": "an agent key past its $0.25 daily limit tries a $0.05 x402 route",
+      "what": "an agent key past its $0.25 daily limit tries a $0.05 x402 route (through MCP)",
       "reason": "over the limit for this period",
-      "at": "2026-12-21T08:29:51.405Z"
+      "at": "2026-12-21T18:50:19.281Z"
     },
     "movePayoutReplay": {
       "what": "the same payout batch id submitted again (simulation)",

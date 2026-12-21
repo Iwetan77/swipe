@@ -28,15 +28,18 @@
     "fresh-clone": "bash scripts/fresh-clone.sh",
     "deploy:contracts": "tsx scripts/deploy.ts",
     "setup": "tsx scripts/setup.ts",
-    "swipe": "tsx packages/cli/src/bin.ts"
+    "swipe": "tsx packages/cli/src/bin.ts",
+    "swipe-mcp": "tsx packages/mcp/src/bin.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",
     "@hono/node-server": "1.19.20",
+    "@modelcontextprotocol/sdk": "1.32.3",
     "@playwright/test": "1.66.1",
     "@stellar/stellar-sdk": "^17.5.0",
     "@swipe/chain": "workspace:*",
     "@swipe/cli": "workspace:*",
+    "@swipe/mcp": "workspace:*",
     "@swipe/sdk": "workspace:*",
     "@types/node": "^22.19.0",
     "hono": "4.13.27",
