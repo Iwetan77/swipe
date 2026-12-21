@@ -10,6 +10,7 @@ import { x402Client, x402HTTPClient } from '@x402/core/client'
 import type { PaymentRequirements } from '@x402/core/types'
 import { decodePaymentResponseHeader, wrapFetchWithPayment } from '@x402/fetch'
 import { ExactStellarScheme } from '@x402/stellar/exact/client'
+import { Challenge, Credential, Receipt } from 'mppx'
 
 /** What Swipe knows about a key, from its public half. */
 export interface KeyInfo {
@@ -30,6 +31,8 @@ export interface PayResult {
   paid?: { amount_units: string; asset: string; to: string; tx: string | null }
   /** Whether the owner had to approve it first. */
   approved?: boolean
+  /** Which protocol paid: x402, or MPP (the Machine Payments Protocol). */
+  via?: 'x402' | 'mpp'
 }
 
 export class PayRefused extends Error {}
@@ -100,7 +103,7 @@ async function askOwner(
 }
 
 /**
- * Fetch a URL, paying for it with x402 from a business account through a Swipe key. Before
+ * Fetch a URL, paying for it with x402 or MPP from a business account through a Swipe key. Before
  * paying, the chain is asked (a signed simulation) whether the key's rules allow it; a payment
  * above the key's approval threshold is sent to the owner to approve first.
  */
@@ -113,6 +116,8 @@ export async function pay(o: {
   headers?: Record<string, string>
   /** Never pay more than this, in dollars or euros, whatever the endpoint asks. */
   max?: string
+  /** Pay with this protocol only. By default x402 when offered, else MPP. */
+  via?: 'x402' | 'mpp'
   waitMs?: number
   log?: (s: string) => void
 }): Promise<PayResult> {
@@ -123,26 +128,62 @@ export async function pay(o: {
   const first = await fetch(o.url, init)
   if (first.status !== 402) return { status: first.status, body: await first.text() }
 
-  const client = new x402Client().register(
-    x402Network,
-    new ExactStellarScheme(
-      smartAccountX402Signer({ account: key.account, ruleId: key.rule_id, secret: o.secret }),
-      { url: network.rpcUrl },
-    ),
+  const scheme = new ExactStellarScheme(
+    smartAccountX402Signer({ account: key.account, ruleId: key.rule_id, secret: o.secret }),
+    { url: network.rpcUrl },
   )
-  const http = new x402HTTPClient(client)
-  const required = http.getPaymentRequiredResponse(
-    (h) => first.headers.get(h),
-    await first.json().catch(() => undefined),
-  )
-  const r = required.accepts.find(
-    (a) => a.scheme === 'exact' && a.network === x402Network && a.asset === key.token,
-  )
-  if (!r)
+  const http = new x402HTTPClient(new x402Client().register(x402Network, scheme))
+  const firstBody = await first.json().catch(() => undefined)
+
+  // What the endpoint offers: an x402 `exact` payment, an MPP `stellar` charge, or both.
+  let x402Offer: PaymentRequirements | undefined
+  try {
+    x402Offer = http
+      .getPaymentRequiredResponse((h) => first.headers.get(h), firstBody)
+      .accepts.find(
+        (a) => a.scheme === 'exact' && a.network === x402Network && a.asset === key.token,
+      )
+  } catch {}
+  let mppOffer: ReturnType<typeof Challenge.fromResponseList>[number] | undefined
+  try {
+    mppOffer = Challenge.fromResponseList(first).find((c) => {
+      const req = c.request as { currency?: string; methodDetails?: { network?: string } }
+      return (
+        c.method === 'stellar' &&
+        c.intent === 'charge' &&
+        req.currency === key.token &&
+        req.methodDetails?.network === x402Network
+      )
+    })
+  } catch {}
+  const pick = (want: 'x402' | 'mpp' | undefined): 'x402' | 'mpp' | null => {
+    if (want === 'mpp') return mppOffer ? 'mpp' : null
+    if (want === 'x402') return x402Offer ? 'x402' : null
+    return x402Offer ? 'x402' : mppOffer ? 'mpp' : null
+  }
+  const via = pick(o.via)
+  if (!via) {
+    const over = o.via ? ` over ${o.via === 'mpp' ? 'MPP' : 'x402'}` : ''
     throw new PayRefused(
-      `The endpoint doesn't take ${key.asset} on ${x402Network}; this key pays only in ${key.asset}.`,
+      `The endpoint doesn't take ${key.asset} on ${x402Network}${over}; this key pays only in ${key.asset}.`,
     )
-  log(`${o.url} costs $${units(r.amount)} ${key.asset}, paid to ${r.payTo}`)
+  }
+  const mr = mppOffer?.request as { amount: string; recipient: string } | undefined
+  const r: PaymentRequirements =
+    via === 'x402' && x402Offer
+      ? x402Offer
+      : {
+          scheme: 'exact',
+          network: x402Network,
+          asset: key.token,
+          amount: mr?.amount ?? '0',
+          payTo: mr?.recipient ?? '',
+          maxTimeoutSeconds: 300,
+          extra: { areFeesSponsored: true },
+        }
+  log(
+    `${o.url} costs $${units(r.amount)} ${key.asset}, paid to ${r.payTo} (${via === 'mpp' ? 'MPP' : 'x402'})`,
+  )
   if (o.max && BigInt(r.amount) > BigInt(Math.round(Number(o.max) * 100)) * 100_000n)
     throw new PayRefused(`It costs more than your --max of ${o.max}.`)
 
@@ -167,6 +208,39 @@ export async function pay(o: {
   }
   if (reason) throw new PayRefused(`The chain refuses this payment: ${reason}.`)
 
+  if (via === 'mpp' && mppOffer) {
+    // MPP, `stellar` charge, sponsored pull mode: the same signed transfer, as a credential.
+    const signed = await scheme.createPaymentPayload(2, r)
+    const credential = Credential.serialize({
+      challenge: mppOffer,
+      payload: { type: 'transaction', transaction: signed.payload.transaction as string },
+      source: `did:pkh:${x402Network}:${key.account}`,
+    })
+    const headers = new Headers(init.headers)
+    headers.set('authorization', credential)
+    const paid = await fetch(o.url, { ...init, headers })
+    if (paid.status === 402) {
+      const why = (await paid.json().catch(() => null)) as {
+        detail?: string
+        title?: string
+      } | null
+      throw new PayRefused(
+        `The endpoint did not accept the payment: ${why?.detail ?? why?.title ?? 'no reason given'}.`,
+      )
+    }
+    let tx: string | null = null
+    try {
+      tx = Receipt.fromResponse(paid).reference
+    } catch {}
+    return {
+      status: paid.status,
+      body: await paid.text(),
+      paid: { amount_units: r.amount, asset: key.asset, to: r.payTo, tx },
+      approved,
+      via: 'mpp',
+    }
+  }
+
   const paid = await wrapFetchWithPayment(fetch, http)(o.url, init)
   if (paid.status === 402) {
     // Paid but still refused: the endpoint (or its facilitator) says why in the 402 itself.
@@ -190,5 +264,6 @@ export async function pay(o: {
       tx: settle?.transaction ?? null,
     },
     approved,
+    via: 'x402',
   }
 }
