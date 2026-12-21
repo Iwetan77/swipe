@@ -8,6 +8,7 @@ import { businesses, paymentIntents } from '../db/schema.js'
 import { ApiError } from '../errors.js'
 import { intentJson } from '../serialize.js'
 import { registerOnChain } from './intents.js'
+import { publicInvoice } from './invoices.js'
 
 const Prepare = z.object({
   payer: z
@@ -45,6 +46,8 @@ export function checkoutRoutes(deps: Deps) {
       business: { name: business.name, account: business.account },
       registry: contracts.invoiceRegistry,
       invoice_id: j.invoice_id,
+      // Set when this payment is an invoice: who it's billed to and what for.
+      invoice: await publicInvoice(deps, intent),
     })
   })
 
