@@ -8,6 +8,7 @@ import { ApiError, onError } from './errors.js'
 import { businessRoutes } from './routes/businesses.js'
 import { checkoutRoutes } from './routes/checkout.js'
 import { intentRoutes } from './routes/intents.js'
+import { invoiceRoutes, payLinkRoutes } from './routes/invoices.js'
 import { keyRoutes } from './routes/keys.js'
 import { productRoutes } from './routes/products.js'
 import { relayRoutes } from './routes/relay.js'
@@ -52,6 +53,8 @@ export function createApp(
   app.route('/', businessRoutes(deps))
   app.route('/', productRoutes(deps))
   app.route('/', intentRoutes(deps))
+  app.route('/', invoiceRoutes(deps))
+  app.route('/', payLinkRoutes(deps))
   app.route('/', summaryRoutes(deps))
   app.route('/', keyRoutes(deps))
   app.route('/', checkoutRoutes(deps))

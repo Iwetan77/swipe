@@ -4,7 +4,7 @@ import { config } from './config.js'
 import type { approvalRequests, paymentIntents, products, spendKeys } from './db/schema.js'
 
 // A payment link names its network when it isn't testnet, so any browser opens it on the right one.
-const checkoutNetwork = isMainnet ? '?network=mainnet' : ''
+export const checkoutNetwork = isMainnet ? '?network=mainnet' : ''
 
 type Intent = typeof paymentIntents.$inferSelect
 type Product = typeof products.$inferSelect
