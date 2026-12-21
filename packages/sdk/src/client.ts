@@ -6,6 +6,7 @@
  *   // send the customer to intent.checkout_url, or show intent.pay_to as a QR code
  */
 
+import { mppSecret } from './mpp.js'
 import { protectRoute, type RoutePrice } from './protect.js'
 
 export interface PaymentIntent {
@@ -280,8 +281,8 @@ export class Swipe {
   }
 
   /**
-   * Charge for a route with x402 (Hono middleware). Agents pay per request in USDC or EURC; the
-   * money lands in this business's account.
+   * Charge for a route with x402 or MPP (Hono middleware). Agents pay per request in USDC or
+   * EURC with either protocol; the money lands in this business's account.
    *
    *   app.use('/report', swipe.protect('GET /report', '$0.05'))
    */
@@ -291,6 +292,7 @@ export class Swipe {
       {
         baseUrl: this.baseUrl,
         fetch: this.fetchImpl,
+        mppSecret: mppSecret(this.apiKey),
         account: () => {
           account ??= this.business.retrieve().then((b) => b.account)
           return account
