@@ -8,11 +8,11 @@ Keys let other people and programs spend from it, inside limits the chain enforc
 There are three kinds, made in the dashboard (**Keys**, `/dashboard/keys`) or with the API
 (`POST /v1/keys`):
 
-| Kind  | For                                        | Typical rules                              |
-| ----- | ------------------------------------------ | ------------------------------------------ |
-| Staff | someone at the counter or on deliveries    | $50 a day, ask above $20                   |
-| Agent | an AI agent paying APIs and suppliers      | $10 a day, never more than $5, ask above $2 |
-| Card  | a spending card with a hard cap            | $100 a week, never more than $25, an end date |
+| Kind  | For                                     | Typical rules                                 |
+| ----- | --------------------------------------- | --------------------------------------------- |
+| Staff | someone at the counter or on deliveries | $50 a day, ask above $20                      |
+| Agent | an AI agent paying APIs and suppliers   | $10 a day, never more than $5, ask above $2   |
+| Card  | a spending card with a hard cap         | $100 a week, never more than $25, an end date |
 
 Each key is an Ed25519 key pair. Swipe makes it and shows its secret once; it keeps only the
 public half. On the account, a key is a context rule that:
