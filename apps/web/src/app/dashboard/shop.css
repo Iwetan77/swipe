@@ -113,6 +113,11 @@
   font-weight: 550;
 }
 
+/* Phones reach invoices through the Payments tab; the rail lists them on desktop. */
+.money-nav {
+  display: none;
+}
+
 /* ---------- Top bar and dock (phones) ---------- */
 
 .shop-top,
@@ -150,11 +155,16 @@
     text-decoration: none;
   }
 
+  .money-nav {
+    display: inline-flex;
+    margin-bottom: 16px;
+  }
+
   .shop-settings {
     display: grid;
     place-items: center;
-    width: 46px;
-    height: 46px;
+    width: 48px;
+    height: 48px;
     margin-left: auto;
     border: 2px solid var(--ink);
     border-radius: 14px;

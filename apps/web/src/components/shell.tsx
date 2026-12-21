@@ -11,11 +11,22 @@ import { SwipeMark } from './swipe-mark'
 const TABS: { href: string; label: string; icon: IconName }[] = [
   { href: '/dashboard', label: 'Today', icon: 'home' },
   { href: '/dashboard/payments', label: 'Payments', icon: 'list' },
+  { href: '/dashboard/invoices', label: 'Invoices', icon: 'invoice' },
+  { href: '/dashboard/payouts', label: 'Payouts', icon: 'payout' },
   { href: '/dashboard/keys', label: 'Keys', icon: 'key' },
 ]
 
+/** Money in and out: on a phone these share the dock's Payments tab. */
+const MONEY = ['/dashboard/payments', '/dashboard/invoices', '/dashboard/payouts']
+
+/** The dock carries Today, Payments (all money) and Keys; Charge sits between them. */
+const tabFor = (href: string) => TABS.find((t) => t.href === href) as (typeof TABS)[number]
+
 const current = (path: string, href: string) =>
   href === '/dashboard' ? path === href : path.startsWith(href)
+
+const currentOnDock = (path: string, href: string) =>
+  href === '/dashboard/payments' ? MONEY.some((m) => path.startsWith(m)) : current(path, href)
 
 const BusinessContext = createContext<Business | null>(null)
 
@@ -41,7 +52,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   }, [business, router])
 
   const tab = (t: (typeof TABS)[number], where: 'rail' | 'dock') => {
-    const on = current(path, t.href)
+    const on = where === 'dock' ? currentOnDock(path, t.href) : current(path, t.href)
     return (
       <Link
         key={t.href}
@@ -106,15 +117,42 @@ export function Shell({ children }: { children: React.ReactNode }) {
       </main>
 
       <nav className="dock" aria-label="Business">
-        {tab(TABS[0] as (typeof TABS)[number], 'dock')}
+        {tab(tabFor('/dashboard'), 'dock')}
         <Link href="/charge" className="dock-charge" aria-label="Charge. Take a payment">
           <Icon name="tap" size={22} />
           <span>Charge</span>
         </Link>
-        {tab(TABS[1] as (typeof TABS)[number], 'dock')}
-        {tab(TABS[2] as (typeof TABS)[number], 'dock')}
+        {tab(tabFor('/dashboard/payments'), 'dock')}
+        {tab(tabFor('/dashboard/keys'), 'dock')}
       </nav>
     </div>
+  )
+}
+
+/** On a phone: switch between the money lists that share the dock's Payments tab. */
+export function MoneyNav() {
+  const path = usePathname()
+  return (
+    <nav className="seg money-nav" aria-label="Money">
+      <Link
+        href="/dashboard/payments"
+        aria-current={path.startsWith('/dashboard/payments') ? 'page' : undefined}
+      >
+        Charges
+      </Link>
+      <Link
+        href="/dashboard/invoices"
+        aria-current={path.startsWith('/dashboard/invoices') ? 'page' : undefined}
+      >
+        Invoices
+      </Link>
+      <Link
+        href="/dashboard/payouts"
+        aria-current={path.startsWith('/dashboard/payouts') ? 'page' : undefined}
+      >
+        Payouts
+      </Link>
+    </nav>
   )
 }
 

@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { PaymentRow } from '@/components/payment-row'
-import { PageHead } from '@/components/shell'
+import { MoneyNav, PageHead } from '@/components/shell'
 import { api, type Intent, type Summary } from '@/lib/api'
 import { statusText, units } from '@/lib/format'
 import { useEvents } from '@/lib/session'
@@ -100,6 +100,7 @@ export function Payments() {
 
   return (
     <div className="payments">
+      <MoneyNav />
       <PageHead
         title="Payments"
         sub={
