@@ -11,11 +11,15 @@ import { SwipeMark } from '@/components/swipe-mark'
 import { api, type CheckoutView, SwipeApiError } from '@/lib/api'
 import { dollars, isTestnet, shortAddress, txUrl } from '@/lib/format'
 import { connectSaved, createWallet, savedWallet, signPayment, type Wallet } from '@/lib/wallet'
+import { AskSomeone, InvoiceDetails } from './invoice-parts'
 import '../pay.css'
 
 type Phase = 'idle' | 'busy' | 'done'
 
-export function Checkout({ id }: { id: string }) {
+/** Who sent a someone-else-pays link, shown above the payment it opens. */
+export type AskedBy = { name: string; note: string | null }
+
+export function Checkout({ id, askedBy }: { id: string; askedBy?: AskedBy }) {
   const [view, setView] = useState<CheckoutView | null>(null)
   const [missing, setMissing] = useState(false)
   const [phase, setPhase] = useState<Phase>('idle')
@@ -152,6 +156,12 @@ export function Checkout({ id }: { id: string }) {
 
   return (
     <Shell>
+      {askedBy && !paid ? (
+        <aside className="pay-asked" aria-label="Who asked">
+          <span className="pay-asked-who">{askedBy.name} asked you to pay this</span>
+          {askedBy.note ? <q>{askedBy.note}</q> : null}
+        </aside>
+      ) : null}
       <header className="payee">
         <span className="badge" aria-hidden="true">
           {view.business.name.trim().charAt(0).toUpperCase()}
@@ -227,6 +237,8 @@ export function Checkout({ id }: { id: string }) {
           </>
         )}
       </RechargeCard>
+      {view.invoice ? <InvoiceDetails invoice={view.invoice} asset={view.asset} /> : null}
+      {!paid && !closed && !askedBy ? <AskSomeone id={view.id} /> : null}
       {paid ? (
         <p className="pay-said">
           ${amount}
