@@ -1,4 +1,4 @@
-import '@swipe/ui/lib/odometer.css'
+import '@swipe/ui/odometer.css'
 import { Shell } from '@/components/shell'
 import './shop.css'
 

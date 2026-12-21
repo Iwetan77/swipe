@@ -1,9 +1,12 @@
+/* The odometer: each digit is a window one line tall over a reel of 0 to 9. */
+
 .odo {
   display: inline-flex;
   align-items: flex-end;
   font-variant-numeric: tabular-nums;
 }
 
+/* Digit windows and separators share one height, so the amount sits on one baseline. */
 .odo-digit,
 .odo-sep {
   display: inline-block;
@@ -12,6 +15,7 @@
   overflow: hidden;
 }
 
+/* The reel moves a tenth of its height per step, settling with the app's spring. */
 .odo-reel {
   display: flex;
   flex-direction: column;
