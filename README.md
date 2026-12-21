@@ -32,7 +32,8 @@ pay staff and suppliers.
 | Agents pay x402 routes from the business account with a key (`pnpm swipe pay <url>`), asking the owner above the threshold                                                                                                    | **live** on testnet (`pnpm e2e:agents`)                                                                                                                                                                                                                                        |
 | Merchants charge agents with `swipe.protect(route, price)`; Swipe's own facilitator settles, fee sponsored                                                                                                                    | **live** on testnet (`pnpm e2e:agents`)                                                                                                                                                                                                                                        |
 | Settings: business details; switch the browser between testnet and mainnet                                                                                                                                                    | **live** (`pnpm e2e:web`); mainnet shows as not set up, since no mainnet contracts are deployed                                                                                                                                                                                |
-| MPP charges, MCP tools for agent keys                                                                                                                                                                                         | not built                                                                                                                                                                                                                                                                      |
+| MCP server for agent keys (`pnpm swipe-mcp`): an AI client gets `swipe_key` (limits and spend, read from the chain) and `swipe_pay` (pays x402 routes, asking the owner above the threshold)                                  | **live** on testnet (`pnpm e2e:agents` drives it through a real MCP client over stdio)                                                                                                                                                                                         |
+| MPP charges                                                                                                                                                                                                                   | not built                                                                                                                                                                                                                                                                      |
 | Invoices with lines and a due date; the person billed can send a 24-hour link so someone else pays                                                                                                                            | **live** on testnet (`pnpm e2e:web`)                                                                                                                                                                                                                                           |
 | Batch payouts: CSV in, one passkey signature, the payout-batch contract reports each line paid or refused                                                                                                                     | **live** on testnet (`pnpm e2e:move` and `pnpm e2e:web` each pay a two-line batch: one paid, one refused)                                                                                                                                                                      |
 | Naira cash-out to a Nigerian bank                                                                                                                                                                                             | **simulated**: sandbox provider, made-up rate, no money moves. The Daya adapter follows Daya's docs and is tested against a stand-in, not against Daya: there is no Daya account yet, and Daya doesn't take Stellar USDC, so a live cash-out needs CCTP to another chain first |
@@ -100,6 +101,21 @@ endpoint from the business account: the chain checks the key's rules, and above 
 amount the owner is asked first. A business sells to agents with one line of Hono middleware,
 `swipe.protect('GET /report', '$0.05')`. Swipe's API is the x402 facilitator for both and pays
 the network fee. Details in [docs/KEYS.md](docs/KEYS.md).
+
+For AI clients, `pnpm swipe-mcp` is an MCP server over stdio with two tools, `swipe_key` and
+`swipe_pay`. Add it to Claude Desktop, Claude Code or Cursor with the key's secret:
+
+```json
+{
+  "mcpServers": {
+    "swipe": {
+      "command": "pnpm",
+      "args": ["--dir", "/path/to/swipe", "swipe-mcp"],
+      "env": { "SWIPE_KEY": "S...", "SWIPE_API_URL": "http://localhost:8787" }
+    }
+  }
+}
+```
 
 ## How the zero-XLM payment works
 

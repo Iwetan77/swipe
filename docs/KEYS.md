@@ -102,7 +102,6 @@ it reaches its daily limit.
 ## Not built
 
 - MPP (`@stellar/mpp`) charges.
-- An MCP tool surface for agent keys.
 
 ## Security
 

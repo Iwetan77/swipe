@@ -18,6 +18,7 @@ Offline checks: `pnpm check` (typecheck, lint, unit tests) and, in `contracts/`,
 | `contracts/`       | Soroban contracts (Rust workspace): invoice registry, spend policy, payout batch      |
 | `packages/sdk`     | `@swipe/sdk`: money helpers, payment intents, checkout, webhook verify, keys, payouts |
 | `packages/cli`     | `swipe` CLI, same API as the SDK                                                      |
+| `packages/mcp`     | `swipe-mcp`: MCP server for agent keys (`swipe_key`, `swipe_pay`)                     |
 | `packages/ui`      | Design system: icons, odometer                                                        |
 | `packages/util`    | Small helpers: UUIDv7                                                                 |
 | `apps/api`         | Hono API, chain watcher, webhook worker; SQLite via Drizzle                           |
