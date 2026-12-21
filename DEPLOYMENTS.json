@@ -8,10 +8,10 @@
       "at": "2026-12-19T19:57:36.793Z"
     },
     "spendPolicy": {
-      "id": "CBK73AW3ABTHXFJX3JUHP3WSXG5FJ34ONDM6DHWGIB4BLGII76UPL3P2",
-      "wasmHash": "7a0f1cbff8ccf1cac16f99c29a6c2c93e94e4e64ae13f8601e17e3fa70fa6c15",
-      "deployTx": "c84a35c10f214a93721985e96a731ce455311857d9ac22212c0f2d2f741c2757",
-      "at": "2026-12-21T06:53:55.320Z"
+      "id": "CASQST56A6SRIBTJGCDUGGMNVOYHKQOEVJOU4IDSLMBV2S2DPBVUR42O",
+      "wasmHash": "47cc549e9418b6ab38a4189fd9ccdc07df57df443799de70fa05a8425c4e1073",
+      "deployTx": "9c54813b22f917cc820e90c4844f211527846e3e458d42bb4a5eb3323c4f820e",
+      "at": "2026-12-21T06:59:55.298Z"
     }
   },
   "external": {
@@ -66,6 +66,26 @@
       "hash": "3b8894d45c0aa9db90e56182f61e7452e232bce30bdb50d1cdf814bbf0713de8",
       "what": "browser passkey account pays a charge by swipe (Phase 4 web gate)",
       "at": "2026-12-20T15:46:41.217Z"
+    },
+    "controlInsideLimit": {
+      "hash": "76d17f3f6b9a1f30e6c9a3fc0127d020ad04139aebab39acbbb84820643f6c11",
+      "what": "staff key pays $0.25 inside its $1.00 daily limit",
+      "at": "2026-12-21T08:14:56.284Z"
+    },
+    "controlFreeze": {
+      "hash": "2a416c149400ddcd9b182d79148dc1c4bedf349fef6fbf8c5c694580eab5575a",
+      "what": "owner freezes the staff key with their passkey",
+      "at": "2026-12-21T08:15:50.666Z"
+    },
+    "controlApprove": {
+      "hash": "09247146fb3e8a1d19e363031bc2dd58d58fd83e400ae9fa6fcda9ff4d839c99",
+      "what": "owner approves one $0.70 payment by the staff key",
+      "at": "2026-12-21T08:16:46.893Z"
+    },
+    "controlApprovedPayment": {
+      "hash": "7cfddcf4dd26fac5ffcfdb809502726ad4a2e1ce171b9ada89aa9973f81d5631",
+      "what": "staff key pays the approved $0.70 (counts towards its spend)",
+      "at": "2026-12-21T08:16:59.898Z"
     }
   },
   "rejections": {
@@ -78,6 +98,41 @@
       "what": "paying an invoice with the wrong amount through the registry",
       "reason": "Error(Contract, #5) WrongAmount",
       "at": "2026-12-19T21:45:44.356Z"
+    },
+    "controlOverLimit": {
+      "what": "staff key pays $0.40 when $0.65 of its $1.00 daily limit is spent",
+      "reason": "over the limit for this period",
+      "hash": "fc686bfdb3e394b8eba74a862157534c3b04928c97b1828c875323323f30ab07",
+      "at": "2026-12-21T08:15:11.490Z"
+    },
+    "controlPayeeNotAllowed": {
+      "what": "staff key pays $0.10 to an address the owner removed from its allowlist",
+      "reason": "payee not on the allowlist",
+      "hash": "d945567b531c3ca968145575bea0c624d5697d000575637bc91bdca2479e3e04",
+      "at": "2026-12-21T08:15:40.869Z"
+    },
+    "controlFrozen": {
+      "what": "a frozen staff key's next payment",
+      "reason": "key is frozen",
+      "hash": "4c07252e3e589b0040511cf791dc2ae9e7bc10d05d1041ed602ae5db6477f423",
+      "at": "2026-12-21T08:15:56.032Z"
+    },
+    "controlAllFrozen": {
+      "what": "a staff key's payment after the owner froze every key on the account",
+      "reason": "every key is frozen",
+      "hash": "95b038f30c218be1dcc7aa075bbac6cf3dbf166ee4b0c207a9dfe46195a969c8",
+      "at": "2026-12-21T08:16:30.123Z"
+    },
+    "controlOverCap": {
+      "what": "staff key pays an approved $0.90 above its $0.80 cap",
+      "reason": "over the cap for one payment",
+      "at": "2026-12-21T08:17:16.288Z"
+    },
+    "controlExpired": {
+      "what": "an expired card key's payment",
+      "reason": "key has expired or does not cover this payment",
+      "hash": "6f77e18f0aaa30aed785c77ff160f1af9ede6f70d792f09a339c93330288fa98",
+      "at": "2026-12-21T08:19:45.917Z"
     }
   }
 }
