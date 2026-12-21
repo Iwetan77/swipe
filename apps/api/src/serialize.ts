@@ -1,7 +1,10 @@
-import type { SpendKeyState } from '@swipe/chain'
+import { isMainnet, type SpendKeyState } from '@swipe/chain'
 import { fromBaseUnits } from '@swipe/sdk'
 import { config } from './config.js'
 import type { approvalRequests, paymentIntents, products, spendKeys } from './db/schema.js'
+
+// A payment link names its network when it isn't testnet, so any browser opens it on the right one.
+const checkoutNetwork = isMainnet ? '?network=mainnet' : ''
 
 type Intent = typeof paymentIntents.$inferSelect
 type Product = typeof products.$inferSelect
@@ -24,7 +27,7 @@ export function intentJson(i: Intent) {
     items: i.items ? JSON.parse(i.items) : null,
     invoice_id: i.invoiceId,
     pay_to: i.payTo,
-    checkout_url: `${config.webUrl}/pay/${i.id}`,
+    checkout_url: `${config.webUrl}/pay/${i.id}${checkoutNetwork}`,
     created_at: iso(i.createdAt),
     expires_at: iso(i.expiresAt),
     paid_at: iso(i.paidAt),

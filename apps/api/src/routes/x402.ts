@@ -1,5 +1,5 @@
 import { Address, xdr } from '@stellar/stellar-sdk'
-import { contracts, network, x402Network } from '@swipe/chain'
+import { contracts, missingContracts, network, x402Network } from '@swipe/chain'
 import { x402Facilitator } from '@x402/core/facilitator'
 import type {
   PaymentPayload,
@@ -129,6 +129,9 @@ export function x402Routes(deps: Deps, make: () => Facilitator = liveFacilitator
   app.get('/v1/network', (c) =>
     c.json({
       network: network.name,
+      // Ready once Swipe's own contracts are deployed here; the web app's Settings reads it.
+      ready: missingContracts().length === 0,
+      missing_contracts: missingContracts(),
       x402_network: x402Network,
       facilitator: '/x402/facilitator',
       assets: {
