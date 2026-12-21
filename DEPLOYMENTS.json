@@ -127,6 +127,16 @@
       "hash": "adf81280f9ef68dcdb3d344f93366934996536be37b34aaf9d72eb7816a6645f",
       "what": "an AI client pays a $0.05 x402 route through Swipe's MCP server, with an agent key",
       "at": "2026-12-21T18:50:16.682Z"
+    },
+    "mppAgentPay": {
+      "hash": "e233c7f75bbc7ea5b1cc0544dfbba267bf67252d63a01e4d24c471a05ca0f3e3",
+      "what": "an agent key pays a $0.05 MPP charge",
+      "at": "2026-12-21T19:12:03.977Z"
+    },
+    "mppStockPay": {
+      "hash": "133cf165aa1b0dcc58de7913306b48bfc37bc81f288c8c9608fb9086acdb5b5b",
+      "what": "the stock @stellar/mpp client pays $0.05",
+      "at": "2026-12-21T19:12:33.682Z"
     }
   },
   "rejections": {
@@ -184,6 +194,11 @@
       "what": "the same payout batch id submitted again (simulation)",
       "reason": "payout-batch AlreadyRun (Error(Contract, #1))",
       "at": "2026-12-21T17:55:33.539Z"
+    },
+    "mppAgentOverLimit": {
+      "what": "an agent key past its $0.05 daily limit tries a $0.05 MPP charge",
+      "reason": "over the limit for this period",
+      "at": "2026-12-21T19:12:05.771Z"
     }
   }
 }
