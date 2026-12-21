@@ -21,7 +21,11 @@ export function useOwnerWallet(account: string) {
 /** Words for whatever went wrong, for a person. */
 export function problemText(err: unknown): string {
   if (err instanceof SwipeApiError) return err.message
-  const m = err instanceof Error ? err.message : String(err)
+  // Wallet kits and RPCs also throw plain objects and strings; never show "[object Object]".
+  console.warn('key change failed', err)
+  const said = (err as { message?: unknown } | null)?.message
+  const m = typeof said === 'string' ? said : typeof err === 'string' ? err : ''
+  if (!m) return 'The chain did not take this change. Nothing changed; try again.'
   if (/NotAllowedError|cancel|abort/i.test(m)) return 'The passkey was cancelled. Nothing changed.'
   return m.length > 160 ? 'The chain refused this change. Nothing changed.' : m
 }
