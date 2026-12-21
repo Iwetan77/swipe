@@ -92,6 +92,9 @@ export const contracts = {
   get invoiceRegistry() {
     return contractId('invoiceRegistry')
   },
+  get spendPolicy() {
+    return contractId('spendPolicy')
+  },
   usdc: deployments.external.usdcSac,
   eurc: deployments.external.eurcSac,
   xlm: base.xlmSac,
