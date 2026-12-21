@@ -6,10 +6,10 @@ How to find your way around Swipe and run it.
 
 ```bash
 pnpm install
-pnpm demo        # arrives in Phase 7: API + web + seeded demo business on testnet
+pnpm demo        # API + web + a seeded demo business on testnet (see DEMO.md)
 ```
 
-Until then: `pnpm check` (typecheck, lint, unit tests) and, in `contracts/`, `cargo test --workspace`.
+Offline checks: `pnpm check` (typecheck, lint, unit tests) and, in `contracts/`, `cargo test --workspace`.
 
 ## Repo map
 
