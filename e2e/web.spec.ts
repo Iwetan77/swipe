@@ -322,4 +322,64 @@ test('charge takes a payment, checkout pays by swipe, tape updates live', async 
   await expect(deskPage.locator('.invoice-row')).toContainText('Kola Foods')
   await deskPage.screenshot({ path: `${SHOTS}/invoices-1440.png`, fullPage: true })
   await billed.close()
+
+  // ---- Payouts: one owner signature pays a list; each line reports paid or not ----
+  const payee = await payPage.evaluate(
+    () =>
+      (JSON.parse(localStorage.getItem('swipe.wallet') ?? '{}') as { contractId: string })
+        .contractId,
+  )
+  // A brand-new address that can't hold USDC yet: the contract must refuse just that line.
+  const noTrust = Keypair.random().publicKey()
+  await deskPage.goto('/dashboard/payouts')
+  await expect(deskPage.getByText('No payouts yet')).toBeVisible()
+  await deskPage.getByRole('link', { name: 'New payout' }).click()
+  await deskPage.getByLabel('Name (for you)').fill('Weekend helpers')
+  await deskPage
+    .getByLabel('Who to pay')
+    .fill(`address,amount,note\n${payee},0.25,Tunde (Saturday)\n${noTrust},0.10,New helper`)
+  await expect(deskPage.locator('.ponew-total')).toContainText('2 people')
+  await expect(deskPage.locator('.ponew-total strong')).toHaveText('$0.35')
+  await deskPage.screenshot({ path: `${SHOTS}/payout-new-1440.png`, fullPage: true })
+  await deskPage.getByRole('button', { name: 'Check the list' }).click()
+  await expect(deskPage.locator('.podoc-status')).toHaveText('Not sent')
+  await deskPage.screenshot({ path: `${SHOTS}/payout-draft-1440.png`, fullPage: true })
+  // Made at the desk, signed on the phone that holds the passkey.
+  await keys.goto(deskPage.url().replace(/^https?:\/\/[^/]+/, ''))
+  await expect(keys.locator('.podoc-status')).toHaveText('Not sent')
+  await keys.locator('.podoc-send').evaluate((el) => el.scrollIntoView({ block: 'center' }))
+  await keys.screenshot({ path: `${SHOTS}/payout-send-390.png` })
+  await swipe(keys, keys.locator('.podoc-send'))
+  await expect(keys.locator('.podoc-status')).toHaveText('Partly paid', { timeout: 120_000 })
+  await expect(keys.locator('.podoc-result')).toHaveText(['Paid', 'Not paid'])
+  await keys.evaluate(() => window.scrollTo(0, 0))
+  await keys.screenshot({ path: `${SHOTS}/payout-paid-390.png`, fullPage: true })
+  await deskPage.reload()
+  await expect(deskPage.locator('.podoc-status')).toHaveText('Partly paid')
+  await expect(deskPage.locator('.podoc-result')).toHaveText(['Paid', 'Not paid'])
+  await expect(deskPage.locator('.podoc-note')).toContainText("can't hold USDC yet")
+  const payoutTx = await deskPage
+    .getByRole('link', { name: /See it on the chain/ })
+    .getAttribute('href')
+  recordTx(
+    'webPayoutBatch',
+    (payoutTx ?? '').split('/tx/')[1] ?? '',
+    'owner pays a two-line batch by swipe: one paid, one refused (Phase 6 web gate)',
+  )
+  await deskPage.screenshot({ path: `${SHOTS}/payout-1440.png`, fullPage: true })
+  await deskPage.goto('/dashboard/payouts')
+  await expect(deskPage.locator('.payout-row')).toContainText('1 of 2 paid')
+  await deskPage.screenshot({ path: `${SHOTS}/payouts-1440.png`, fullPage: true })
+
+  // ---- Cash out to a Nigerian bank (sandbox provider: made-up rate, no money moves) ----
+  await deskPage.getByRole('link', { name: 'Cash out to a bank' }).click()
+  await deskPage.getByLabel('USDC to cash out').fill('10')
+  await deskPage.getByLabel('Bank', { exact: true }).selectOption({ label: 'Access Bank' })
+  await deskPage.getByLabel('Account number').fill('0690000031')
+  await expect(deskPage.locator('.cashout-holder')).toHaveText('SANDBOX ACCOUNT 0031')
+  await expect(deskPage.locator('.cashout-quote strong')).toHaveText('₦15,400.00')
+  await expect(deskPage.getByText('Sandbox: the rate is made up and no money moves.')).toBeVisible()
+  await deskPage.screenshot({ path: `${SHOTS}/cash-out-1440.png`, fullPage: true })
+  await deskPage.getByRole('button', { name: 'Cash out', exact: true }).click()
+  await expect(deskPage.locator('.cashout-row')).toContainText('On its way · sandbox')
 })

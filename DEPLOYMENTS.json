@@ -69,9 +69,9 @@
       "at": "2026-12-19T21:45:44.354Z"
     },
     "webCheckoutPay": {
-      "hash": "4002725e1bffa9f77a3d69b41c0854b397dacf2de13de1118259bc425a37fa22",
+      "hash": "789eaa0544671f7ded22d659f5feadb4bb26874791337c58b221416c41dedb59",
       "what": "browser passkey account pays a charge by swipe (Phase 4 web gate)",
-      "at": "2026-12-21T17:35:01.830Z"
+      "at": "2026-12-21T17:51:17.320Z"
     },
     "controlInsideLimit": {
       "hash": "76d17f3f6b9a1f30e6c9a3fc0127d020ad04139aebab39acbbb84820643f6c11",
@@ -107,6 +107,21 @@
       "hash": "84d47a1d219014ebc852cf44f7ca09975fb6a44c46dc1f28ae08a9298184e3b3",
       "what": "the agent pays the approved $0.15",
       "at": "2026-12-21T08:29:34.581Z"
+    },
+    "webPayoutBatch": {
+      "hash": "7ae1195d8023bf3e51652b1f0f73baf2e8f374d917a6aac1fdb7efbe4e2d5f88",
+      "what": "owner pays a two-line batch by swipe: one paid, one refused (Phase 6 web gate)",
+      "at": "2026-12-21T17:53:39.459Z"
+    },
+    "moveInvoicePaid": {
+      "hash": "b33632583d4bac0194c4eed7309265fdfd25c455e8c03d28f1fd197414016a36",
+      "what": "invoice paid by someone else through a 24h link (Phase 6 gate)",
+      "at": "2026-12-21T17:55:20.902Z"
+    },
+    "movePayoutBatch": {
+      "hash": "8ce02af70a70711c8694f1b7fe872e6a6e61fee0d99504d63c916b31cfba8a15",
+      "what": "batch payout: one line paid, one refused, one signature (Phase 6 gate)",
+      "at": "2026-12-21T17:55:33.005Z"
     }
   },
   "rejections": {
@@ -159,6 +174,11 @@
       "what": "an agent key past its $0.25 daily limit tries a $0.05 x402 route",
       "reason": "over the limit for this period",
       "at": "2026-12-21T08:29:51.405Z"
+    },
+    "movePayoutReplay": {
+      "what": "the same payout batch id submitted again (simulation)",
+      "reason": "payout-batch AlreadyRun (Error(Contract, #1))",
+      "at": "2026-12-21T17:55:33.539Z"
     }
   }
 }
