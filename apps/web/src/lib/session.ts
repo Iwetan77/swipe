@@ -25,6 +25,9 @@ export function useEvents(on: (type: string, data: unknown) => void, enabled: bo
       'payment_intent.canceled',
       'payment.wrong_amount',
       'payment.wrong_token',
+      'approval_request.created',
+      'approval_request.approved',
+      'approval_request.declined',
     ]
     const handlers = types.map((t) => {
       const h = (e: MessageEvent) => on(t, JSON.parse(e.data))

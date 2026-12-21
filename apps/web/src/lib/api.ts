@@ -102,3 +102,79 @@ export interface ChainPayment {
     | 'canceled'
     | string
 }
+
+export type KeyKind = 'staff' | 'agent' | 'card'
+
+/** A spend key. `rules` is Swipe's record; `chain` is what the spend policy holds right now. */
+export interface SpendKey {
+  id: string
+  kind: KeyKind
+  name: string
+  public_key: string
+  asset: 'USDC' | 'EURC'
+  token: string
+  status: 'pending' | 'active' | 'removed'
+  rule_id: number | null
+  rules: {
+    limit: string
+    period: 'day' | 'week' | 'month'
+    max_payment: string | null
+    approval_over: string | null
+    payees: string[]
+  }
+  expires_at: string | null
+  valid_until_ledger: number | null
+  created_at: string
+  chain: {
+    frozen: boolean
+    spent: string
+    spent_units: string
+    left: string
+    limit: string
+    max_payment: string | null
+    approval_over: string | null
+    payees: string[]
+    period_started_ledger: number
+    approvals: { to: string; amount: string; until_ledger: number }[]
+  } | null
+}
+
+/** What creating a key returns: the key, its secret (shown once), and how to install it. */
+export interface CreatedKey extends SpendKey {
+  secret: string
+  install: {
+    account: string
+    token: string
+    spend_policy: string
+    valid_until_ledger: number | null
+    rules: {
+      limit_units: string
+      period_ledgers: number
+      max_payment_units: string
+      approval_over_units: string
+      payees: string[]
+    }
+  }
+}
+
+/** A call Swipe prepared for the owner's passkey to sign. */
+export interface PreparedCall {
+  func: string
+  auth: string[]
+  latest_ledger: number
+}
+
+/** A key holder asking the owner to approve one payment. */
+export interface ApprovalRequest {
+  id: string
+  status: 'pending' | 'approved' | 'declined'
+  key: { id: string; name: string; kind: KeyKind; public_key: string }
+  to: string
+  amount: string
+  amount_units: string
+  asset: 'USDC' | 'EURC'
+  note: string | null
+  created_at: string
+  decided_at: string | null
+  approve_tx: string | null
+}

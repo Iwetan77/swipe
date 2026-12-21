@@ -5,6 +5,8 @@ import {
   contracts,
   passkeyKit,
   recordDeployment,
+  rulesScVal,
+  type SpendRules,
   signForAccount,
   smartAccounts,
 } from '@swipe/chain/browser'
@@ -109,4 +111,64 @@ export async function addInvoicingKey(publicKey: string): Promise<number> {
   const rule = rules.filter((r) => r.name === 'swipe-invoicing').sort((a, b) => b.id - a.id)[0]
   if (!rule) throw new Error('The rule did not appear on the account.')
   return rule.id
+}
+
+/** Submit a rule change the passkey just signed (an assembled admin transaction). */
+async function relayAdmin(signed: { built?: { operations: unknown[] } }) {
+  const op = signed.built?.operations[0] as Operation.InvokeHostFunction | undefined
+  if (!op) throw new Error('The change could not be prepared.')
+  return relay(
+    op.func.toXDR('base64'),
+    (op.auth ?? []).map((a) => a.toXDR('base64')),
+  )
+}
+
+/**
+ * Add a spend key to this account: a rule on one token whose only signer is the key, with
+ * Swipe's spend policy holding its limits. One passkey approval. Returns the rule's id.
+ */
+export async function addSpendKey(key: {
+  publicKey: string
+  name: string
+  token: string
+  rules: SpendRules
+  validUntilLedger: number | null
+}): Promise<number> {
+  const k = kit()
+  const signer = createEd25519Signer(
+    smartAccounts.ed25519Verifier,
+    Keypair.fromPublicKey(key.publicKey).rawPublicKey(),
+  )
+  // The rule's name on-chain: unique per key, so it can be found again after adding.
+  const name = `swipe-${key.publicKey.slice(0, 12)}`
+  const assembled = await k.rules.add(
+    createCallContractContext(key.token),
+    name,
+    [signer],
+    new Map<string, unknown>([[contracts.spendPolicy, rulesScVal(key.rules)]]),
+    key.validUntilLedger ?? undefined,
+  )
+  await relayAdmin(await k.signAdmin(assembled))
+  const rules = await k.rules.list()
+  const rule = rules.filter((r) => r.name === name).sort((a, b) => b.id - a.id)[0]
+  if (!rule) throw new Error('The key did not appear on the account.')
+  return rule.id
+}
+
+/** Take a key off the account for good: its rule (and its policy state) is removed. */
+export async function removeSpendKey(ruleId: number) {
+  const k = kit()
+  await relayAdmin(await k.signAdmin(await k.rules.remove(ruleId)))
+}
+
+/**
+ * Sign an owner action Swipe prepared (freeze, approve, change rules) with the passkey and send
+ * it through the relay. Returns the transaction hash.
+ */
+export async function signAndSend(
+  wallet: Wallet,
+  call: { func: string; auth: string[]; latest_ledger: number },
+): Promise<string> {
+  const signed = await signPayment(wallet, call.auth, call.latest_ledger)
+  return (await relay(call.func, signed)).hash
 }
