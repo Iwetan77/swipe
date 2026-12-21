@@ -1,0 +1,111 @@
+# Keys and agent payments
+
+A business account is a smart account on Stellar. The owner's passkey can do anything with it.
+Keys let other people and programs spend from it, inside limits the chain enforces.
+
+## Keys
+
+There are three kinds, made in the dashboard (**Keys**, `/dashboard/keys`) or with the API
+(`POST /v1/keys`):
+
+| Kind  | For                                        | Typical rules                              |
+| ----- | ------------------------------------------ | ------------------------------------------ |
+| Staff | someone at the counter or on deliveries    | $50 a day, ask above $20                   |
+| Agent | an AI agent paying APIs and suppliers      | $10 a day, never more than $5, ask above $2 |
+| Card  | a spending card with a hard cap            | $100 a week, never more than $25, an end date |
+
+Each key is an Ed25519 key pair. Swipe makes it and shows its secret once; it keeps only the
+public half. On the account, a key is a context rule that:
+
+- covers one token (USDC or EURC): the key can call that token's `transfer` and nothing else;
+- has the key as its only signer;
+- ends at a ledger, if the key has an end date;
+- runs Swipe's **spend policy** (`contracts/spend-policy`), which holds the key's rules.
+
+The owner adds the rule with one passkey approval. Swipe then reads it back from the chain and
+checks it matches what was asked for before it marks the key active.
+
+### What the chain enforces
+
+Every payment a key signs goes through the account's auth check, which runs the spend policy.
+The policy refuses, in this order, when:
+
+1. every key on the account is frozen;
+2. this key is frozen;
+3. the payment is larger than the key's per-payment cap (even if approved);
+4. the payee isn't on the key's allowlist (unless the owner approved this payment);
+5. the payment is above the key's approval threshold and the owner hasn't approved it;
+6. the payment would take the key past its limit for this day, week or month (unless approved).
+
+An approval is for one payment: this payee, this amount, used once, within a day. An approved
+payment still counts towards the limit. A key whose end date has passed stops counting, and the
+account refuses its payments itself.
+
+`pnpm e2e:control` shows each of these on testnet with real failed transactions; the hashes are
+in `DEPLOYMENTS.json`.
+
+### What the owner does
+
+- **Swipe to approve**: a key holder asks (`POST /v1/key_requests`, signed by the key), the ask
+  appears on the Keys page live, and the owner swipes. That writes the approval on-chain with
+  the passkey; Swipe pays the fee.
+- **Swipe to freeze**: on a key's page. The key's next payment fails on-chain.
+- **Freeze every key**: one switch on the Keys page, for a lost phone or a leak.
+- **Remove**: takes the rule off the account; the secret never works again.
+
+## Agents: x402
+
+### Paying: `swipe pay`
+
+```bash
+SWIPE_KEY=S... SWIPE_API_URL=http://localhost:8787 pnpm swipe pay https://api.example.com/report
+```
+
+1. The CLI looks the key up (`GET /v1/key_info/<public key>`): which account, which rule.
+2. It requests the URL. On `402 Payment Required` it reads the price.
+3. It asks the chain whether the key may pay that (a signed simulation, which runs the policy).
+   - Above the approval threshold: it asks the owner and waits for the swipe.
+   - Refused for any other reason: it stops and says why ("over the limit for this period").
+4. It pays with x402: the business account's authorization for a USDC transfer, signed with the
+   key through the key's rule. The money comes from the business account; the key holds none.
+5. It prints the response and the transaction.
+
+`--max 0.50` refuses anything that costs more, whatever the endpoint asks.
+
+### Charging: `swipe.protect`
+
+```ts
+import { Swipe } from '@swipe/sdk'
+import { Hono } from 'hono'
+
+const swipe = new Swipe({ apiKey: process.env.SWIPE_API_KEY, baseUrl: 'http://localhost:8787' })
+const app = new Hono()
+app.use('/report', swipe.protect('GET /report', '$0.05'))
+app.get('/report', (c) => c.json({ rice: '1.20' }))
+```
+
+A request without payment gets a 402 with the price. A paid request is settled before the
+handler runs; the money lands in the business's own account. A price can also be
+`{ amount: '0.05', asset: 'EURC' }`.
+
+### The facilitator
+
+Swipe's API is an x402 facilitator (`/x402/facilitator/supported`, `/verify`, `/settle`). It
+checks the signed payment by simulating it, then submits it and pays the network fee from
+Swipe's sponsor account. It does this only for payments to a Swipe business's account, in USDC
+or EURC, on Swipe's network.
+
+`pnpm e2e:agents` runs both sides on testnet: a merchant protects two routes, an agent key from
+another business pays one, asks for and gets approval for the dearer one, and is refused once
+it reaches its daily limit.
+
+## Not built
+
+- MPP (`@stellar/mpp`) charges.
+- An MCP tool surface for agent keys.
+
+## Security
+
+Testnet only. The smart-account kit and OpenZeppelin's account contracts are not independently
+audited, and neither is Swipe's spend policy. Keep value small. A key's secret is as good as
+its limits: if one leaks, freeze it.
