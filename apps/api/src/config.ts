@@ -13,6 +13,8 @@ export const config = {
   intentTtlSeconds: Number(process.env.INTENT_TTL_SECONDS ?? 30 * 60),
   /** How often the watcher asks the chain for new events, in ms. */
   watchIntervalMs: Number(process.env.WATCH_INTERVAL_MS ?? 2000),
+  /** How often to look for USDC sent from other chains (CCTP); 0 turns it off. */
+  cctpIntervalMs: Number(process.env.CCTP_INTERVAL_MS ?? 15_000),
   sponsorSecret: process.env.SWIPE_SPONSOR_SECRET ?? '',
   /** Daya off-ramp. With all of url, key, customer and chain set, cash-outs go to Daya. */
   daya: {

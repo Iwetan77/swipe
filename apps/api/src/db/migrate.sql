@@ -177,7 +177,7 @@ CREATE TABLE IF NOT EXISTS cash_outs (
 );
 CREATE INDEX IF NOT EXISTS cash_outs_ref ON cash_outs (provider, ref);
 
--- USDC brought in from another chain with Circle's CCTP: a burn there, a mint here.
+-- USDC that arrived from another chain with Circle's CCTP: a burn there, a mint here.
 CREATE TABLE IF NOT EXISTS cctp_claims (
   id TEXT PRIMARY KEY,
   business_id TEXT NOT NULL REFERENCES businesses(id),

@@ -1,10 +1,13 @@
 import { Address, nativeToScVal, type xdr } from '@stellar/stellar-sdk'
 import {
+  burnsToStellar,
   ChainRejected,
   cancelInvoiceScoped,
+  cctpNonceUsed,
   contracts,
   contractWasm,
   createInvoiceScoped,
+  evmHead,
   fetchAttestation,
   isAllFrozen,
   latestLedger,
@@ -112,6 +115,9 @@ export const liveChain: ChainPort = {
 
   cctpAttestation: fetchAttestation,
   cctpMint: (message, attestation) => mintAndForward(message, attestation, sponsorKeypair()),
+  cctpNonceUsed: (nonce) => cctpNonceUsed(nonce, sponsorKeypair().publicKey()),
+  evmHead,
+  cctpBurns: burnsToStellar,
 
   latestLedger,
 }

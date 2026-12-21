@@ -1,6 +1,8 @@
 import type { xdr } from '@stellar/stellar-sdk'
 import type {
   Attested,
+  BurnSeen,
+  CctpSource,
   KeyRule,
   OwnerAction,
   PayoutLine,
@@ -63,6 +65,12 @@ export interface ChainPort {
   cctpAttestation(sourceDomain: number, txHash: string): Promise<Attested | null>
   /** Submit Circle's forwarder mint for an attested message, fee sponsored. */
   cctpMint(message: string, attestation: string): Promise<{ hash: string }>
+  /** Has Stellar already received this CCTP message (anyone may submit it)? */
+  cctpNonceUsed(nonce: string): Promise<boolean>
+  /** The latest block on a CCTP source chain. */
+  evmHead(source: CctpSource): Promise<number>
+  /** Burns to Stellar through Circle's forwarder in a block range on a source chain. */
+  cctpBurns(source: CctpSource, fromBlock: number, toBlock: number): Promise<BurnSeen[]>
   /** The latest closed ledger. */
   latestLedger(): Promise<number>
 }

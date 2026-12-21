@@ -1,9 +1,11 @@
 import { serve } from '@hono/node-server'
+import { isMainnet } from '@swipe/chain'
 import { createApp, type Listeners, publisher } from './app.js'
 import { liveChain } from './chain-live.js'
 import { config } from './config.js'
 import type { Deps } from './context.js'
 import { openDb } from './db/index.js'
+import { startCctpWatcher } from './watcher/cctp.js'
 import { startWatcher } from './watcher/index.js'
 import { startWebhookWorker } from './webhooks.js'
 
@@ -22,12 +24,18 @@ export function main() {
   const watcher = startWatcher(deps, { intervalMs: config.watchIntervalMs })
   poke = watcher.poke
   const worker = startWebhookWorker(deps)
+  // CCTP into Stellar is wired for testnet only, for now.
+  const cctp =
+    !isMainnet && config.cctpIntervalMs > 0
+      ? startCctpWatcher(deps, { intervalMs: config.cctpIntervalMs })
+      : null
   const server = serve({ fetch: createApp(deps, listeners).fetch, port: config.port }, (info) =>
     console.log(`swipe api on http://localhost:${info.port}`),
   )
   const shutdown = () => {
     watcher.stop()
     worker.stop()
+    cctp?.stop()
     server.close()
     db.sqlite.close()
     process.exit(0)

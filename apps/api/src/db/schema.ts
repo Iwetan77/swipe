@@ -257,11 +257,13 @@ export const cctpClaims = sqliteTable('cctp_claims', {
   businessId: text('business_id').notNull(),
   sourceDomain: integer('source_domain').notNull(),
   sourceTx: text('source_tx').notNull(),
-  /** waiting: Circle hasn't attested yet. minted: the USDC is in the account. refused: not ours. */
-  status: text('status', { enum: ['waiting', 'minted', 'refused'] }).notNull(),
-  /** What arrived on Stellar, in 7-decimal units, after Circle's fee. */
+  /** waiting: on its way (Circle hasn't attested, or the mint isn't in yet). arrived: the USDC
+   * is in the account. refused: the attested message doesn't pay this account. */
+  status: text('status', { enum: ['waiting', 'arrived', 'refused'] }).notNull(),
+  /** In 7-decimal units: what was burned until it arrives, then what arrived after Circle's fee. */
   amountUnits: text('amount_units'),
   feeUnits: text('fee_units'),
+  /** Swipe's mint transaction; null if someone else submitted it first. */
   mintTx: text('mint_tx'),
   problem: text('problem'),
   createdAt: integer('created_at').notNull(),
