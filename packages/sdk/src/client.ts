@@ -6,6 +6,8 @@
  *   // send the customer to intent.checkout_url, or show intent.pay_to as a QR code
  */
 
+import { protectRoute, type RoutePrice } from './protect.js'
+
 export interface PaymentIntent {
   id: string
   object: 'payment_intent'
@@ -216,6 +218,29 @@ export class Swipe {
     create: (body: { name: string; price: string; asset?: 'USDC' | 'EURC' }) =>
       this.call<Product>('POST', '/v1/products', { body }),
     list: () => this.call<{ data: Product[] }>('GET', '/v1/products'),
+  }
+
+  /**
+   * Charge for a route with x402 (Hono middleware). Agents pay per request in USDC or EURC; the
+   * money lands in this business's account.
+   *
+   *   app.use('/report', swipe.protect('GET /report', '$0.05'))
+   */
+  protect(route: string, price: RoutePrice, extra: { description?: string } = {}) {
+    let account: Promise<string> | null = null
+    return protectRoute(
+      {
+        baseUrl: this.baseUrl,
+        fetch: this.fetchImpl,
+        account: () => {
+          account ??= this.business.retrieve().then((b) => b.account)
+          return account
+        },
+      },
+      route,
+      price,
+      extra,
+    )
   }
 
   readonly paymentIntents = {
