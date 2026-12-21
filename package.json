@@ -10,7 +10,7 @@
   },
   "scripts": {
     "check": "pnpm typecheck && pnpm lint && pnpm test",
-    "typecheck": "pnpm -r --if-present run typecheck",
+    "typecheck": "pnpm -r --if-present run typecheck && tsc -p scripts",
     "lint": "biome check .",
     "format": "biome check --write .",
     "test": "pnpm -r --if-present run test",
