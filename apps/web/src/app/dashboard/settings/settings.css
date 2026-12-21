@@ -1,0 +1,99 @@
+/* ---------- Settings: the business, and the network it runs on ---------- */
+
+.settings {
+  display: grid;
+  gap: 22px;
+  max-width: 860px;
+}
+
+.settings-net {
+  display: grid;
+  gap: 14px;
+}
+
+.settings-section {
+  margin: 6px 0 0;
+  font-family: var(--display);
+  font-size: 20px;
+  font-weight: 750;
+}
+
+.settings-quiet {
+  margin: -6px 0 0;
+  max-width: 62ch;
+  color: var(--ink-2);
+  font-size: 15px;
+}
+
+/* Each network is one row of the list; the pressed one is in use. */
+.settings-net-row {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+}
+
+.settings-net-row .row-sub {
+  max-width: 56ch;
+}
+
+.settings-net-row[disabled] {
+  cursor: default;
+}
+
+.settings-net-row[data-ready]:not([aria-pressed="true"]) {
+  cursor: pointer;
+}
+
+.settings-dot {
+  width: 22px;
+  height: 22px;
+  border: 2.5px solid var(--ink);
+  border-radius: 50%;
+  background: var(--white);
+}
+
+.settings-net-row[aria-pressed="true"] .settings-dot {
+  background: var(--tang);
+  box-shadow: inset 0 0 0 3.5px var(--white);
+}
+
+.settings-net-row:not([data-ready]) .settings-dot {
+  border-color: var(--hair);
+  background: var(--ground);
+}
+
+.settings-why {
+  margin-top: 4px;
+  color: var(--gold-ink);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.settings-chip-on {
+  border-color: var(--green);
+  background: var(--green-soft);
+  color: var(--green);
+}
+
+.settings-go {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 700;
+  font-size: 14.5px;
+}
+
+.settings-confirm p {
+  margin: 0;
+  max-width: 60ch;
+}
+
+.settings-confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
