@@ -86,20 +86,20 @@ transaction that failed.
 
 Transactions:
 
-- A passkey account holding zero XLM pays an invoice. [`e668b0a604a9…`](https://stellar.expert/explorer/testnet/tx/e668b0a604a94f18a3e42b96255562eee400cbc79749ba675202c06d1b33cb67)
-- A customer swipes to pay a charge in the browser. [`c07a03de0644…`](https://stellar.expert/explorer/testnet/tx/c07a03de06441ec91f8209ce9425d68d22c31750fdef486ecb4cbc5e3aeaeb1b)
-- Any wallet pays by plain transfer, and it settles. [`d707152ee1b5…`](https://stellar.expert/explorer/testnet/tx/d707152ee1b5cf937c93d817214979a4348084bd7ed4fcea6127eb2840092c28)
-- Someone else pays an invoice through a 24-hour link. [`adeecd60c04f…`](https://stellar.expert/explorer/testnet/tx/adeecd60c04f36d53f4ba2969056aa0b9ae3f4b85ce381aab7127d54840b0027)
-- A staff key pays inside its daily limit. [`4d63663d0f97…`](https://stellar.expert/explorer/testnet/tx/4d63663d0f979b1623e551bcf75c01553310ce90fe82d062a6158775c58aceef)
-- The same key goes over its limit. **Refused**: over the limit for this period. [`840f3437a006…`](https://stellar.expert/explorer/testnet/tx/840f3437a00648e54be689730cb597664875db24e576e4e78dd2211339f789c9)
-- A key pays someone who is not on its list. **Refused**: payee not on the allowlist. [`3b4951fc136a…`](https://stellar.expert/explorer/testnet/tx/3b4951fc136ace3857c2de070bcc17a2786f49b15eeda3394e8c93a9fa21257f)
-- The owner freezes the key. [`e4ce8d833d60…`](https://stellar.expert/explorer/testnet/tx/e4ce8d833d604e9781cbe8732937fe9f999176b26e8270497e39a00123687f7a)
-- The frozen key's next payment. **Refused**: key is frozen. [`0c8c50b461b8…`](https://stellar.expert/explorer/testnet/tx/0c8c50b461b8e662b1b718a9dd9a699ef76f48408692d02a1c12d605e19f1cd3)
-- An expired key's payment. **Refused**: key has expired or does not cover this payment. [`9d33ecd95740…`](https://stellar.expert/explorer/testnet/tx/9d33ecd95740e8b0ba1583b20c66864da62116d592b571c7d0b8eafdea624211)
-- An agent pays for an API route over x402. [`f5c421a70014…`](https://stellar.expert/explorer/testnet/tx/f5c421a7001419a86814c4b6e789a64752ae85d0075cad9eba01d876ee75cd3d)
-- An AI client pays through Swipe's MCP server. [`132dee092461…`](https://stellar.expert/explorer/testnet/tx/132dee0924610a348b5cb93d88c5fa3f91a3b022bf58f8aa90c845a687c71e28)
-- An agent pays over MPP. [`252774b6d244…`](https://stellar.expert/explorer/testnet/tx/252774b6d244dee71d3cf4c9762f7a65c0ea0f82e588becb97d1ee3b4e48331c)
-- One signature pays a batch: one line paid, one refused. [`29df101cbeb7…`](https://stellar.expert/explorer/testnet/tx/29df101cbeb7c84ef08b2c6c9464323768b0df600cfac7a51114775ad134c2cb)
+- A passkey account holding zero XLM pays an invoice. [`1c6bb338a6eb…`](https://stellar.expert/explorer/testnet/tx/1c6bb338a6ebdb7c9c01511becb0f5f3f34627a353116af8e6f95c4c735d0a19)
+- A customer swipes to pay a charge in the browser. [`b35ef45c844c…`](https://stellar.expert/explorer/testnet/tx/b35ef45c844c2b91d5a2cc7246acdf80cdd74385f326fb75b8ec7bdee7d6938a)
+- Any wallet pays by plain transfer, and it settles. [`2766f81fbaac…`](https://stellar.expert/explorer/testnet/tx/2766f81fbaacd547005f02dc6a3f2191f115de1db8e8c5df2346fb071f7e6435)
+- Someone else pays an invoice through a 24-hour link. [`95a0f4fd5138…`](https://stellar.expert/explorer/testnet/tx/95a0f4fd513853261fd720450dec9090420ecdf1f94076575828b12e34a7a3b1)
+- A staff key pays inside its daily limit. [`b53fb509185d…`](https://stellar.expert/explorer/testnet/tx/b53fb509185dace15e64577d3444dfb5e48d0578e7f83b3617784b56fe8dd2bd)
+- The same key goes over its limit. **Refused**: over the limit for this period. [`9c5bf4cebc33…`](https://stellar.expert/explorer/testnet/tx/9c5bf4cebc33d8078049d961558710f5353c129ede3e57f29dd49c70423b5654)
+- A key pays someone who is not on its list. **Refused**: payee not on the allowlist. [`7d8a81120c9c…`](https://stellar.expert/explorer/testnet/tx/7d8a81120c9cc99e744e76a63b127c854d611d3145eab3cf9cdbf1cd9afecddc)
+- The owner freezes the key. [`7bc6dc6dd4c4…`](https://stellar.expert/explorer/testnet/tx/7bc6dc6dd4c4c3fd0aa1e4cc6fc113bfb08678211d27c26facc8881d10885162)
+- The frozen key's next payment. **Refused**: key is frozen. [`727f0db1601e…`](https://stellar.expert/explorer/testnet/tx/727f0db1601efe7027ca1afd09a4a43111db49bf6081f1649bc94f0867445e48)
+- An expired key's payment. **Refused**: key has expired or does not cover this payment. [`ad0e601c30ff…`](https://stellar.expert/explorer/testnet/tx/ad0e601c30ffeb131a0efefc24af69354f6ff22ce869b4e80b1010785905e5d0)
+- An agent pays for an API route over x402. [`81334c90cc68…`](https://stellar.expert/explorer/testnet/tx/81334c90cc683159be2647e6c6b00359ea240be2a7e93f3bf3fb89aaa581b54c)
+- An AI client pays through Swipe's MCP server. [`8a6cf7f2b293…`](https://stellar.expert/explorer/testnet/tx/8a6cf7f2b293dd2fa580f251817a9a89980445f35cadc82ba932cb013682b072)
+- An agent pays over MPP. [`002079e79e66…`](https://stellar.expert/explorer/testnet/tx/002079e79e66234cc59352f55ab313e97a1f77dd8411c6fcd66aa9494f32f7a8)
+- One signature pays a batch: one line paid, one refused. [`02ccc25eda3d…`](https://stellar.expert/explorer/testnet/tx/02ccc25eda3dd7053a4b160a913fa489d4fdeceaab979665302e8b7e6662a9fa)
 
 <!-- proof:end -->
 
