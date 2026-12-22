@@ -14,10 +14,15 @@
     "@stellar/mpp": "0.7.1",
     "@stellar/stellar-sdk": "^17.5.0",
     "@swipe/chain": "workspace:*",
+    "@swipe/sdk": "workspace:*",
     "@x402/core": "2.34.0",
     "@x402/fetch": "2.34.0",
     "@x402/stellar": "2.34.0",
-    "mppx": "0.6.31"
+    "mppx": "0.6.31",
+    "qrcode": "^1.5.4"
+  },
+  "devDependencies": {
+    "@types/qrcode": "^1.5.5"
   },
   "bin": {
     "swipe": "./src/bin.ts"
