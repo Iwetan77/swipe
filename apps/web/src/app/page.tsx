@@ -1,56 +1,462 @@
+import { Icon } from '@swipe/ui'
+import type { Metadata } from 'next'
+import { cookies } from 'next/headers'
 import Link from 'next/link'
-import { PaidStamp, RechargeCard } from '@/components/card'
+import { Foil, PaidStamp, RechargeCard } from '@/components/card'
 import { Coin } from '@/components/coin'
+import { Fingerprint, Wallet } from '@/components/icons'
+import { CodeTabs } from '@/components/landing/code-tabs'
+import { StartSwipe } from '@/components/landing/start-swipe'
+import { TryKey } from '@/components/landing/try-key'
+import { TrySwipe } from '@/components/landing/try-swipe'
+import { Qr } from '@/components/qr'
 import { SwipeMark } from '@/components/swipe-mark'
+import { proof } from '@/lib/proof'
+import { chosenNetwork, sessionCookieName } from '@/lib/server'
 import './home.css'
 
-export default function Home() {
+const REPO = 'https://github.com/Iwetan77/swipe'
+const EXPLORER = 'https://stellar.expert/explorer/testnet'
+
+export const metadata: Metadata = {
+  title: { absolute: 'Swipe · Just swipe it' },
+  description:
+    'A dollar account for small businesses, on Stellar. Take payments on your phone, give out keys with limits, and pay everyone at once. Swipe pays the network fees.',
+}
+
+/** Real testnet transactions, by their name in DEPLOYMENTS.json. */
+const PROOF = [
+  ['webCheckoutPay', 'A customer swipes to pay', 'Fingerprint account, no fee to pay', 'Paid'],
+  ['acceptPlainTransfer', 'A Stellar wallet pays', 'Sent straight to the invoice', 'Paid'],
+  ['controlOverLimit', 'A staff key tries $0.40', '$0.65 of its $1.00 day is spent', 'Refused'],
+  ['controlFreeze', 'The owner freezes the key', 'Signed with a passkey', 'Frozen'],
+  ['controlFrozen', 'The frozen key tries again', 'Key is frozen', 'Refused'],
+  ['webPayoutBatch', 'Two people, one payout', 'One line paid, one refused', 'Sent'],
+  ['agentMcpPay', 'An AI agent buys a report', '$0.05, inside its limit', 'Paid'],
+] as const
+
+const CONTRACTS = [
+  ['invoiceRegistry', 'Invoice registry', 'Each invoice can be paid once'],
+  ['spendPolicy', 'Spend policy', 'Holds every key to its limits'],
+  ['payoutBatch', 'Payout batch', 'Pays a list, line by line'],
+] as const
+
+const PAYOUT = [
+  ['Tunde', 'Deliveries', '40.00', true],
+  ['Amina', 'Weekend counter', '35.00', true],
+  ['Kola Foods', 'Flour and sugar', '120.00', true],
+  ['New helper', 'Saturday', '10.00', false],
+] as const
+
+const KEYPAD = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', 'del'] as const
+
+/** A phone, drawn as a sticker, showing one of Swipe's own screens. */
+function Phone({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="phone" role="img" aria-label={label}>
+      <div className="phone-screen on-card" aria-hidden="true" inert>
+        <div className="phone-top">
+          <SwipeMark />
+          <span>Charge</span>
+        </div>
+        {children}
+      </div>
+    </div>
+  )
+}
+
+function Question({ q, children }: { q: string; children: React.ReactNode }) {
+  return (
+    <details className="qa">
+      <summary>
+        {q}
+        <Icon name="plus" size={22} />
+      </summary>
+      <p>{children}</p>
+    </details>
+  )
+}
+
+export default async function Home() {
+  const signedIn = (await cookies()).has(sessionCookieName(await chosenNetwork()))
+  const go = signedIn ? '/dashboard' : '/start'
+  const goLabel = signedIn ? 'Open your business' : 'Set up your business'
+
   return (
     <div className="home">
+      <a className="home-skip" href="#main">
+        Skip to the page
+      </a>
       <header className="home-head">
-        <SwipeMark />
+        <div className="home-wrap">
+          <Link href="/" aria-label="Swipe home">
+            <SwipeMark />
+          </Link>
+          <nav aria-label="On this page">
+            <a href="#charge">Get paid</a>
+            <a href="#keys">Keys</a>
+            <a href="#payouts">Pay out</a>
+            <a href="#developers">Developers</a>
+          </nav>
+          <Link className="btn btn-primary btn-small" href={go}>
+            {signedIn ? 'Open Swipe' : 'Set up'}
+          </Link>
+        </div>
       </header>
-      <main className="home-main">
-        <section className="home-copy">
-          <h1>
-            Just <em>swipe</em> it.
-          </h1>
-          <p>
-            Take dollars at your counter from any phone. Type the amount, show the card, and watch
-            it turn to Paid the moment the network confirms. Nobody needs crypto, a card machine or
-            gas money.
-          </p>
-          <div className="home-actions">
-            <Link className="btn btn-primary" href="/start">
-              Set up your business
-            </Link>
-            <Link className="btn btn-quiet" href="/dashboard">
-              See payments
-            </Link>
+
+      <main id="main">
+        <section className="hero">
+          <svg
+            className="hero-swoosh"
+            viewBox="0 0 1440 420"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <path pathLength={1} d="M-40 330C240 400 560 400 820 300S1240 70 1500 150" />
+            <path pathLength={1} d="M-40 330C240 400 560 400 820 300S1240 70 1500 150" />
+          </svg>
+          <div className="home-wrap hero-in">
+            <div className="hero-copy">
+              <h1>
+                Just <em>swipe</em> it.
+              </h1>
+              <p>
+                A dollar account for small businesses. Type the amount, your customer swipes, and
+                the ticket turns to Paid. No card machine, and $0.00 in network fees.
+              </p>
+              <div className="hero-actions">
+                <Link className="btn btn-primary btn-tall" href={go}>
+                  {goLabel}
+                </Link>
+                <a className="btn btn-paper btn-tall" href="#charge">
+                  See how it works
+                </a>
+              </div>
+              <p className="hero-status">Running on Stellar’s test network, with test dollars.</p>
+            </div>
+            <TrySwipe />
           </div>
         </section>
-        <div className="home-card" aria-hidden="true">
-          <Coin className="home-coin home-coin-a" size={88} />
-          <Coin className="home-coin home-coin-b" size={56} />
-          <RechargeCard
-            issuer="Ada's Bakery"
-            amount="12.50"
-            asset="USDC"
-            invoiceId="482915"
-            note="Two meat pies"
-          >
-            <div className="foil-wrap foil-texture home-foil">
-              <div className="foil-under">
-                <PaidStamp>With Swipe at 12:04</PaidStamp>
+
+        <section className="counter on-card" id="charge">
+          <div className="home-wrap">
+            <div className="sec-head">
+              <h2>Your phone is the whole counter.</h2>
+              <p>
+                Paid shows only when Stellar confirms the money, matched to that one ticket. A
+                screenshot can’t fool it.
+              </p>
+            </div>
+            <ol className="phones">
+              <li>
+                <h3>Type the amount</h3>
+                <Phone label="Swipe’s Charge screen: $12.50 typed on the keypad">
+                  <RechargeCard
+                    issuer="Ada's Bakery"
+                    amount="12.50"
+                    asset="USDC"
+                    invoiceId={null}
+                    note="Two meat pies"
+                  />
+                  <div className="keypad">
+                    {KEYPAD.map((k) => (
+                      <span className="key" key={k}>
+                        {k === 'del' ? <Icon name="del" size={26} /> : k}
+                      </span>
+                    ))}
+                  </div>
+                  <span className="btn btn-paper btn-block btn-tall">
+                    <Icon name="tap" size={22} /> Charge $12.50
+                  </span>
+                </Phone>
+              </li>
+              <li>
+                <h3>Show the code</h3>
+                <Phone label="The $12.50 ticket, waiting for payment, with a QR code">
+                  <RechargeCard
+                    issuer="Ada's Bakery"
+                    amount="12.50"
+                    asset="USDC"
+                    invoiceId="482915"
+                    note="Two meat pies"
+                  >
+                    <Foil scraped={false} label="Waiting for payment">
+                      {null}
+                    </Foil>
+                    <Qr value={REPO} label="" size={200} />
+                    <p className="charge-hint">Show this to your customer, or send the link.</p>
+                  </RechargeCard>
+                </Phone>
+              </li>
+              <li>
+                <h3>Watch it turn to Paid</h3>
+                <Phone label="The same ticket, stamped Paid">
+                  <RechargeCard
+                    issuer="Ada's Bakery"
+                    amount="12.50"
+                    asset="USDC"
+                    invoiceId="482915"
+                    note="Two meat pies"
+                  >
+                    <Foil scraped label="">
+                      <PaidStamp>With Swipe at 12:04</PaidStamp>
+                    </Foil>
+                  </RechargeCard>
+                  <p className="phone-said">
+                    <strong>Paid.</strong> $12.50 for Two meat pies is in your account.
+                  </p>
+                  <span className="btn btn-paper btn-block">
+                    <Icon name="tap" size={20} /> Next charge
+                  </span>
+                </Phone>
+              </li>
+            </ol>
+          </div>
+        </section>
+
+        <section className="payers">
+          <div className="home-wrap">
+            <h2>Customers pay with a fingerprint or a wallet.</h2>
+            <div className="payers-grid">
+              <article className="payer payer-new">
+                <Fingerprint className="payer-print" strokeWidth={1.1} />
+                <h3>New to all this</h3>
+                <p>
+                  They open the link and use their fingerprint or face. That makes an account on the
+                  spot, with nothing to install and nothing to write down. Then they swipe.
+                </p>
+              </article>
+              <article className="payer payer-wallet">
+                <div className="payer-slip">
+                  <span className="payer-icon">
+                    <Wallet size={26} />
+                  </span>
+                  <span>
+                    Send exactly <b>$12.50</b> to
+                    <span className="mono">WAHB DZHA … IBFU M</span>
+                  </span>
+                </div>
+                <h3>Already holds USDC</h3>
+                <p>
+                  Every ticket has its own address. They send the exact amount from any Stellar
+                  wallet, and it lands on the right sale.
+                </p>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <section className="keys-band" id="keys">
+          <div className="home-wrap keys-in">
+            <div className="sec-copy">
+              <h2>Give out a key, not your account.</h2>
+              <p>
+                Staff, a card or an AI agent each spend with their own key. You set what it can
+                spend; a contract on Stellar holds it to that, even if the key leaks.
+              </p>
+              <p>
+                Try to overspend with this one. Anything above its threshold comes to you, and you
+                approve that one payment.
+              </p>
+              <a
+                className="textlink"
+                href={`${EXPLORER}/tx/${proof.transactions.controlOverLimit}`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                See a real refusal on Stellar <Icon name="external" size={16} />
+              </a>
+            </div>
+            <TryKey />
+          </div>
+        </section>
+
+        <section className="payouts" id="payouts">
+          <div className="home-wrap payouts-in">
+            <div className="sheets">
+              <div className="csv mono" aria-hidden="true">
+                name,amount
+                <br />
+                Tunde,40.00
+                <br />
+                Amina,35.00
+                <br />
+                Kola Foods,120.00
+                <br />
+                New helper,10.00
               </div>
-              <div className="foil foil-texture">
-                <span className="foil-label">Waiting for payment</span>
+              <div className="sheet">
+                <div className="sheet-top">
+                  <h3>Friday pay</h3>
+                  <span className="sheet-state">Partly paid</span>
+                </div>
+                <ul>
+                  {PAYOUT.map(([who, what, amount, ok]) => (
+                    <li key={who} data-ok={ok}>
+                      <span>
+                        <strong>{who}</strong>
+                        <small>{what}</small>
+                      </span>
+                      <b>${amount}</b>
+                      <span className="sheet-chip">{ok ? 'Paid' : 'Not paid'}</span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="sheet-total">
+                  <span>Paid out</span>
+                  <b>$195.00</b>
+                </p>
               </div>
             </div>
-          </RechargeCard>
-          <p className="home-sample">Sample card</p>
-        </div>
+            <div className="sec-copy">
+              <h2>Pay everyone with one swipe.</h2>
+              <p>
+                Drop in a CSV of names and amounts, check it, and approve once. Each line is paid or
+                refused on its own, and a refused line’s money stays with you.
+              </p>
+              <dl className="more">
+                <div>
+                  <dt>Invoices</dt>
+                  <dd>
+                    Bill a customer line by line. They can send a 24-hour link so someone else pays
+                    it.
+                  </dd>
+                </div>
+                <div>
+                  <dt>Naira cash-out</dt>
+                  <dd>A practice run for now: made-up rate, and no money moves.</dd>
+                </div>
+              </dl>
+            </div>
+          </div>
+        </section>
+
+        <section className="devs on-card" id="developers">
+          <div className="home-wrap devs-in">
+            <div className="sec-head">
+              <h2>Built for code and AI agents too.</h2>
+              <p>
+                An API with a TypeScript SDK, signed webhooks, a command line and an MCP server.
+                Agents pay per request with x402 or MPP, inside the key you gave them.
+              </p>
+              <a className="textlink" href={REPO} target="_blank" rel="noreferrer">
+                Read the code on GitHub <Icon name="external" size={16} />
+              </a>
+            </div>
+            <CodeTabs />
+          </div>
+        </section>
+
+        <section className="proof" id="proof">
+          <div className="home-wrap proof-in">
+            <div className="sec-copy">
+              <h2>Check the receipts yourself.</h2>
+              <p>
+                These are Swipe’s own test runs on Stellar’s test network. Open any line to see the
+                transaction, refusals included.
+              </p>
+              <ul className="contracts">
+                {CONTRACTS.map(([id, name, what]) => (
+                  <li key={id}>
+                    <a
+                      href={`${EXPLORER}/contract/${proof.contracts[id]}`}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      <strong>{name}</strong>
+                      <small>{what}</small>
+                      <Icon name="external" size={18} />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className="printer">
+              <div className="printer-slot" aria-hidden="true" />
+              <div className="printer-paper">
+                <ol>
+                  {PROOF.map(([id, what, how, state]) => (
+                    <li key={id}>
+                      <a
+                        href={`${EXPLORER}/tx/${proof.transactions[id]}`}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        <span>
+                          <strong>{what}</strong>
+                          <small>{how}</small>
+                        </span>
+                        <span className="proof-end">
+                          <span className="proof-state" data-state={state}>
+                            {state}
+                          </span>
+                          <span className="mono">{proof.transactions[id].slice(0, 8)}</span>
+                        </span>
+                      </a>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="faq">
+          <div className="home-wrap faq-in">
+            <h2>Questions people ask</h2>
+            <div>
+              <Question q="Can I use it with real money?">
+                Not yet. Swipe runs on Stellar’s test network, where dollars are practice dollars.
+                The account software it builds on, and Swipe’s own contracts, haven’t had an
+                independent security audit.
+              </Question>
+              <Question q="Does my customer need crypto?">
+                They need dollars in USDC, but no app, no seed phrase and no coins for fees. A
+                first-time payer makes an account with a fingerprint or face. On the test network
+                Swipe gives them 5 practice dollars to pay with.
+              </Question>
+              <Question q="What does it cost?">
+                Nothing on the test network. Swipe pays every network fee, for you and for whoever
+                pays you.
+              </Question>
+              <Question q="Can Swipe move my money?">
+                No. Swipe can issue and close invoices for your account, and nothing else. Moving
+                money takes your passkey, or a key you gave out, inside its limits.
+              </Question>
+              <Question q="Can I be paid from another network?">
+                That part is built but not proven end to end yet: USDC sent with Circle’s CCTP from
+                the Base, Ethereum or Arc test networks is picked up and brought into your account.
+              </Question>
+            </div>
+          </div>
+        </section>
+
+        <section className="close">
+          <Coin className="close-coin close-coin-a" size={150} />
+          <Coin className="close-coin close-coin-b" size={92} />
+          <Coin className="close-coin close-coin-c" size={116} />
+          <div className="home-wrap close-in">
+            <h2>Take your first payment today.</h2>
+            <p>Name your business and use your fingerprint. It takes about a minute.</p>
+            <StartSwipe href={go} label={signedIn ? 'Swipe to open' : 'Swipe to set up'} />
+          </div>
+        </section>
       </main>
+
+      <footer className="home-foot on-card">
+        <div className="home-wrap">
+          <SwipeMark />
+          <nav aria-label="Footer">
+            <Link href="/start">Set up</Link>
+            <Link href="/dashboard">Dashboard</Link>
+            <a href={REPO}>GitHub</a>
+            <a href={`${REPO}/blob/main/docs/CONTRACTS.md`}>Contracts</a>
+            <a href={`${REPO}/blob/main/docs/KEYS.md`}>Keys and agents</a>
+          </nav>
+          <p>Open source, Apache-2.0</p>
+        </div>
+      </footer>
     </div>
   )
 }
