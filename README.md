@@ -37,6 +37,7 @@ pay staff and suppliers.
 | Keys screens: asks waiting with swipe to approve, new key with passkey, key page with swipe to freeze                                                                                                                                                                                                                                                                      | **live** on testnet (`pnpm e2e:web`)                                                                                                                                                                                                                                           |
 | Agents pay x402 routes from the business account with a key (`pnpm swipe pay <url>`), asking the owner above the threshold                                                                                                                                                                                                                                                 | **live** on testnet (`pnpm e2e:agents`)                                                                                                                                                                                                                                        |
 | Merchants charge agents with `swipe.protect(route, price)`; Swipe's own facilitator settles, fee sponsored                                                                                                                                                                                                                                                                 | **live** on testnet (`pnpm e2e:agents`)                                                                                                                                                                                                                                        |
+| Run a business from the terminal: `pnpm swipe charge`, `invoice`, `payout`, `keys`, `today`, and `@swipe/sdk` for the same in code                                                                                                                                                                                                                                         | **live** on testnet (`pnpm fresh-clone` takes a payment with `swipe charge --wait`)                                                                                                                                                                                            |
 | Settings: business details; switch the browser between testnet and mainnet                                                                                                                                                                                                                                                                                                 | **live** (`pnpm e2e:web`); mainnet shows as not set up, since no mainnet contracts are deployed                                                                                                                                                                                |
 | MCP server for agent keys (`pnpm swipe-mcp`): an AI client gets `swipe_key` (limits and spend, read from the chain) and `swipe_pay` (pays x402 routes, asking the owner above the threshold)                                                                                                                                                                               | **live** on testnet (`pnpm e2e:agents` drives it through a real MCP client over stdio)                                                                                                                                                                                         |
 | Merchants charge over MPP too: the same `swipe.protect` route answers with an MPP `stellar` charge challenge, and Swipe settles it, fee sponsored. A plain Stellar wallet with the stock `@stellar/mpp` client pays it; agent keys pay with `swipe pay --via mpp`. Stock MPP servers refuse smart-account payers, so a Swipe key pays MPP routes that settle through Swipe | **live** on testnet (`pnpm e2e:mpp`)                                                                                                                                                                                                                                           |
@@ -47,19 +48,89 @@ pay staff and suppliers.
 
 ## How to run
 
+You need Node 22.13 or later and pnpm. No accounts, no keys, no wallet.
+
 ```bash
 pnpm install
-pnpm setup                  # makes .env and funds testnet keys with Friendbot
-pnpm check
+pnpm demo
+```
+
+`pnpm demo` makes its own testnet keys, starts the API and the web app, and seeds a bakery with a
+day's trading. The first run takes a few minutes; then open http://localhost:3000.
+[DEMO.md](DEMO.md) has a three-minute walkthrough and every check.
+
+To work on the code instead:
+
+```bash
+pnpm setup                     # makes .env and funds testnet keys with Friendbot
+pnpm check                     # types, lint, unit tests
 pnpm --filter @swipe/api dev   # API on :8787
-pnpm --filter @swipe/web dev   # web on :3000: /start, /charge, /pay/<id>, /dashboard
+pnpm --filter @swipe/web dev   # web on :3000
 ```
 
 Passkeys need a secure origin: `localhost` works; to use a phone, serve the web app over HTTPS
 (any tunnel).
 
-`pnpm demo` does all of this in one command and seeds a bakery with a day's trading on testnet.
-[DEMO.md](DEMO.md) has the walkthrough and every gate.
+## On the chain
+
+Swipe's three contracts and the transactions behind the claims above, all on Stellar testnet.
+[docs/CONTRACTS.md](docs/CONTRACTS.md) explains the contracts in plain words, and
+`pnpm verify:onchain` looks every one of these up again. A refused payment here is a real
+transaction that failed.
+
+<!-- proof:start (written by the gates from DEPLOYMENTS.json) -->
+
+- **Invoice registry**: an invoice is paid once, for the exact amount. [`CBGWHKVB6TCN6GQPGTGRRD6HYA5SADOEE2X2CWHQFMJHLEAMNZHR4NJC`](https://stellar.expert/explorer/testnet/contract/CBGWHKVB6TCN6GQPGTGRRD6HYA5SADOEE2X2CWHQFMJHLEAMNZHR4NJC)
+- **Spend policy**: what each staff, agent or card key may spend. [`CASQST56A6SRIBTJGCDUGGMNVOYHKQOEVJOU4IDSLMBV2S2DPBVUR42O`](https://stellar.expert/explorer/testnet/contract/CASQST56A6SRIBTJGCDUGGMNVOYHKQOEVJOU4IDSLMBV2S2DPBVUR42O)
+- **Payout batch**: many payments in one call, with a result for each line. [`CABES52H3TQD4SQKACZVW6D3ON5YPVZICHBJ2QCVS23CXDCFPJQ7SI4F`](https://stellar.expert/explorer/testnet/contract/CABES52H3TQD4SQKACZVW6D3ON5YPVZICHBJ2QCVS23CXDCFPJQ7SI4F)
+
+Transactions:
+
+- A passkey account holding zero XLM pays an invoice. [`f4ff764bb721…`](https://stellar.expert/explorer/testnet/tx/f4ff764bb721d0f0af45d92b812b960f107ede1522b9b738b8d82ce7b7f0c27a)
+- A customer swipes to pay a charge in the browser. [`9fce5b06ec33…`](https://stellar.expert/explorer/testnet/tx/9fce5b06ec33b3f2874b4f7d3e1d8fc427a7d1138d2eba9450a4e1d5ccf001a0)
+- Any wallet pays by plain transfer, and it settles. [`48a88e020b1b…`](https://stellar.expert/explorer/testnet/tx/48a88e020b1b7741898cb694d350271b81a44ccb00a18257d01691bc10c82459)
+- Someone else pays an invoice through a 24-hour link. [`b33632583d4b…`](https://stellar.expert/explorer/testnet/tx/b33632583d4bac0194c4eed7309265fdfd25c455e8c03d28f1fd197414016a36)
+- A staff key pays inside its daily limit. [`76d17f3f6b9a…`](https://stellar.expert/explorer/testnet/tx/76d17f3f6b9a1f30e6c9a3fc0127d020ad04139aebab39acbbb84820643f6c11)
+- The same key goes over its limit. **Refused**: over the limit for this period. [`fc686bfdb3e3…`](https://stellar.expert/explorer/testnet/tx/fc686bfdb3e394b8eba74a862157534c3b04928c97b1828c875323323f30ab07)
+- A key pays someone who is not on its list. **Refused**: payee not on the allowlist. [`d945567b531c…`](https://stellar.expert/explorer/testnet/tx/d945567b531c3ca968145575bea0c624d5697d000575637bc91bdca2479e3e04)
+- The owner freezes the key. [`2a416c149400…`](https://stellar.expert/explorer/testnet/tx/2a416c149400ddcd9b182d79148dc1c4bedf349fef6fbf8c5c694580eab5575a)
+- The frozen key's next payment. **Refused**: key is frozen. [`4c07252e3e58…`](https://stellar.expert/explorer/testnet/tx/4c07252e3e589b0040511cf791dc2ae9e7bc10d05d1041ed602ae5db6477f423)
+- An expired key's payment. **Refused**: key has expired or does not cover this payment. [`6f77e18f0aaa…`](https://stellar.expert/explorer/testnet/tx/6f77e18f0aaa30aed785c77ff160f1af9ede6f70d792f09a339c93330288fa98)
+- An agent pays for an API route over x402. [`01141e128f11…`](https://stellar.expert/explorer/testnet/tx/01141e128f1125c29bddf7cb76824f8e49d27c0eb518af8cd50d18e228359a2d)
+- An AI client pays through Swipe's MCP server. [`4f3a78c6f3e1…`](https://stellar.expert/explorer/testnet/tx/4f3a78c6f3e1821c1753191439ff1d0c06c118b15e77fc44d5342f14728d3544)
+- An agent pays over MPP. [`e233c7f75bbc…`](https://stellar.expert/explorer/testnet/tx/e233c7f75bbc7ea5b1cc0544dfbba267bf67252d63a01e4d24c471a05ca0f3e3)
+- One signature pays a batch: one line paid, one refused. [`8ce02af70a70…`](https://stellar.expert/explorer/testnet/tx/8ce02af70a70711c8694f1b7fe872e6a6e61fee0d99504d63c916b31cfba8a15)
+
+<!-- proof:end -->
+
+## The command line and the SDK
+
+Everything the dashboard does goes through the same API, so a business can run from a terminal or
+its own server. With the business's secret key:
+
+```bash
+export SWIPE_API_KEY=sk_...
+pnpm swipe charge 4.50 --for "Two meat pies" --wait   # shows a QR, then PAID and the transaction
+pnpm swipe invoice --to "Kola Foods" --due 2027-01-15 --line "Bread, 6, 0.50"
+pnpm swipe payout staff.csv                           # drafts it; the owner signs in the dashboard
+pnpm swipe today
+```
+
+`charges`, `invoices`, `payouts`, `keys` and `asks` list the rest, and `--json` gives any of them
+to a script. The secret key takes payments but can't spend: only the owner's passkey, or a key
+with limits, moves money out. In code, `@swipe/sdk` covers the same ground, plus webhook
+signatures and `swipe.protect` for selling to agents:
+
+```ts
+import { Swipe } from '@swipe/sdk'
+
+const swipe = new Swipe({ apiKey: process.env.SWIPE_API_KEY })
+const payment = await swipe.paymentIntents.create(
+  { amount: '12.50', description: 'Two meat pies' },
+  { idempotencyKey: 'order-1042' },
+)
+// Send the customer to payment.checkout_url
+```
 
 ## The web app
 
