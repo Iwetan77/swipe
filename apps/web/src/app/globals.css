@@ -627,13 +627,23 @@ textarea {
   inset: 0;
   display: grid;
   place-items: center;
-  padding: 0 20px 0 78px;
+  /* Clear of the thumb on the left and the chevrons on the right. */
+  padding: 0 52px 0 74px;
   background: var(--ink);
   color: var(--cream);
   font-family: var(--display);
   font-weight: 700;
   font-size: 19px;
+  line-height: 1.15;
+  text-align: center;
+  text-wrap: balance;
   will-change: clip-path;
+}
+
+@media (max-width: 430px) {
+  .swipe-foil {
+    font-size: 17px;
+  }
 }
 
 /* Chevrons that drift toward the end of the track: the hint of which way to go. */
