@@ -67,8 +67,8 @@ export interface ChainPort {
   cctpMint(message: string, attestation: string): Promise<{ hash: string }>
   /** Has Stellar already received this CCTP message (anyone may submit it)? */
   cctpNonceUsed(nonce: string): Promise<boolean>
-  /** The latest block on a CCTP source chain. */
-  evmHead(source: CctpSource): Promise<number>
+  /** The latest block (on Solana, slot) of a CCTP source chain. */
+  cctpHead(source: CctpSource): Promise<number>
   /** Burns to Stellar through Circle's forwarder in a block range on a source chain. */
   cctpBurns(source: CctpSource, fromBlock: number, toBlock: number): Promise<BurnSeen[]>
   /** The latest closed ledger. */

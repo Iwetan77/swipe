@@ -1,12 +1,12 @@
 import { Address, nativeToScVal, type xdr } from '@stellar/stellar-sdk'
 import {
-  burnsToStellar,
   ChainRejected,
   cancelInvoiceScoped,
   cctpNonceUsed,
   contracts,
   contractWasm,
   createInvoiceScoped,
+  evmBurns,
   evmHead,
   fetchAttestation,
   isAllFrozen,
@@ -20,6 +20,8 @@ import {
   readSpendKey,
   sendTestDollars,
   signWithScopedKey,
+  solanaBurns,
+  solanaHead,
   submitSponsored,
   wouldAccept,
 } from '@swipe/chain'
@@ -116,8 +118,9 @@ export const liveChain: ChainPort = {
   cctpAttestation: fetchAttestation,
   cctpMint: (message, attestation) => mintAndForward(message, attestation, sponsorKeypair()),
   cctpNonceUsed: (nonce) => cctpNonceUsed(nonce, sponsorKeypair().publicKey()),
-  evmHead,
-  cctpBurns: burnsToStellar,
+  cctpHead: (source) => (source === 'solanaDevnet' ? solanaHead() : evmHead(source)),
+  cctpBurns: (source, from, to) =>
+    source === 'solanaDevnet' ? solanaBurns(from, to) : evmBurns(source, from, to),
 
   latestLedger,
 }

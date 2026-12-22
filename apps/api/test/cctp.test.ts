@@ -1,4 +1,10 @@
-import { type BurnSeen, CCTP_TESTNET, contractBytes32, forwarderHookData } from '@swipe/chain'
+import {
+  type BurnSeen,
+  CCTP_TESTNET,
+  type CctpSource,
+  contractBytes32,
+  forwarderHookData,
+} from '@swipe/chain'
 import { describe, expect, it } from 'vitest'
 import { createApp } from '../src/app.js'
 import { startCctpWatcher } from '../src/watcher/cctp.js'
@@ -26,12 +32,17 @@ const burn = (txHash: string, forwardTo: string): BurnSeen => ({
 })
 
 /**
- * A business, the API, and the CCTP watcher over a fake chain: Base shows `burns`, and Circle
+ * A business, the API, and the CCTP watcher over a fake chain: Base (or `source`) shows `burns`, and Circle
  * attests with `attested` (or hasn't yet, when null).
  */
-async function setup(opts: { burns: BurnSeen[]; attested: string | null; nonceUsed?: boolean }) {
+async function setup(opts: {
+  burns: BurnSeen[]
+  attested: string | null
+  nonceUsed?: boolean
+  source?: CctpSource
+}) {
   const { chain, calls } = fakeChain({
-    cctpBurns: async (source) => (source === 'baseSepolia' ? opts.burns : []),
+    cctpBurns: async (source) => (source === (opts.source ?? 'baseSepolia') ? opts.burns : []),
     cctpAttestation: async () =>
       opts.attested ? { status: 'complete', message: opts.attested, attestation: '0x1234' } : null,
     cctpNonceUsed: async () => opts.nonceUsed ?? false,
@@ -61,6 +72,7 @@ type Arrival = {
   amount: string | null
   fee: string | null
   mint_tx: string | null
+  source_tx_url: string | null
 }
 
 describe('money in from other chains, automatically', () => {
@@ -99,6 +111,24 @@ describe('money in from other chains, automatically', () => {
     // Later rounds mint nothing more.
     await watcher.tick()
     expect(calls.filter((x) => x.fn === 'cctpMint')).toHaveLength(1)
+  })
+
+  it('brings in USDC sent from Solana the same way', async () => {
+    const sig =
+      '26vqLRadKW7kr1Ww3rVW83ZH2qWg872RvrsXqaRDqTFaorStjgpiEsv1aaTKW6d6Ap9wmoc81uR6g9KkwAh5yxJq'
+    const { arrivals, watcher } = await setup({
+      source: 'solanaDevnet',
+      burns: [burn(sig, ACCOUNT)],
+      attested: message(ACCOUNT, 2_000_000n, 0n),
+    })
+    const list = await arrivals()
+    watcher.stop()
+    expect(list[0]).toMatchObject({
+      status: 'arrived',
+      source: 'solanaDevnet',
+      amount: '2',
+      source_tx_url: `https://explorer.solana.com/tx/${sig}?cluster=devnet`,
+    })
   })
 
   it('stays on its way while Circle hasn’t attested', async () => {

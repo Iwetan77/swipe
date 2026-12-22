@@ -34,7 +34,7 @@ function claimJson(r: Row) {
     source: source?.key ?? String(r.sourceDomain),
     source_name: source?.name ?? `Domain ${r.sourceDomain}`,
     source_tx: r.sourceTx,
-    source_tx_url: source ? `${source.explorer}/tx/${r.sourceTx}` : null,
+    source_tx_url: source ? `${source.explorer}/tx/${r.sourceTx}${source.cluster}` : null,
     status: r.status,
     amount: r.amountUnits ? fromBaseUnits(BigInt(r.amountUnits)) : null,
     fee: r.feeUnits ? fromBaseUnits(BigInt(r.feeUnits)) : null,

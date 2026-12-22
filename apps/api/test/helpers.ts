@@ -34,7 +34,7 @@ export function fakeChain(overrides: Partial<ChainPort> = {}) {
     cctpAttestation: async () => null,
     cctpMint: async (...args) => (calls.push({ fn: 'cctpMint', args }), { hash: 'h-mint' }),
     cctpNonceUsed: async () => false,
-    evmHead: async () => 1000,
+    cctpHead: async () => 1000,
     cctpBurns: async () => [],
     latestLedger: async () => 1_000,
     ...overrides,

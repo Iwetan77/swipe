@@ -14,17 +14,12 @@ import { newId } from '../ids.js'
 
 /*
  * Money in from other chains, with nobody lifting a finger. Swipe follows Circle's Token
- * Messenger on Base, Ethereum and Arc for USDC burned to Stellar through Circle's forwarder. When a
+ * Messenger on Base, Ethereum, Arc and Solana for USDC burned to Stellar through Circle's forwarder. When a
  * burn names a Swipe business's account, Swipe waits for Circle's attestation and submits the
  * mint on Stellar (fee sponsored). The forwarder pays the account in the same transaction. If
  * someone else submitted it first (anyone may), Swipe sees the message is used and records the
  * arrival all the same.
  */
-
-/** How far back to look the first time a source is followed. */
-const FIRST_LOOK = 300
-/** The most blocks to read in one request (public RPCs cap eth_getLogs ranges). */
-const SPAN = 2000
 
 type Row = typeof cctpClaims.$inferSelect
 
@@ -41,14 +36,15 @@ export function startCctpWatcher(deps: Deps, opts: { intervalMs: number }) {
 
   /** New burns on one source chain that pay a Swipe business: recorded as waiting. */
   async function follow(source: CctpSource) {
-    const head = await deps.chain.evmHead(source)
+    const { lookback, span } = CCTP_SOURCES[source]
+    const head = await deps.chain.cctpHead(source)
     const [row] = await deps.db
       .select()
       .from(kv)
       .where(eq(kv.key, cursorKey(source)))
-    const from = row ? Number(row.value) + 1 : head - FIRST_LOOK
+    const from = row ? Number(row.value) + 1 : head - lookback
     if (from > head) return
-    const to = Math.min(head, from + SPAN - 1)
+    const to = Math.min(head, from + span - 1)
     const burns = await deps.chain.cctpBurns(source, from, to)
     if (burns.length) {
       const accounts = [...new Set(burns.map((b) => b.forwardTo))]
@@ -138,13 +134,12 @@ export function startCctpWatcher(deps: Deps, opts: { intervalMs: number }) {
   }
 
   async function tick() {
-    for (const source of Object.keys(CCTP_SOURCES) as CctpSource[]) {
-      try {
-        await follow(source)
-      } catch (err) {
-        console.error(`cctp: ${source}: ${(err as Error).message}`)
-      }
-    }
+    // Side by side, so a slow chain doesn't hold up the others.
+    await Promise.all(
+      (Object.keys(CCTP_SOURCES) as CctpSource[]).map((source) =>
+        follow(source).catch((err: Error) => console.error(`cctp: ${source}: ${err.message}`)),
+      ),
+    )
     const waiting = await deps.db
       .select()
       .from(cctpClaims)
