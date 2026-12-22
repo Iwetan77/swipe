@@ -9,11 +9,12 @@
  *
  * `pnpm fresh-clone` runs it inside a brand-new clone.
  */
-import { spawn, spawnSync } from 'node:child_process'
+import { execFile, spawn } from 'node:child_process'
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createInterface } from 'node:readline'
+import { promisify } from 'node:util'
 import { Keypair, xdr } from '@stellar/stellar-sdk'
 import { createPasskeyAccount, passkeyKit, signForAccount, VirtualPasskey } from '@swipe/chain'
 import { Swipe } from '@swipe/sdk'
@@ -51,26 +52,32 @@ check(
 
 // The rest of the business commands, each answered with the API's own JSON.
 const cliEnv = { ...process.env, SWIPE_API_KEY: apiKey, SWIPE_API_URL: API_URL }
-function swipe<T>(...args: string[]): T {
-  const r = spawnSync('pnpm', ['--silent', 'swipe', ...args, '--json'], {
-    env: cliEnv,
-    encoding: 'utf8',
+const execFileAsync = promisify(execFile)
+async function swipe<T>(...args: string[]): Promise<T> {
+  const cmd = ['--silent', 'swipe', ...args, '--json']
+  // Not the sync version: that would block this process while the servers close idle connections.
+  const { stdout } = await execFileAsync('pnpm', cmd, { env: cliEnv }).catch((e) => {
+    console.error(`demo-check: FAIL: swipe ${args[0]}: ${e.stderr}`)
+    process.exit(1)
   })
-  check(r.status === 0, `swipe ${args[0]}${r.status === 0 ? '' : `: ${r.stderr}`}`)
-  return JSON.parse(r.stdout) as T
+  console.log(`demo-check: swipe ${args[0]}`)
+  return JSON.parse(stdout) as T
 }
-const today = swipe<{ summary: { today: { count: number } } }>('today')
+const today = await swipe<{ summary: { today: { count: number } } }>('today')
 check(today.summary.today.count >= 0, `  ${today.summary.today.count} payments today`)
-check(Array.isArray(swipe<{ data: unknown[] }>('keys').data), '  its keys')
+check(Array.isArray((await swipe<{ data: unknown[] }>('keys')).data), '  its keys')
 const due = new Date(Date.now() + 7 * 86_400_000).toISOString().slice(0, 10)
-const bill = swipe<{ number: string; amount: string }>(
+const bill = await swipe<{ number: string; amount: string }>(
   ...['invoice', '--to', 'Bisi', '--due', due, '--line', 'Cake, 2, 0.75'],
 )
 check(bill.amount === '1.5', `  ${bill.number} for $1.50`)
 const csv = join(mkdtempSync(join(tmpdir(), 'swipe-check-')), 'staff.csv')
 const helper = Keypair.random().publicKey()
 writeFileSync(csv, `address,amount,note\n${helper},0.25,Helper\n`)
-const draft = swipe<{ status: string; line_count: number; dashboard_url: string }>('payout', csv)
+const draft = await swipe<{ status: string; line_count: number; dashboard_url: string }>(
+  'payout',
+  csv,
+)
 check(draft.status === 'draft' && draft.line_count === 1, `  drafted, for the owner to sign`)
 check((await fetch(draft.dashboard_url)).ok, '  its dashboard page opens')
 
