@@ -202,6 +202,8 @@ export interface Payout {
   paid_count: number
   paid_amount: string
   failed_count: number
+  /** Where the owner checks the list and signs it. */
+  dashboard_url: string
   lines: {
     index: number
     to: string
@@ -225,6 +227,80 @@ export interface CashOut {
   bank: { code: string; name: string }
   account_name: string
   deposit: { address: string; chain: string }
+}
+
+/** A staff, agent or card key, with its rules and what the chain says about it right now. */
+export interface Key {
+  id: string
+  object: 'key'
+  kind: 'staff' | 'agent' | 'card'
+  name: string
+  public_key: string
+  asset: 'USDC' | 'EURC'
+  /** `pending` until the owner's passkey has added it to the account. */
+  status: 'pending' | 'active' | 'removed'
+  rule_id: number | null
+  rules: KeyRules & { period: 'day' | 'week' | 'month' }
+  expires_at: string | null
+  /** Read from the spend policy; null until the key is on the account. */
+  chain: (KeyRules & { frozen: boolean; spent: string; left: string }) | null
+}
+
+export interface KeyRules {
+  limit: string
+  max_payment: string | null
+  approval_over: string | null
+  /** Who the key may pay; empty means anyone. */
+  payees: string[]
+}
+
+/** A new key: its secret (shown once) and the rule the owner's passkey must add. */
+export type CreatedKey = Key & {
+  secret: string
+  install: {
+    account: string
+    token: string
+    spend_policy: string
+    valid_until_ledger: number | null
+    rules: {
+      limit_units: string
+      period_ledgers: number
+      max_payment_units: string
+      approval_over_units: string
+      payees: string[]
+    }
+  }
+}
+
+/** A key asking its owner to allow one payment. */
+export interface ApprovalRequest {
+  id: string
+  object: 'approval_request'
+  status: 'pending' | 'approved' | 'declined'
+  key: { id: string; name: string; kind: Key['kind']; public_key: string }
+  to: string
+  amount: string
+  asset: 'USDC' | 'EURC'
+  note: string | null
+  created_at: string
+  approve_tx: string | null
+}
+
+/** What the business took, today and over the last 14 days. */
+export interface Summary {
+  object: 'summary'
+  tz: string
+  today: { date: string; total_units: string; count: number }
+  daily: { date: string; total_units: string; count: number }[]
+  open_intents: number
+  last_paid_at: string | null
+}
+
+/** A call Swipe built for the owner: sign `auth` with the passkey, then `swipe.relay` it. */
+export interface OwnerCall {
+  func: string
+  auth: string[]
+  latest_ledger: number
 }
 
 export class Swipe {
@@ -272,6 +348,18 @@ export class Swipe {
     /** After adding the invoicing key's rule on-chain, tell Swipe its id. */
     activate: (ruleId: number) =>
       this.call<Business>('POST', '/v1/business/activate', { body: { rule_id: ruleId } }),
+  }
+
+  /** Today's takings and the last 14 days, in a time zone ("Africa/Lagos"; UTC by default). */
+  summary(tz = 'UTC') {
+    return this.call<Summary>('GET', `/v1/summary?tz=${encodeURIComponent(tz)}`)
+  }
+
+  /** Submit a call the owner's passkey signed. Swipe pays the network fee. */
+  relay(signed: { func: string; auth: string[] }) {
+    return this.call<{ hash: string; ledger: number | null; kind: string }>('POST', '/v1/relay', {
+      body: signed,
+    })
   }
 
   readonly products = {
@@ -323,15 +411,17 @@ export class Swipe {
       ).toString()
       return this.call<{ data: PaymentIntent[] }>('GET', `/v1/payment_intents${qs ? `?${qs}` : ''}`)
     },
+    /** Close an open charge, on-chain first, so its link can't be paid afterwards. */
+    cancel: (id: string) => this.call<PaymentIntent>('POST', `/v1/payment_intents/${id}/cancel`),
     /** Every on-chain payment Swipe saw for this intent, and what it did with each. */
     payments: (id: string) =>
       this.call<{ data: ChainPaymentRecord[] }>('GET', `/v1/payment_intents/${id}/payments`),
-    /** Wait until an intent is paid (or the timeout passes). */
+    /** Wait until an intent is paid or closed (or the timeout passes). */
     waitForPaid: async (id: string, { timeoutMs = 60_000, everyMs = 1000 } = {}) => {
       const until = Date.now() + timeoutMs
       for (;;) {
         const intent = await this.call<PaymentIntent>('GET', `/v1/payment_intents/${id}`)
-        if (intent.status === 'paid' || Date.now() > until) return intent
+        if (intent.status !== 'requires_payment' || Date.now() > until) return intent
         await new Promise((r) => setTimeout(r, everyMs))
       }
     },
@@ -354,6 +444,59 @@ export class Swipe {
     cancel: (id: string) => this.call<Invoice>('POST', `/v1/invoices/${id}/cancel`),
   }
 
+  /**
+   * Staff, agent and card keys. Swipe can prepare every change but make none: the owner's
+   * passkey signs the calls these return, and the chain enforces the rules.
+   */
+  readonly keys = {
+    create: (body: {
+      name: string
+      kind: Key['kind']
+      limit: string
+      period?: 'day' | 'week' | 'month'
+      max_payment?: string
+      approval_over?: string
+      payees?: string[]
+      asset?: 'USDC' | 'EURC'
+      /** Unix ms the key stops working. */
+      expires_at?: number
+    }) => this.call<CreatedKey>('POST', '/v1/keys', { body }),
+    /** The owner added the key as rule `ruleId`: Swipe checks the chain, then calls it active. */
+    activate: (id: string, ruleId: number) =>
+      this.call<Key>('POST', `/v1/keys/${id}/activate`, { body: { rule_id: ruleId } }),
+    retrieve: (id: string) => this.call<Key>('GET', `/v1/keys/${id}`),
+    list: () => this.call<{ all_frozen: boolean; data: Key[] }>('GET', '/v1/keys'),
+    prepareFreeze: (id: string) => this.keyAction(id, { action: 'freeze' }),
+    prepareUnfreeze: (id: string) => this.keyAction(id, { action: 'unfreeze' }),
+    prepareRules: (
+      id: string,
+      rules: { limit: string; max_payment?: string; approval_over?: string; payees: string[] },
+    ) => this.keyAction(id, { action: 'set_rules', ...rules }),
+    prepareFreezeAll: (frozen: boolean) =>
+      this.call<OwnerCall>('POST', '/v1/keys/freeze_all', { body: { frozen } }),
+    /** After changing rules on-chain (or removing the key), refresh Swipe's record. */
+    sync: (id: string) => this.call<Key>('POST', `/v1/keys/${id}/sync`),
+  }
+
+  private keyAction(id: string, body: Record<string, unknown>) {
+    return this.call<OwnerCall>('POST', `/v1/keys/${id}/actions`, { body })
+  }
+
+  /** Payments above a key's threshold, waiting for the owner. */
+  readonly approvals = {
+    list: (q: { status?: ApprovalRequest['status'] } = {}) =>
+      this.call<{ data: ApprovalRequest[] }>(
+        'GET',
+        `/v1/approval_requests${q.status ? `?status=${q.status}` : ''}`,
+      ),
+    prepare: (id: string) => this.call<OwnerCall>('POST', `/v1/approval_requests/${id}/prepare`),
+    /** After relaying the approval: Swipe checks it is on the chain. */
+    confirm: (id: string, hash: string) =>
+      this.call<ApprovalRequest>('POST', `/v1/approval_requests/${id}/confirm`, { body: { hash } }),
+    decline: (id: string) =>
+      this.call<ApprovalRequest>('POST', `/v1/approval_requests/${id}/decline`),
+  }
+
   readonly payouts = {
     /** From a CSV (`address,amount,note` rows) or a list of lines. Nothing moves yet. */
     create: (
@@ -366,11 +509,7 @@ export class Swipe {
     retrieve: (id: string) => this.call<Payout>('GET', `/v1/payouts/${id}`),
     list: () => this.call<{ data: Payout[] }>('GET', '/v1/payouts'),
     /** The one call that pays every line, for the owner's passkey to sign. */
-    prepare: (id: string) =>
-      this.call<{ func: string; auth: string[]; latest_ledger: number }>(
-        'POST',
-        `/v1/payouts/${id}/prepare`,
-      ),
+    prepare: (id: string) => this.call<OwnerCall>('POST', `/v1/payouts/${id}/prepare`),
     /** After submitting: Swipe reads each line's result from the chain. */
     sent: (id: string, tx: string) =>
       this.call<Payout>('POST', `/v1/payouts/${id}/sent`, { body: { tx } }),
@@ -394,5 +533,6 @@ export class Swipe {
       opts: { idempotencyKey: string },
     ) => this.call<CashOut>('POST', '/v1/cash_outs', { body, idempotencyKey: opts.idempotencyKey }),
     retrieve: (id: string) => this.call<CashOut>('GET', `/v1/cash_outs/${id}`),
+    list: () => this.call<{ data: CashOut[] }>('GET', '/v1/cash_outs'),
   }
 }
