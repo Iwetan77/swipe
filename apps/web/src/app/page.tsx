@@ -426,7 +426,8 @@ export default async function Home() {
               </Question>
               <Question q="Can I be paid from another network?">
                 That part is built but not proven end to end yet: USDC sent with Circle’s CCTP from
-                the Base, Ethereum or Arc test networks is picked up and brought into your account.
+                the Base, Ethereum, Arc or Solana test networks is picked up and brought into your
+                account.
               </Question>
             </div>
           </div>

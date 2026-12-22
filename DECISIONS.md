@@ -265,6 +265,14 @@ destination caller, then `mint_and_forward` on Stellar.
 **Cost.** A wrong `destinationCaller` strands funds permanently; amounts lose the 7th decimal.
 Tier 3, built last.
 
+### 2026-12-22: Follow Solana through Circle's account for Stellar
+
+**Decision.** Swipe finds Solana burns by reading the transactions that touch
+`7rFyL6KP…3bQF`, the account Circle's program keeps for Stellar, and parses the burn instruction.
+**Why.** Every burn to Stellar has to pass that account, so the public RPC's rate limit is enough,
+and no Solana library is needed.
+**Cost.** The address belongs to Circle's current program; a new program version means a new one.
+
 ### 2026-12-19: SQLite + Drizzle, Hono API, Next.js web, pnpm workspace without Turbo
 
 **Decision.** As the spec says; plain `pnpm -r` instead of Turbo.
