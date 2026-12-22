@@ -89,7 +89,7 @@ export function businessRoutes(deps: Deps) {
       })
       .where(eq(businesses.id, b.id))
     const [updated] = await deps.db.select().from(businesses).where(eq(businesses.id, b.id))
-    return c.json(businessJson(updated!))
+    return c.json(businessJson(updated ?? b))
   })
 
   /** Confirm the invoicing key is on the account: the chain must accept a signed dry run. */

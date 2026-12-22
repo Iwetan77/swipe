@@ -89,7 +89,7 @@ export function startCctpWatcher(deps: Deps, opts: { intervalMs: number }) {
       return { ...r, ...next }
     }
     const got = await deps.chain.cctpAttestation(r.sourceDomain, r.sourceTx)
-    if (!got || got.status !== 'complete' || !got.message || !got.attestation) return
+    if (got?.status !== 'complete' || !got.message || !got.attestation) return
     const [biz] = await deps.db.select().from(businesses).where(eq(businesses.id, r.businessId))
     let m: ReturnType<typeof parseCctpMessage>
     try {
