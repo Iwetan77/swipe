@@ -1,5 +1,6 @@
 import { Keypair } from '@stellar/stellar-sdk'
 import { contracts, type KeyRule, type SpendKeyState } from '@swipe/chain'
+import { Swipe } from '@swipe/sdk'
 import { describe, expect, it } from 'vitest'
 import { createApp } from '../src/app.js'
 import type { ChainPort } from '../src/chain-port.js'
@@ -46,7 +47,13 @@ async function setup(overrides: Partial<ChainPort> = {}) {
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(body),
     })
-  return { calls, call, post, open, published }
+  /** The same business through the SDK, as a shop's own server would use it. */
+  const swipe = new Swipe({
+    apiKey: biz.api_key,
+    baseUrl: 'http://api.test',
+    fetch: (async (url: string, init?: RequestInit) => app.request(url, init)) as typeof fetch,
+  })
+  return { calls, call, post, open, published, swipe }
 }
 
 type KeyCreated = {
@@ -58,7 +65,7 @@ type KeyCreated = {
 }
 
 const staffKey = {
-  name: 'Tunde at the till',
+  name: 'Tunde at the counter',
   kind: 'staff',
   limit: '20',
   period: 'day',
@@ -183,7 +190,7 @@ describe('spend keys', () => {
       data: { name: string; chain: { frozen: boolean } }[]
     }
     expect(list.all_frozen).toBe(true)
-    expect(list.data.map((k) => k.name)).toEqual(['Tunde at the till'])
+    expect(list.data.map((k) => k.name)).toEqual(['Tunde at the counter'])
   })
 })
 
@@ -215,7 +222,7 @@ describe('approval requests', () => {
     const pending = (await (await call('/v1/approval_requests?status=pending')).json()) as {
       data: { id: string; key: { name: string } }[]
     }
-    expect(pending.data[0]).toMatchObject({ id: req.id, key: { name: 'Tunde at the till' } })
+    expect(pending.data[0]).toMatchObject({ id: req.id, key: { name: 'Tunde at the counter' } })
   })
 
   it('refuses requests not signed by the key, or signed too long ago', async () => {
@@ -255,5 +262,54 @@ describe('approval requests', () => {
       asset: 'USDC',
       business: 'Ada Bakery',
     })
+  })
+})
+
+describe('keys through the SDK', () => {
+  it('makes a key, activates it, reads its spend and prepares each owner action', async () => {
+    const w = world()
+    const { swipe, calls } = await setup(w.chain)
+    const key = await swipe.keys.create({
+      name: 'Tunde at the counter',
+      kind: 'staff',
+      limit: '20',
+      period: 'day',
+      max_payment: '50',
+      approval_over: '10',
+      payees: [SUPPLIER],
+    })
+    install(w, key)
+    expect((await swipe.keys.activate(key.id, 3)).status).toBe('active')
+    const listed = await swipe.keys.list()
+    expect(listed.data[0]?.chain).toMatchObject({ spent: '6', left: '14', frozen: false })
+
+    await swipe.keys.prepareFreeze(key.id)
+    await swipe.keys.prepareUnfreeze(key.id)
+    await swipe.keys.prepareRules(key.id, { limit: '30', payees: [] })
+    await swipe.keys.prepareFreezeAll(true)
+    const actions = calls
+      .filter((c) => c.fn === 'prepareOwnerAction')
+      .map((c) => (c.args[1] as { fn: string }).fn)
+    expect(actions).toEqual(['freeze', 'unfreeze', 'set_rules', 'freeze_all'])
+  })
+
+  it('lists what is waiting for the owner, and declines it', async () => {
+    const w = world()
+    const { swipe, open } = await setup(w.chain)
+    const key = await swipe.keys.create({ name: 'Bot', kind: 'agent', limit: '20' })
+    install(w, key)
+    const state = w.states.get(3)
+    if (state) state.rules = { ...state.rules, maxPayment: 0n, approvalOver: 0n, payees: [] }
+    await swipe.keys.activate(key.id, 3)
+    const ask = { public_key: key.public_key, to: SUPPLIER, amount: '12', signed_at: NOW }
+    const signature = Buffer.from(
+      Keypair.fromSecret(key.secret).sign(Buffer.from(approvalMessage(ask))),
+    ).toString('base64')
+    expect((await open('/v1/key_requests', { ...ask, signature })).status).toBe(201)
+
+    const [waiting] = (await swipe.approvals.list({ status: 'pending' })).data
+    expect(waiting).toMatchObject({ amount: '12', key: { name: 'Bot' } })
+    await swipe.approvals.decline(waiting?.id ?? '')
+    expect((await swipe.approvals.list({ status: 'pending' })).data).toHaveLength(0)
   })
 })
