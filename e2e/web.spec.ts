@@ -44,6 +44,20 @@ async function swipe(page: Page, within?: Locator) {
   await page.mouse.up()
 }
 
+/** Waits for a page's one-time entrance animations (not its loops) to finish. */
+async function drawn(page: Page) {
+  await page.waitForLoadState('networkidle')
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((a) => a.timeline instanceof DocumentTimeline)
+        .filter((a) => a.effect?.getComputedTiming().iterations !== Number.POSITIVE_INFINITY)
+        .map((a) => a.finished),
+    ).then(() => undefined),
+  )
+}
+
 test('charge takes a payment, checkout pays by swipe, tape updates live', async ({ browser }) => {
   // ---- Owner sets up on a phone ----
   const owner = await browser.newContext({
@@ -54,7 +68,26 @@ test('charge takes a payment, checkout pays by swipe, tape updates live', async 
   await withPasskeyDevice(owner, ownerPage)
 
   await ownerPage.goto('/')
+  await drawn(ownerPage)
   await ownerPage.screenshot({ path: `${SHOTS}/home-390.png` })
+
+  // The landing page as a stranger sees it: its ticket swipes and its key refuses to overspend.
+  const visitor = await browser.newContext({ viewport: { width: 1440, height: 900 } })
+  const landing = await visitor.newPage()
+  await landing.goto('/')
+  await drawn(landing)
+  await landing.screenshot({ path: `${SHOTS}/home-1440.png` })
+  const thumb = await landing.locator('.try .swipe-thumb').boundingBox()
+  if (!thumb) throw new Error('the landing ticket has no thumb to swipe')
+  await landing.mouse.move(thumb.x + 30, thumb.y + 30)
+  await landing.mouse.down()
+  await landing.mouse.move(thumb.x + 330, thumb.y + 30, { steps: 8 })
+  await landing.mouse.up()
+  await expect(landing.locator('.try .paid-word')).toBeVisible()
+  await landing.getByRole('button', { name: /Generator/ }).click()
+  await expect(landing.locator('.kdemo-tape')).toContainText('Refused')
+  await visitor.close()
+
   await ownerPage.goto('/start')
   await ownerPage.screenshot({ path: `${SHOTS}/start-390.png` })
   await ownerPage.getByLabel('Business name').fill("Ada's Bakery")
@@ -173,8 +206,6 @@ test('charge takes a payment, checkout pays by swipe, tape updates live', async 
   await wide.goto(link as string)
   await expect(wide.locator('.paid-word')).toBeVisible()
   await wide.screenshot({ path: `${SHOTS}/checkout-paid-1440.png` })
-  await deskPage.goto('/')
-  await deskPage.screenshot({ path: `${SHOTS}/home-1440.png` })
   const ownerPhone = await owner.newPage()
   await ownerPhone.goto('/dashboard')
   await expect(ownerPhone.locator('.tape-line').first()).toBeVisible()
