@@ -8,8 +8,9 @@ import {
   type xdr,
 } from '@stellar/stellar-sdk'
 import { network } from './network.js'
+import { server } from './rpc.js'
 
-export const server = () => new rpc.Server(network.rpcUrl)
+export { server }
 
 /**
  * A source for simulations when the caller has no funded account (an agent with only a key).
@@ -24,28 +25,10 @@ export async function sourceAccount(feeSource: string): Promise<Account> {
     : server().getAccount(feeSource)
 }
 
-/**
- * Simulate with retries. The public testnet RPC sometimes answers "preflight queue full"
- * (-32004) or a 429/503 under load; those are worth retrying, anything else is not.
- */
-export async function simulate(
+/** Ask the chain what a transaction would do, without sending it. */
+export const simulate = (
   tx: Parameters<rpc.Server['simulateTransaction']>[0],
-): Promise<rpc.Api.SimulateTransactionResponse> {
-  for (let attempt = 0; ; attempt++) {
-    try {
-      return await server().simulateTransaction(tx)
-    } catch (err) {
-      const e = err as { code?: number; message?: string; response?: { status?: number } }
-      const busy =
-        e.code === -32004 ||
-        /queue full|rate limit/i.test(e.message ?? '') ||
-        e.response?.status === 429 ||
-        e.response?.status === 503
-      if (!busy || attempt >= 5) throw err
-      await new Promise((r) => setTimeout(r, 500 * 2 ** attempt))
-    }
-  }
-}
+): Promise<rpc.Api.SimulateTransactionResponse> => server().simulateTransaction(tx)
 
 /** Where a sponsored transaction went: OpenZeppelin Channels, or Swipe's own sponsor account. */
 export type SponsorRoute = 'channels' | 'sponsor'
@@ -203,8 +186,10 @@ export async function contractWasm(id: string): Promise<string | 'sac' | null> {
   let instance: Awaited<ReturnType<rpc.Server['getContractInstance']>>
   try {
     instance = await server().getContractInstance(id)
-  } catch {
-    return null
+  } catch (err) {
+    // Only "not found" means there is no contract; an RPC that is down says nothing about it.
+    if ((err as { code?: number }).code === 404) return null
+    throw err
   }
   const exec = instance.executable
   if (exec.type === 'contractExecutableStellarAsset') return 'sac'
