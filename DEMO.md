@@ -38,26 +38,41 @@ counter. Passkeys need `localhost` or HTTPS, so reach the phone through any HTTP
 Start at http://localhost:3000. The ticket on the landing page swipes, and the key further down
 can be overspent; both are examples and move no money.
 
-1. **Open a business.** At `/start`, type a name and approve twice with a passkey. Swipe pays the
+1. **Open a business** (0:00). At `/start`, type a name and approve twice with a passkey. Swipe pays the
    fees, so the account never needs XLM.
-2. **Take a payment.** On the phone, open Charge, type `4.50` and show the QR. Scan it on another
+2. **Take a payment** (0:25). On the phone, open Charge, type `4.50` and show the QR. Scan it on another
    device and swipe to pay. A first-time payer's passkey makes their account on the spot, and
    Swipe gives a new testnet account 5 test USDC. The phone flips to **PAID**, and the
    dashboard's tape prints the payment.
-3. **Show the proof.** Open the payment in `/dashboard/payments`. Its timeline links to the
+3. **Show the proof** (1:00). Open the payment in `/dashboard/payments`. Its timeline links to the
    transaction on the testnet explorer.
-4. **Give an agent a key.** In Keys, add an agent key: $0.25 a day, ask the owner above $0.10.
+4. **Give an agent a key** (1:15). In Keys, add an agent key: $0.25 a day, ask the owner above $0.10.
    Copy its secret, then pay the bakery's price list from the terminal:
    `SWIPE_KEY=S... pnpm swipe pay http://localhost:8790/prices`. It pays $0.05 inside its limit.
    `/orders` costs $0.15, so the agent waits while the ask appears in Keys and the owner swipes
    to approve it. Add `--via mpp` to pay the same routes over MPP. Swipe to freeze the key, and the chain refuses its next payment.
-5. **Bill someone.** In Invoices, make an invoice with two lines and a due date. On its checkout,
+5. **Bill someone** (2:00). In Invoices, make an invoice with two lines and a due date. On its checkout,
    the person billed can make a 24-hour link so someone else pays it.
-6. **Pay people.** In Payouts, paste or upload a CSV (`address,amount,note`), check the list,
+6. **Pay people** (2:20). In Payouts, paste or upload a CSV (`address,amount,note`), check the list,
    and swipe once on the phone. Each line comes back **Paid** or **Not paid**, as the
    payout-batch contract reports it.
-7. **Move money out.** "Cash out to a bank" resolves the account holder's name and quotes in
+7. **Move money out** (2:45). "Cash out to a bank" resolves the account holder's name and quotes in
    naira. **Simulated**: see the README.
+
+Prefer a terminal? `SWIPE_API_KEY=sk_... pnpm swipe charge 4.50 --wait` takes the payment in step 2,
+with the QR in the terminal.
+
+## Against the judging criteria
+
+- **Working product.** Steps 2 to 6 are real testnet transactions. `pnpm fresh-clone` clones the
+  repo, runs `pnpm demo` with no keys and takes a payment.
+- **Innovation.** Step 4: an agent spends a business's own money, and the chain, not Swipe's
+  server, enforces its limit, its payees and the owner's approval. The refused payments in the
+  README are transactions that failed on the chain.
+- **Market fit.** Steps 1, 2, 5 and 6: a shop with a phone gets paid in dollars, bills a customer
+  and pays its staff. Nobody needs XLM or a seed phrase. Naira cash-out is still simulated.
+- **Code quality.** [docs/CONTRACTS.md](docs/CONTRACTS.md) walks through the three contracts, and
+  [DECISIONS.md](DECISIONS.md) says why things are the way they are.
 
 ## What's real
 
@@ -77,15 +92,16 @@ failed.
 
 ## The gates
 
-| Command               | What it proves on testnet                                                       |
-| --------------------- | ------------------------------------------------------------------------------- |
-| `pnpm check`          | lint, types, unit and API tests (offline)                                       |
-| `pnpm e2e:web`        | the whole web app in a real browser with virtual passkeys                       |
-| `pnpm e2e:accept`     | payment intents, any-wallet payments, webhooks                                  |
-| `pnpm e2e:control`    | key limits, approvals and freezes, each refusal a real failed transaction       |
-| `pnpm e2e:agents`     | x402 both ways, and the MCP server                                              |
-| `pnpm e2e:mpp`        | MPP charges: an agent key and the stock `@stellar/mpp` client pay a Swipe route |
-| `pnpm e2e:move`       | invoice paid through a link, batch payout, replay refused, sandbox cash-out     |
-| `pnpm e2e:cctp`       | burn on Base Sepolia, mint on Stellar (needs `CCTP_EVM_SECRET` with test funds) |
-| `pnpm verify:onchain` | every recorded hash and contract is on testnet                                  |
-| `pnpm fresh-clone`    | a fresh clone installs from the lockfile and passes `pnpm check`                |
+| Command               | What it proves on testnet                                                            |
+| --------------------- | ------------------------------------------------------------------------------------ |
+| `pnpm check`          | lint, types, unit and API tests (offline)                                            |
+| `pnpm demo:check`     | a running demo is healthy, and the CLI charges a first-time customer                 |
+| `pnpm e2e:web`        | the whole web app in a real browser with virtual passkeys                            |
+| `pnpm e2e:accept`     | payment intents, any-wallet payments, webhooks                                       |
+| `pnpm e2e:control`    | key limits, approvals and freezes, each refusal a real failed transaction            |
+| `pnpm e2e:agents`     | x402 both ways, and the MCP server                                                   |
+| `pnpm e2e:mpp`        | MPP charges: an agent key and the stock `@stellar/mpp` client pay a Swipe route      |
+| `pnpm e2e:move`       | invoice paid through a link, batch payout, replay refused, sandbox cash-out          |
+| `pnpm e2e:cctp`       | burn on Base Sepolia, mint on Stellar (needs `CCTP_EVM_SECRET` with test funds)      |
+| `pnpm verify:onchain` | every recorded hash and contract is on testnet                                       |
+| `pnpm fresh-clone`    | a fresh clone passes `pnpm check`, runs `pnpm demo` with no keys and takes a payment |
