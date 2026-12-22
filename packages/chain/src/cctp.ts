@@ -11,8 +11,8 @@ import { network } from './network.js'
 import { type Submitted, server, simulate, submitSponsored } from './submit.js'
 
 /*
- * Money in from other chains with Circle's CCTP. Someone on Base, Ethereum or Arc burns USDC there
- * with a "hook" naming a Stellar account; Circle attests to the burn; anyone then calls Circle's
+ * Money in from other chains with Circle's CCTP. Someone on Base, Ethereum, Arc or
+ * Solana burns USDC there with a "hook" naming a Stellar account; Circle attests to the burn; anyone then calls Circle's
  * CctpForwarder on Stellar with the message and attestation, which mints the same amount of
  * USDC on Stellar and passes it straight to the named account, in one transaction.
  *
@@ -32,11 +32,13 @@ export const CCTP_TESTNET = {
 }
 
 /**
- * Where USDC can come from: EVM testnets with CCTP V2, each checked on chain (domain, contracts,
- * USDC). Solana also routes to Stellar but needs its own reader; Circle has no Sui-to-Stellar route.
+ * Where USDC can come from: testnets with CCTP V2, each checked on chain (domain, contracts,
+ * USDC). `lookback` is how many blocks to read the first time a chain is followed, and `span` the
+ * most to read at once (public EVM RPCs cap log ranges). Circle has no Sui-to-Stellar route.
  */
 export const CCTP_SOURCES = {
   baseSepolia: {
+    kind: 'evm',
     name: 'Base Sepolia',
     domain: 6,
     chainId: 84532,
@@ -44,8 +46,12 @@ export const CCTP_SOURCES = {
     tokenMessenger: '0x8FE6B999Dc680CcFDD5Bf7EB0974218be2542DAA',
     usdc: '0x036CbD53842c5426634e7929541eC2318f3dCF7e',
     explorer: 'https://sepolia.basescan.org',
+    cluster: '',
+    lookback: 300,
+    span: 2000,
   },
   ethereumSepolia: {
+    kind: 'evm',
     name: 'Ethereum Sepolia',
     domain: 0,
     chainId: 11155111,
@@ -53,8 +59,12 @@ export const CCTP_SOURCES = {
     tokenMessenger: '0x8FE6B999Dc680CcFDD5Bf7EB0974218be2542DAA',
     usdc: '0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238',
     explorer: 'https://sepolia.etherscan.io',
+    cluster: '',
+    lookback: 300,
+    span: 2000,
   },
   arcTestnet: {
+    kind: 'evm',
     name: 'Arc',
     domain: 26,
     chainId: 5042002,
@@ -63,9 +73,28 @@ export const CCTP_SOURCES = {
     // USDC is Arc's gas token; this is its ERC-20 interface (6 decimals).
     usdc: '0x3600000000000000000000000000000000000000',
     explorer: 'https://explorer.testnet.arc.io',
+    cluster: '',
+    lookback: 300,
+    span: 2000,
+  },
+  solanaDevnet: {
+    kind: 'solana',
+    name: 'Solana Devnet',
+    domain: 5,
+    chainId: null,
+    rpc: 'https://api.devnet.solana.com',
+    tokenMessenger: 'CCTPV2vPZJS2u2BBsUoscuikbYjnpFmbFsvVuJdgUMQe',
+    /** The program's account for Stellar: derived from "remote_token_messenger" and "27". */
+    stellarMessenger: '7rFyL6KPFT6DtREZbbtQCYHinYtWCUS6WXqtw5EC3bQF',
+    usdc: '4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU',
+    explorer: 'https://explorer.solana.com',
+    cluster: '?cluster=devnet',
+    lookback: 1500,
+    span: 250_000,
   },
 } as const
 export type CctpSource = keyof typeof CCTP_SOURCES
+export type EvmSource = Exclude<CctpSource, 'solanaDevnet'>
 
 /** A Stellar contract address as the 32-byte hex CCTP wants for mintRecipient/destinationCaller. */
 export function contractBytes32(contract: string): `0x${string}` {
@@ -89,6 +118,16 @@ export function forwarderHookData(recipient: string): `0x${string}` {
   out.writeUInt32BE(text.length, 28)
   text.copy(out, 32)
   return `0x${out.toString('hex')}`
+}
+
+/** The Stellar account a forwarder hook names, or null if it isn't a valid one. */
+export function hookRecipient(hook: Buffer): string | null {
+  if (hook.length < 32) return null
+  if (!hook.subarray(0, 24).every((x) => x === 0) || hook.readUInt32BE(24) !== 0) return null
+  const end = 32 + hook.readUInt32BE(28)
+  if (hook.length < end) return null
+  const to = hook.toString('utf8', 32, end)
+  return StrKey.isValidContract(to) || StrKey.isValidEd25519PublicKey(to) ? to : null
 }
 
 /** What a CCTP V2 burn message says, read from its bytes. */
@@ -239,7 +278,7 @@ async function evm<T>(url: string, method: string, params: unknown[]): Promise<T
 }
 
 /** The latest block a source chain's RPC knows. */
-export async function evmHead(source: CctpSource): Promise<number> {
+export async function evmHead(source: EvmSource): Promise<number> {
   return Number(await evm<string>(CCTP_SOURCES[source].rpc, 'eth_blockNumber', []))
 }
 
@@ -262,15 +301,8 @@ export function parseBurnLog(log: {
   const off = Number(BigInt(`0x${w(6).toString('hex')}`))
   const len = Number(BigInt(`0x${d.subarray(off, off + 32).toString('hex')}`))
   const hook = d.subarray(off + 32, off + 32 + len)
-  if (
-    hook.length < 32 ||
-    !hook.subarray(0, 24).every((x) => x === 0) ||
-    hook.readUInt32BE(24) !== 0
-  )
-    return null
-  const n = hook.readUInt32BE(28)
-  const forwardTo = hook.subarray(32, 32 + n).toString('utf8')
-  if (!StrKey.isValidContract(forwardTo) && !StrKey.isValidEd25519PublicKey(forwardTo)) return null
+  const forwardTo = hookRecipient(hook)
+  if (!forwardTo) return null
   return {
     txHash: log.transactionHash.toLowerCase(),
     block: Number(log.blockNumber),
@@ -281,8 +313,8 @@ export function parseBurnLog(log: {
 }
 
 /** Burns to Stellar through the forwarder in a block range (inclusive) on a source chain. */
-export async function burnsToStellar(
-  source: CctpSource,
+export async function evmBurns(
+  source: EvmSource,
   fromBlock: number,
   toBlock: number,
 ): Promise<BurnSeen[]> {

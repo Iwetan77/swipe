@@ -1,5 +1,6 @@
 export * from './account.js'
 export * from './cctp.js'
+export * from './cctp-solana.js'
 export * from './fund.js'
 export * from './muxed.js'
 export * from './network.js'
