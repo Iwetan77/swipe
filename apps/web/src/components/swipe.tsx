@@ -49,7 +49,11 @@ export function SwipeToPay(props: {
   const paint = useCallback((v: number) => {
     x.current = v
     if (thumb.current) thumb.current.style.transform = `translate3d(${v}px,0,0)`
-    if (foil.current) foil.current.style.clipPath = `inset(0 0 0 ${Math.max(0, v)}px)`
+    if (foil.current) {
+      // The cover's cut edge stays hidden behind the middle of the thumb.
+      const cut = v <= 0 ? 0 : Math.min(v * 4, v + 32)
+      foil.current.style.clipPath = `inset(0 0 0 ${cut}px)`
+    }
   }, [])
 
   /** A damped spring from the current x to `to`, starting at `v0` px/ms. Interruptible. */

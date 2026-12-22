@@ -706,6 +706,10 @@ textarea {
   color: var(--white);
 }
 
+.swipe[data-phase="done"] .swipe-foil {
+  visibility: hidden;
+}
+
 .swipe[data-phase="done"] .swipe-thumb {
   background: var(--white);
   color: var(--green);
