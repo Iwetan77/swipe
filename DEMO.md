@@ -35,6 +35,9 @@ takes two passkey approvals.
 Use two screens: a laptop for the dashboard and a phone, or a narrow browser window, for the
 counter. Passkeys need `localhost` or HTTPS, so reach the phone through any HTTPS tunnel.
 
+Start at http://localhost:3000. The ticket on the landing page swipes, and the key further down
+can be overspent; both are examples and move no money.
+
 1. **Open a business.** At `/start`, type a name and approve twice with a passkey. Swipe pays the
    fees, so the account never needs XLM.
 2. **Take a payment.** On the phone, open Charge, type `4.50` and show the QR. Scan it on another
@@ -47,7 +50,7 @@ counter. Passkeys need `localhost` or HTTPS, so reach the phone through any HTTP
    Copy its secret, then pay the bakery's price list from the terminal:
    `SWIPE_KEY=S... pnpm swipe pay http://localhost:8790/prices`. It pays $0.05 inside its limit.
    `/orders` costs $0.15, so the agent waits while the ask appears in Keys and the owner swipes
-   to approve it. Swipe to freeze the key, and the chain refuses its next payment.
+   to approve it. Add `--via mpp` to pay the same routes over MPP. Swipe to freeze the key, and the chain refuses its next payment.
 5. **Bill someone.** In Invoices, make an invoice with two lines and a due date. On its checkout,
    the person billed can make a 24-hour link so someone else pays it.
 6. **Pay people.** In Payouts, paste or upload a CSV (`address,amount,note`), check the list,
@@ -61,7 +64,7 @@ counter. Passkeys need `localhost` or HTTPS, so reach the phone through any HTTP
 The README's status table is the source of truth. In short:
 
 - **Live on testnet:** passkey accounts, payments, the Charge screen, the dashboard, keys and
-  approvals, x402 for agents, invoices with 24-hour links, and batch payouts.
+  approvals, x402 and MPP for agents, the MCP server, invoices with 24-hour links, and batch payouts.
 - **Simulated:** naira cash-out, which uses a sandbox provider with a made-up rate.
 - **Built, not yet proven end to end:** USDC sent from Base, Ethereum, Arc or Solana over Circle's CCTP
   arrives by itself and prints on the Today tape. The live run needs a funded Base Sepolia
