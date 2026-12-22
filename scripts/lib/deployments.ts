@@ -1,4 +1,5 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { writeReadmeProof } from './readme-proof.js'
 
 /** One recorded transaction: what it proves, and its hash on testnet. */
 export interface TxRecord {
@@ -47,6 +48,8 @@ export function readDeployments(): Deployments {
 
 export function writeDeployments(d: Deployments) {
   writeFileSync(FILE, `${JSON.stringify(d, null, 2)}\n`)
+  // The README shows testnet's proofs; keep it in step.
+  if (d.network === 'testnet') writeReadmeProof(d)
 }
 
 /** Record a transaction under a stable key, e.g. `sponsoredPay`. */

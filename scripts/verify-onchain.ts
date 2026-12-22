@@ -6,6 +6,7 @@
 import { rpc } from '@stellar/stellar-sdk'
 import { readDeployments } from './lib/deployments.js'
 import { HORIZON_URL, loadEnv, RPC_URL } from './lib/env.js'
+import { readmeProofIsCurrent } from './lib/readme-proof.js'
 
 loadEnv()
 const server = new rpc.Server(RPC_URL())
@@ -85,6 +86,12 @@ for (const [key, r] of Object.entries(d.rejections)) {
   const outcome = await txOutcome(r.hash)
   if (outcome !== 'failed') fail(`${key} ${r.hash} should have failed on chain, is ${outcome}`)
   else ok(`${key} ${r.hash.slice(0, 12)}… failed on chain: ${r.reason}`)
+}
+
+if (d.network === 'testnet') {
+  console.log('README')
+  if (readmeProofIsCurrent(d)) ok('its contracts and transactions are the ones checked above')
+  else fail('its "On the chain" section does not match DEPLOYMENTS.json')
 }
 
 if (failures.length) {
