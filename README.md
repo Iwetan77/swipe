@@ -6,8 +6,14 @@ Swipe is a business account on Stellar. A business gets paid in dollars, decides
 spend them, and moves money out, from a phone, with no card machine. Every network fee is
 sponsored, so nobody needs XLM to pay or get paid.
 
-> Work in progress for Stellar Hacks: Full Orbit. The status table below says exactly what runs
-> today. Anything not marked **live** is not claimed.
+![Swipe's landing page, with a ticket you can swipe](docs/screenshots/home-1440.png)
+
+|                       Charge                       |                    Checkout                    |                    Dashboard                     |
+| :------------------------------------------------: | :--------------------------------------------: | :----------------------------------------------: |
+| ![Charge](docs/screenshots/charge-waiting-390.png) | ![Checkout](docs/screenshots/checkout-390.png) | ![Dashboard](docs/screenshots/dashboard-390.png) |
+
+> Built for Stellar Hacks: Full Orbit. The status table below says exactly what runs today.
+> Anything not marked **live** is not claimed.
 
 ## Who it is for
 
@@ -57,6 +63,8 @@ Passkeys need a secure origin: `localhost` works; to use a phone, serve the web 
 
 ## The web app
 
+- `/`: the landing page. The ticket, the spending key and the code samples on it are playable
+  examples that move no money; its receipts link to real testnet transactions from the gates.
 - `/start`: an owner makes a business account with a passkey (one approval to create it, one
   to let Swipe issue invoices for it). Swipe pays both network fees.
 - `/charge`: type an amount, show the ticket's QR or send the link. The gold "waiting" tape
@@ -104,8 +112,8 @@ the network fee.
 
 The same route also speaks MPP (the Machine Payments Protocol): its 402 carries an MPP `stellar`
 charge challenge next to the x402 offer, and a client that sends `Accept-Payment` gets the MPP
-challenge alone. The gate pays it from a plain wallet with the stock `@stellar/mpp` client. `swipe pay --via mpp` pays MPP routes with
-a key. One limit: the stock `@stellar/mpp` server checks payer signatures off-chain and turns away
+challenge alone. The gate pays it from a plain wallet with the stock `@stellar/mpp` client.
+`swipe pay --via mpp` pays MPP routes with a key. One limit: the stock `@stellar/mpp` server checks payer signatures off-chain and turns away
 smart accounts, which every Swipe business is, so a Swipe key can't pay those servers; it pays MPP
 routes that settle through Swipe, where the chain runs the account's own check. Details in
 [docs/KEYS.md](docs/KEYS.md).
