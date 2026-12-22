@@ -3,15 +3,18 @@
  *
  *   - the API's health endpoint and the web app answer;
  *   - the seeded bakery has its trading;
+ *   - the bakery bills a customer, drafts a payout and reads its keys and takings from the CLI;
  *   - the bakery charges $1.50 with the CLI (`swipe charge --wait`); a first-time customer makes
  *     a passkey account, gets test dollars and pays; the CLI prints PAID with the transaction.
  *
  * `pnpm fresh-clone` runs it inside a brand-new clone.
  */
-import { spawn } from 'node:child_process'
-import { readFileSync } from 'node:fs'
+import { spawn, spawnSync } from 'node:child_process'
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { createInterface } from 'node:readline'
-import { xdr } from '@stellar/stellar-sdk'
+import { Keypair, xdr } from '@stellar/stellar-sdk'
 import { createPasskeyAccount, passkeyKit, signForAccount, VirtualPasskey } from '@swipe/chain'
 import { Swipe } from '@swipe/sdk'
 import './lib/load-env.js'
@@ -40,13 +43,40 @@ const [paid, invoices, payouts] = await Promise.all([
   bakery.payouts.list(),
 ])
 check(
-  paid.data.length >= 4 && invoices.data.length === 2 && payouts.data[0]?.paid_count === 1,
+  paid.data.length >= 4 &&
+    invoices.data.length >= 2 &&
+    payouts.data.some((p) => p.paid_count === 1),
   "Ada's Bakery has its paid charges, two invoices and a payout",
 )
 
+// The rest of the business commands, each answered with the API's own JSON.
+const cliEnv = { ...process.env, SWIPE_API_KEY: apiKey, SWIPE_API_URL: API_URL }
+function swipe<T>(...args: string[]): T {
+  const r = spawnSync('pnpm', ['--silent', 'swipe', ...args, '--json'], {
+    env: cliEnv,
+    encoding: 'utf8',
+  })
+  check(r.status === 0, `swipe ${args[0]}${r.status === 0 ? '' : `: ${r.stderr}`}`)
+  return JSON.parse(r.stdout) as T
+}
+const today = swipe<{ summary: { today: { count: number } } }>('today')
+check(today.summary.today.count >= 0, `  ${today.summary.today.count} payments today`)
+check(Array.isArray(swipe<{ data: unknown[] }>('keys').data), '  its keys')
+const due = new Date(Date.now() + 7 * 86_400_000).toISOString().slice(0, 10)
+const bill = swipe<{ number: string; amount: string }>(
+  ...['invoice', '--to', 'Bisi', '--due', due, '--line', 'Cake, 2, 0.75'],
+)
+check(bill.amount === '1.5', `  ${bill.number} for $1.50`)
+const csv = join(mkdtempSync(join(tmpdir(), 'swipe-check-')), 'staff.csv')
+const helper = Keypair.random().publicKey()
+writeFileSync(csv, `address,amount,note\n${helper},0.25,Helper\n`)
+const draft = swipe<{ status: string; line_count: number; dashboard_url: string }>('payout', csv)
+check(draft.status === 'draft' && draft.line_count === 1, `  drafted, for the owner to sign`)
+check((await fetch(draft.dashboard_url)).ok, '  its dashboard page opens')
+
 // The bakery charges from its terminal. The link is the first line on stdout.
 const cli = spawn('pnpm', ['--silent', 'swipe', 'charge', '1.50', '--for', 'Coffee', '--wait'], {
-  env: { ...process.env, SWIPE_API_KEY: apiKey, SWIPE_API_URL: API_URL },
+  env: cliEnv,
   stdio: ['ignore', 'pipe', 'inherit'],
 })
 process.on('exit', () => cli.kill())
