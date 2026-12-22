@@ -56,10 +56,11 @@ const children: ChildProcess[] = []
 const stop = () => {
   for (const c of children) c.kill('SIGTERM')
 }
-process.on('SIGINT', () => {
-  stop()
-  process.exit(0)
-})
+for (const sig of ['SIGINT', 'SIGTERM'] as const)
+  process.on(sig, () => {
+    stop()
+    process.exit(0)
+  })
 
 const quiet = process.argv.includes('--verbose') ? 'inherit' : 'pipe'
 function start(name: string, cmd: string, args: string[], env: Record<string, string>) {
@@ -149,13 +150,7 @@ shop.use('/orders', bakery.protect('GET /orders', '$0.15', { description: 'Whole
 shop.get('/prices', (c) => c.json({ sourdough: '1.25', croissant: '0.80', coffee: '1.50' }))
 shop.get('/orders', (c) => c.json({ kola_foods: 6, mama_put: 10 }))
 const shopServer = serve({ fetch: shop.fetch, port: SHOP_PORT })
-const stopAll = stop
-process.removeAllListeners('SIGINT')
-process.on('SIGINT', () => {
-  shopServer.close()
-  stopAll()
-  process.exit(0)
-})
+process.on('exit', () => shopServer.close())
 
 console.log(`
 Swipe is running on Stellar testnet.
@@ -169,6 +164,10 @@ Swipe is running on Stellar testnet.
 
   Your own business: open ${WEB_URL}/start and make one with your device's passkey.
   Payments are testnet USDC; Swipe pays the network fees.
+
+  From the terminal, as the bakery:
+    export SWIPE_API_KEY=${seed.apiKey} SWIPE_API_URL=${API_URL}
+    pnpm swipe charge 4.50 --for "Two meat pies" --wait
 
   For agents, the bakery sells over x402:
     ${SHOP_URL}/prices   $0.05
@@ -276,12 +275,10 @@ async function seedBakery(): Promise<Seed> {
     call.auth.map((a) => xdr.SorobanAuthorizationEntry.fromXdr(a, 'base64')),
     call.latest_ledger + 60,
   )
-  const relayed = await fetch(`${API_URL}/v1/relay`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ func: call.func, auth: signed.map((e) => e.toXdr('base64')) }),
+  const { hash } = await swipe.relay({
+    func: call.func,
+    auth: signed.map((e) => e.toXdr('base64')),
   })
-  const { hash } = (await relayed.json()) as { hash: string }
   for (let i = 0; i < 20; i++) {
     const p = await swipe.payouts.sent(payout.id, hash)
     if (p.status === 'settled') break
