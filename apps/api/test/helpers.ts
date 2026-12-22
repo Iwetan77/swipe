@@ -5,34 +5,33 @@ import { openDb } from '../src/db/index.js'
 /** A chain that records calls instead of touching the network. */
 export function fakeChain(overrides: Partial<ChainPort> = {}) {
   const calls: { fn: string; args: unknown[] }[] = []
+  /** A call that is recorded and answers `result`. */
+  const recorded =
+    <T>(fn: string, result: T) =>
+    async (...args: unknown[]) => {
+      calls.push({ fn, args })
+      return result
+    }
   const chain: ChainPort = {
-    createInvoice: async (...args) => (
-      calls.push({ fn: 'createInvoice', args }), { hash: 'h-create' }
-    ),
-    cancelInvoice: async (...args) => (
-      calls.push({ fn: 'cancelInvoice', args }), { hash: 'h-cancel' }
-    ),
+    createInvoice: recorded('createInvoice', { hash: 'h-create' }),
+    cancelInvoice: recorded('cancelInvoice', { hash: 'h-cancel' }),
     checkInvoicingKey: async () => true,
     preparePay: async () => ({ func: 'AAAA', auth: [], latestLedger: 1 }),
-    submitSponsored: async (...args) => (
-      calls.push({ fn: 'submitSponsored', args }), { hash: 'h-pay', route: 'test', ledger: 7 }
-    ),
+    submitSponsored: recorded('submitSponsored', { hash: 'h-pay', route: 'test', ledger: 7 }),
     contractWasm: async () => null,
-    sendTestDollars: async (...args) => (
-      calls.push({ fn: 'sendTestDollars', args }), { hash: 'h-faucet' }
-    ),
+    sendTestDollars: recorded('sendTestDollars', { hash: 'h-faucet' }),
     readSpendKey: async () => null,
     readKeyRule: async () => null,
     allKeysFrozen: async () => false,
-    prepareOwnerAction: async (...args) => (
-      calls.push({ fn: 'prepareOwnerAction', args }), { func: 'AAAA', auth: [], latestLedger: 100 }
-    ),
-    preparePayout: async (...args) => (
-      calls.push({ fn: 'preparePayout', args }), { func: 'BBBB', auth: [], latestLedger: 100 }
-    ),
+    prepareOwnerAction: recorded('prepareOwnerAction', {
+      func: 'AAAA',
+      auth: [],
+      latestLedger: 100,
+    }),
+    preparePayout: recorded('preparePayout', { func: 'BBBB', auth: [], latestLedger: 100 }),
     readPayoutResults: async () => null,
     cctpAttestation: async () => null,
-    cctpMint: async (...args) => (calls.push({ fn: 'cctpMint', args }), { hash: 'h-mint' }),
+    cctpMint: recorded('cctpMint', { hash: 'h-mint' }),
     cctpNonceUsed: async () => false,
     cctpHead: async () => 1000,
     cctpBurns: async () => [],
