@@ -30,7 +30,7 @@ import {
   txUrl,
   VirtualPasskey,
 } from '@swipe/chain'
-import { PayRefused, pay } from '@swipe/cli'
+import { pay } from '@swipe/cli'
 import { Swipe } from '@swipe/sdk'
 import { Hono } from 'hono'
 import { startApi } from '../lib/api-process.js'

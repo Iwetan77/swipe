@@ -30,7 +30,7 @@ import {
   txUrl,
   VirtualPasskey,
 } from '@swipe/chain'
-import { type PaymentIntent, Swipe, SwipeError, verifyWebhook } from '@swipe/sdk'
+import { Swipe, SwipeError, verifyWebhook } from '@swipe/sdk'
 import { startApi } from '../lib/api-process.js'
 import { recordRejection, recordTx } from '../lib/deployments.js'
 import { testnetKey } from '../lib/env.js'
