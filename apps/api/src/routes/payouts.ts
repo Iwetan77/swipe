@@ -5,6 +5,7 @@ import { and, desc, eq, sql } from 'drizzle-orm'
 import { Hono } from 'hono'
 import { z } from 'zod'
 import { requireActive, requireBusiness } from '../auth.js'
+import { config } from '../config.js'
 import type { Deps, Env } from '../context.js'
 import { isUniqueViolation, type PayoutLineRow, payouts } from '../db/index.js'
 import { ApiError } from '../errors.js'
@@ -169,6 +170,7 @@ function payoutJson(p: PayoutRow) {
       amount_units: l.amount_units,
       result: l.result,
     })),
+    dashboard_url: `${config.webUrl}/dashboard/payouts/${p.id}`,
     tx: p.txHash,
     created_at: iso(p.createdAt),
     sent_at: iso(p.sentAt),
