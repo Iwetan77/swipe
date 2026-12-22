@@ -29,6 +29,12 @@ export function registryError(message: string): string | undefined {
   return n ? REGISTRY_ERRORS[Number(n)] : undefined
 }
 
+/** What a successful simulation returned. */
+function returned(sim: rpc.Api.SimulateTransactionSuccessResponse): xdr.ScVal {
+  if (!sim.result) throw new Error('the simulation returned nothing')
+  return sim.result.retval
+}
+
 const addr = (a: string) => new Address(a).toScVal()
 const u64 = (n: bigint) => nativeToScVal(n, { type: 'u64' })
 const i128 = (n: bigint) => nativeToScVal(n, { type: 'i128' })
@@ -123,7 +129,7 @@ export async function readInvoice(
     .build()
   const sim = await simulate(tx)
   if (rpc.Api.isSimulationError(sim)) throw new ChainRejected(registryError(sim.error) ?? sim.error)
-  const v = scValToNative(sim.result!.retval) as {
+  const v = scValToNative(returned(sim)) as {
     token: string
     amount: bigint
     expires_at: bigint
@@ -161,7 +167,7 @@ export async function tokenBalance(
     .build()
   const sim = await simulate(tx)
   if (rpc.Api.isSimulationError(sim)) throw new Error(sim.error)
-  return BigInt(scValToNative(sim.result!.retval) as bigint)
+  return BigInt(scValToNative(returned(sim)) as bigint)
 }
 
 /** Move a token from a classic account (which signs and pays its own fee). */

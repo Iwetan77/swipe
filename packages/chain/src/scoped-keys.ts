@@ -19,7 +19,6 @@ import { network, smartAccounts } from './network.js'
 import {
   ChainRejected,
   type Submitted,
-  server,
   simulate,
   sourceAccount,
   submitSponsored,
@@ -86,7 +85,6 @@ export async function signWithScopedKey(
   args: xdr.ScVal[],
   feeSource: string,
 ): Promise<{ func: xdr.HostFunction; auth: xdr.SorobanAuthorizationEntry[] }> {
-  const s = server()
   const tx = new TransactionBuilder(await sourceAccount(feeSource), {
     fee: '1000000',
     networkPassphrase: network.passphrase,
@@ -151,7 +149,6 @@ export async function wouldAccept(
   auth: xdr.SorobanAuthorizationEntry[],
   feeSource: string,
 ): Promise<boolean> {
-  const s = server()
   const tx = new TransactionBuilder(await sourceAccount(feeSource), {
     fee: '1000000',
     networkPassphrase: network.passphrase,
