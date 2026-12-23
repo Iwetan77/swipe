@@ -1,8 +1,10 @@
 import { StrKey, xdr } from '@stellar/stellar-sdk'
 import { ChainRejected, contracts, isMainnet, missingContracts, smartAccounts } from '@swipe/chain'
-import { eq } from 'drizzle-orm'
+import { eq, sql } from 'drizzle-orm'
 import { Hono } from 'hono'
 import { z } from 'zod'
+import { clientIp } from '../client-ip.js'
+import { config } from '../config.js'
 import type { Deps } from '../context.js'
 import { kv } from '../db/schema.js'
 import { ApiError } from '../errors.js'
@@ -28,15 +30,13 @@ export function relayRoutes(deps: Deps) {
   const app = new Hono()
   const relayLimit = rateLimit(30, 60 * 60_000, deps.now)
   const faucetLimit = rateLimit(5, 60 * 60_000, deps.now)
-  const ip = (h: (n: string) => string | undefined) =>
-    h('x-forwarded-for')?.split(',')[0]?.trim() || 'local'
 
   /**
    * Submit, with the fee sponsored: a passkey account's deploy, its own admin calls, the owner's
    * actions on its keys, a key's payment out of it, or the owner's batch payout.
    */
   app.post('/v1/relay', async (c) => {
-    relayLimit(ip((n) => c.req.header(n)))
+    relayLimit(clientIp(c))
     const body = Relay.parse(await c.req.json())
     let func: xdr.HostFunction
     let auth: xdr.SorobanAuthorizationEntry[]
@@ -64,7 +64,7 @@ export function relayRoutes(deps: Deps) {
   /** Testnet only: 5 test USDC, once per Swipe account, so a new payer can try a payment. */
   app.post('/v1/faucet', async (c) => {
     if (isMainnet) throw new ApiError(404, 'not_found', 'There is no faucet on mainnet.')
-    faucetLimit(ip((n) => c.req.header(n)))
+    faucetLimit(clientIp(c))
     const { account } = Faucet.parse(await c.req.json())
     const key = `faucet:${account}`
     const [seen] = await deps.db.select().from(kv).where(eq(kv.key, key))
@@ -72,6 +72,19 @@ export function relayRoutes(deps: Deps) {
       throw new ApiError(409, 'already_funded', 'This account already got its test dollars.')
     if ((await deps.chain.contractWasm(account)) !== smartAccounts.accountWasmHash)
       throw new ApiError(400, 'not_a_swipe_account', 'Test dollars go to Swipe accounts only.')
+    // However many addresses ask, only so many accounts are funded in a day.
+    const day = `faucet.day:${new Date(deps.now()).toISOString().slice(0, 10)}`
+    const [given] = await deps.db.select().from(kv).where(eq(kv.key, day))
+    if (Number(given?.value ?? 0) >= config.faucetPerDay)
+      throw new ApiError(
+        429,
+        'faucet_empty',
+        'Today’s test dollars are all given out. Try tomorrow.',
+      )
+    await deps.db
+      .insert(kv)
+      .values({ key: day, value: '1' })
+      .onConflictDoUpdate({ target: kv.key, set: { value: sql`${kv.value} + 1` } })
     await deps.db.insert(kv).values({ key, value: String(deps.now()) })
     const sent = await deps.chain.sendTestDollars(account, FAUCET_UNITS)
     return c.json({ hash: sent.hash, amount: '5', asset: 'USDC' })

@@ -2,6 +2,8 @@ import { Address, Keypair, nativeToScVal, Operation, xdr } from '@stellar/stella
 import { contracts, smartAccounts } from '@swipe/chain'
 import { describe, expect, it } from 'vitest'
 import { createApp } from '../src/app.js'
+import { config } from '../src/config.js'
+import { kv } from '../src/db/index.js'
 import { classifyRelay } from '../src/relay.js'
 import { relayTargets } from '../src/routes/relay.js'
 import { ACCOUNT, fakeChain, testDeps } from './helpers.js'
@@ -196,6 +198,17 @@ describe('relay and faucet routes', () => {
     const app = createApp(testDeps(chain))
     expect((await post(app, '/v1/faucet', { account: ACCOUNT })).status).toBe(200)
     expect((await post(app, '/v1/faucet', { account: ACCOUNT })).status).toBe(409)
+    expect(calls.filter((c) => c.fn === 'sendTestDollars')).toHaveLength(1)
+  })
+
+  it('stops giving test dollars once the day’s share is gone', async () => {
+    const { chain, calls } = fakeChain({ contractWasm: async () => WASM })
+    const deps = testDeps(chain)
+    const app = createApp(deps)
+    const day = `faucet.day:${new Date(deps.now()).toISOString().slice(0, 10)}`
+    await deps.db.insert(kv).values({ key: day, value: String(config.faucetPerDay - 1) })
+    expect((await post(app, '/v1/faucet', { account: ACCOUNT })).status).toBe(200)
+    expect((await post(app, '/v1/faucet', { account: OTHER })).status).toBe(429)
     expect(calls.filter((c) => c.fn === 'sendTestDollars')).toHaveLength(1)
   })
 

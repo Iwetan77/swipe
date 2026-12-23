@@ -5,8 +5,8 @@ import { Keypair } from '@stellar/stellar-sdk'
 for (const p of ['.env', '../../.env']) if (existsSync(p)) process.loadEnvFile(p)
 
 export const config = {
-  port: Number(process.env.API_PORT ?? 8787),
-  publicUrl: process.env.API_URL ?? 'http://localhost:8787',
+  // Hosts name the port in PORT.
+  port: Number(process.env.API_PORT || process.env.PORT || 8787),
   webUrl: process.env.WEB_URL ?? 'http://localhost:3000',
   databasePath: process.env.DATABASE_PATH ?? './data/swipe.db',
   /** How long a payment intent stays payable. */
@@ -15,6 +15,14 @@ export const config = {
   watchIntervalMs: Number(process.env.WATCH_INTERVAL_MS ?? 2000),
   /** How often to look for USDC sent from other chains (CCTP); 0 turns it off. */
   cctpIntervalMs: Number(process.env.CCTP_INTERVAL_MS ?? 15_000),
+  /** Shared with the web server, so the API believes the visitor address it passes on. */
+  proxySecret: process.env.PROXY_SECRET ?? '',
+  /** A header the host's edge sets to the caller's address, e.g. cf-connecting-ip. */
+  clientIpHeader: process.env.CLIENT_IP_HEADER ?? '',
+  /** The most accounts that can get test dollars in one day (testnet only). */
+  faucetPerDay: Number(process.env.FAUCET_PER_DAY || 300),
+  /** This server's public address, if it should keep itself awake on a host that sleeps. */
+  keepAwakeUrl: (process.env.KEEP_AWAKE_URL ?? '').replace(/\/$/, ''),
   sponsorSecret: process.env.SWIPE_SPONSOR_SECRET ?? '',
   /** Daya off-ramp. With all of url, key, customer and chain set, cash-outs go to Daya. */
   daya: {
@@ -25,6 +33,9 @@ export const config = {
     webhookSecret: process.env.DAYA_WEBHOOK_SECRET ?? '',
   },
 }
+
+/** Whether this server is on the internet, rather than on someone's laptop. */
+export const isHosted = !['localhost', '127.0.0.1'].includes(new URL(config.webUrl).hostname)
 
 /** The account that pays network fees when Channels can't. */
 export function sponsorKeypair(): Keypair {
