@@ -1,19 +1,24 @@
 #!/usr/bin/env bash
-# Starts the Swipe API on a host whose disk is wiped at every restart (render.yaml).
+# Starts the Swipe API on a host. Where the disk lasts, name a folder on it in DATA_DIR and
+# the database simply lives there. Where it is wiped at every restart, it needs a backup bucket:
 #
-# With a backup bucket set: bring the database back first, then run the API under Litestream,
+# With one set: bring the database back first, then run the API under Litestream,
 # which copies every change to the bucket within seconds. If the bucket can't be read, stop: an
 # empty database would look like every business had vanished, and would then be copied over it.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
-export DATABASE_PATH="${DATABASE_PATH:-$PWD/data/swipe.db}"
+export DATABASE_PATH="${DATABASE_PATH:-${DATA_DIR:-$PWD/data}/swipe.db}"
 mkdir -p "$(dirname "$DATABASE_PATH")"
 # One process, no wrapper in between, so a stop signal reaches the API itself.
 api="node --max-old-space-size=320 apps/api/dist/index.mjs"
 
 if [ -z "${BACKUP_BUCKET:-}" ]; then
-  echo "host: BACKUP_BUCKET is not set. Everything is forgotten when this server restarts." >&2
+  if [ -n "${DATA_DIR:-}" ]; then
+    echo "host: the database is on this server's own disk, at $DATABASE_PATH"
+  else
+    echo "host: no DATA_DIR and no BACKUP_BUCKET. Everything is forgotten at a restart." >&2
+  fi
   exec $api
 fi
 

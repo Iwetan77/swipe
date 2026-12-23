@@ -1,0 +1,13 @@
+**/node_modules
+**/.next
+**/target
+**/dist
+.git
+.env
+.env.*
+.host
+data
+docs/screenshots
+test-results
+*.local.md
+WHEREYOUSTOPPED.md
