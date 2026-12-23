@@ -1,4 +1,4 @@
-import { Asset, Horizon, type Keypair, Operation, TransactionBuilder } from '@stellar/stellar-sdk'
+import { Asset, Horizon, Keypair, Operation, TransactionBuilder } from '@stellar/stellar-sdk'
 import { assets, contracts, isMainnet, network } from './network.js'
 import { transferFrom } from './registry.js'
 
@@ -92,4 +92,36 @@ export async function sendTestDollars(sponsor: Keypair, to: string, units: bigin
   if (isMainnet) throw new Error('test dollars exist only on testnet')
   if ((await usdcBalance(sponsor.publicKey())) < units * 2n) await ensureUsdc(sponsor, units * 20n)
   return transferFrom(sponsor, contracts.usdc, to, units)
+}
+
+/**
+ * Testnet only: when an account's XLM runs low, add Friendbot's 10,000 to it. Friendbot funds only
+ * new accounts, so a throwaway one is funded and merged into this one. The throwaway account is
+ * the transaction's source, which leaves this account's sequence number alone.
+ */
+export async function topUpFromFriendbot(kp: Keypair, below = 2_000): Promise<boolean> {
+  if (isMainnet) throw new Error('friendbot exists only on testnet')
+  let account: Horizon.AccountResponse
+  try {
+    account = await horizon().loadAccount(kp.publicKey())
+  } catch (err) {
+    if ((err as { response?: { status?: number } }).response?.status !== 404) throw err
+    // It isn't on this network yet, so Friendbot will fund it directly.
+    await friendbot(kp.publicKey())
+    return true
+  }
+  const xlm = Number(account.balances.find((b) => b.asset_type === 'native')?.balance ?? 0)
+  if (xlm >= below) return false
+  const spare = Keypair.random()
+  await friendbot(spare.publicKey())
+  const tx = new TransactionBuilder(await horizon().loadAccount(spare.publicKey()), {
+    fee: '10000',
+    networkPassphrase: network.passphrase,
+  })
+    .addOperation(Operation.accountMerge({ destination: kp.publicKey() }))
+    .setTimeout(60)
+    .build()
+  tx.sign(spare)
+  await horizon().submitTransaction(tx)
+  return true
 }
