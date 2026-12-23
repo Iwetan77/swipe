@@ -1,0 +1,21 @@
+# Copies the API's database to an S3-compatible bucket as it changes, and restores it at start.
+# The values come from the environment (see .env.example, "Hosting").
+access-key-id: ${BACKUP_KEY_ID}
+secret-access-key: ${BACKUP_KEY}
+
+# Give the API time to finish what it's doing before the last copy is made.
+shutdown-sync-timeout: 20s
+
+snapshot:
+  interval: 6h
+  retention: 48h
+
+dbs:
+  - path: ${DATABASE_PATH}
+    replica:
+      type: s3
+      endpoint: ${BACKUP_ENDPOINT}
+      bucket: ${BACKUP_BUCKET}
+      path: swipe-api
+      force-path-style: true
+      sync-interval: 5s
