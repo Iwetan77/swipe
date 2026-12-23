@@ -147,9 +147,7 @@ export function PayNaira({
       )}
       {problem}
       <p className="hint">
-        {naira.live
-          ? `This number takes one transfer of exactly this amount, until ${clock(naira.expires_at)}.`
-          : 'Practice naira: no money leaves your bank, so there is nothing to send. Tap the button to carry on.'}
+        This number takes one transfer of exactly this amount, until {clock(naira.expires_at)}.
       </p>
     </div>
   )

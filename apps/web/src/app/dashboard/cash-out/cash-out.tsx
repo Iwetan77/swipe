@@ -183,8 +183,7 @@ export function CashOutPage() {
         </button>
         {provider && !provider.live ? (
           <p className="hint cashout-sandbox">
-            Sandbox: the rate is made up and no money moves. Live cash-outs go through Daya once
-            this business has a Daya account.
+            Preview: the rate is an example and no money moves yet.
           </p>
         ) : null}
       </form>
@@ -209,7 +208,7 @@ export function CashOutPage() {
                     </span>
                     <span className="row-sub">
                       ${dollars(c.usdc)} · {STATE[c.state]}
-                      {c.live ? '' : ' · sandbox'}
+                      {c.live ? '' : ' · preview'}
                     </span>
                   </span>
                   <span className="row-amount">{naira(c.ngn)}</span>

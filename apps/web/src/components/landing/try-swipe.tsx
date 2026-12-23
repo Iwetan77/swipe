@@ -71,7 +71,7 @@ export function TrySwipe() {
           onCommit={pay}
         />
         <div className="try-note">
-          <p>{paid ? 'Nothing was charged.' : 'A practice ticket. Nothing is charged.'}</p>
+          <p>{paid ? 'Nothing was charged.' : 'Try it. Nothing is charged.'}</p>
           {paid ? (
             <button type="button" className="try-again" onClick={() => setPhase('idle')}>
               <Icon name="refresh" size={16} /> Swipe again

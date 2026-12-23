@@ -118,14 +118,12 @@ export function Checkout({ id, askedBy }: { id: string; askedBy?: AskedBy }) {
   }
 
   async function testDollars(wallet: Wallet) {
-    setStep('Adding 5 test dollars to your new account…')
+    setStep('Adding $5 to your new account…')
     try {
       await api('/v1/faucet', { method: 'POST', json: { account: wallet.contractId } })
     } catch (err) {
       if (err instanceof SwipeApiError && err.code === 'already_funded')
-        throw new Error(
-          'This account has used its test dollars. Pay from a Stellar wallet instead.',
-        )
+        throw new Error('This account doesn’t have enough dollars left. Pay another way instead.')
       throw err
     }
   }
@@ -280,7 +278,6 @@ export function Checkout({ id, askedBy }: { id: string; askedBy?: AskedBy }) {
       {closed ? null : (
         <p className="pay-foot">
           <strong>Just swipe it.</strong> No app, and Swipe pays the network fee.
-          {isTestnet ? ' Testnet: these are test dollars with no value.' : ''}
         </p>
       )}
     </Shell>

@@ -45,7 +45,7 @@ export function sandboxOffRamp(now: () => number): OffRampProvider {
       if (!BANKS.some((b) => b.code === bankCode)) throw new OffRampError(404, 'No such bank.')
       if (!/^\d{10}$/.test(accountNumber))
         throw new OffRampError(422, 'A Nigerian account number has 10 digits.')
-      return `SANDBOX ACCOUNT ${accountNumber.slice(-4)}`
+      return `EXAMPLE NAME ${accountNumber.slice(-4)}`
     },
 
     async quote(usdc) {

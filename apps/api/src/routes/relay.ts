@@ -69,9 +69,9 @@ export function relayRoutes(deps: Deps) {
     const key = `faucet:${account}`
     const [seen] = await deps.db.select().from(kv).where(eq(kv.key, key))
     if (seen)
-      throw new ApiError(409, 'already_funded', 'This account already got its test dollars.')
+      throw new ApiError(409, 'already_funded', 'This account already got its starter dollars.')
     if ((await deps.chain.contractWasm(account)) !== smartAccounts.accountWasmHash)
-      throw new ApiError(400, 'not_a_swipe_account', 'Test dollars go to Swipe accounts only.')
+      throw new ApiError(400, 'not_a_swipe_account', 'Starter dollars go to Swipe accounts only.')
     // However many addresses ask, only so many accounts are funded in a day.
     const day = `faucet.day:${new Date(deps.now()).toISOString().slice(0, 10)}`
     const [given] = await deps.db.select().from(kv).where(eq(kv.key, day))
@@ -79,7 +79,7 @@ export function relayRoutes(deps: Deps) {
       throw new ApiError(
         429,
         'faucet_empty',
-        'Today’s test dollars are all given out. Try tomorrow.',
+        'Today’s starter dollars are all given out. Try tomorrow.',
       )
     await deps.db
       .insert(kv)

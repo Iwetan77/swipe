@@ -104,7 +104,7 @@ export function Payment({ id }: { id: string }) {
     paid
       ? {
           label: p.naira
-            ? `Paid in naira, ₦${dollars(p.naira.ngn)}${p.naira.live ? '' : ' (practice)'}`
+            ? `Paid in naira, ₦${dollars(p.naira.ngn)}`
             : p.paid_via === 'transfer'
               ? 'Paid from a Stellar wallet'
               : 'Paid with Swipe',

@@ -437,10 +437,12 @@ test('charge takes a payment, checkout pays by swipe, tape updates live', async 
   await deskPage.getByLabel('USDC to cash out').fill('10')
   await deskPage.getByLabel('Bank', { exact: true }).selectOption({ label: 'Access Bank' })
   await deskPage.getByLabel('Account number').fill('0690000031')
-  await expect(deskPage.locator('.cashout-holder')).toHaveText('SANDBOX ACCOUNT 0031')
+  await expect(deskPage.locator('.cashout-holder')).toHaveText('EXAMPLE NAME 0031')
   await expect(deskPage.locator('.cashout-quote strong')).toHaveText('₦15,400.00')
-  await expect(deskPage.getByText('Sandbox: the rate is made up and no money moves.')).toBeVisible()
+  await expect(
+    deskPage.getByText('Preview: the rate is an example and no money moves yet.'),
+  ).toBeVisible()
   await deskPage.screenshot({ path: `${SHOTS}/cash-out-1440.png`, fullPage: true })
   await deskPage.getByRole('button', { name: 'Cash out', exact: true }).click()
-  await expect(deskPage.locator('.cashout-row')).toContainText('On its way · sandbox')
+  await expect(deskPage.locator('.cashout-row')).toContainText('On its way · preview')
 })

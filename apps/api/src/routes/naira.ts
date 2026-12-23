@@ -90,7 +90,7 @@ export function nairaRoutes(deps: Deps, provider: NairaProvider | null) {
       throw new ApiError(422, 'dollars_only', 'Only dollar charges can be paid in naira.')
     const units = BigInt(intent.amount)
     if (!provider.live && units > PRACTICE_MOST)
-      throw new ApiError(422, 'too_much', 'On testnet, naira pays charges of up to $200.')
+      throw new ApiError(422, 'too_much', 'Naira pays charges of up to $200.')
 
     const open = await deps.db
       .select()
@@ -166,7 +166,11 @@ export function nairaRoutes(deps: Deps, provider: NairaProvider | null) {
     const day = `naira.day:${new Date(deps.now()).toISOString().slice(0, 10)}`
     const [spent] = await deps.db.select().from(kv).where(eq(kv.key, day))
     if (BigInt(spent?.value ?? 0) + amount > PRACTICE_PER_DAY)
-      throw new ApiError(429, 'practice_empty', 'Today’s practice naira is used up. Try tomorrow.')
+      throw new ApiError(
+        429,
+        'practice_empty',
+        'Naira payments are used up for today. Try tomorrow, or pay in dollars.',
+      )
     await deps.db
       .insert(kv)
       .values({ key: day, value: amount.toString() })

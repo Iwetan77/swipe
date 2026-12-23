@@ -40,7 +40,7 @@ describe('cash-outs (sandbox)', () => {
     })
     expect(await res.json()).toEqual({
       bank: { code: '058', name: 'Guaranty Trust Bank' },
-      account_name: 'SANDBOX ACCOUNT 6789',
+      account_name: 'EXAMPLE NAME 6789',
     })
     const bad = await post('/v1/cash_outs/resolve', { bank_code: '058', account_number: '123' })
     expect(bad.status).toBe(400)

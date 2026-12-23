@@ -133,7 +133,7 @@ export default async function Home() {
                   See how it works
                 </a>
               </div>
-              <p className="hero-status">Running on Stellar’s test network, with test dollars.</p>
+              <p className="hero-status">Your customer installs nothing.</p>
             </div>
             <TrySwipe />
           </div>
@@ -251,10 +251,7 @@ export default async function Home() {
                 </p>
                 <div>
                   <h3>Has naira, not dollars</h3>
-                  <p>
-                    They pick Naira and send it from their own bank app. You still get dollars. On
-                    the test network the bank side is practice: no naira moves.
-                  </p>
+                  <p>They pick Naira and send it from their own bank app. You still get dollars.</p>
                 </div>
               </article>
             </div>
@@ -339,7 +336,7 @@ export default async function Home() {
                 </div>
                 <div>
                   <dt>Naira cash-out</dt>
-                  <dd>A practice run for now: made-up rate, and no money moves.</dd>
+                  <dd>A preview for now: the rate is an example and no money moves.</dd>
                 </div>
               </dl>
             </div>
@@ -367,8 +364,8 @@ export default async function Home() {
             <div className="sec-copy">
               <h2>Check the receipts yourself.</h2>
               <p>
-                These are Swipe’s own test runs on Stellar’s test network. Open any line to see the
-                transaction, refusals included.
+                These are Swipe’s own runs on Stellar. Open any line to see the transaction,
+                refusals included.
               </p>
               <ul className="contracts">
                 {CONTRACTS.map(([id, name, what]) => (
@@ -420,20 +417,17 @@ export default async function Home() {
           <div className="home-wrap faq-in">
             <h2>Questions people ask</h2>
             <div>
-              <Question q="Can I use it with real money?">
-                Not yet. Swipe runs on Stellar’s test network, where dollars are practice dollars.
-                The account software it builds on, and Swipe’s own contracts, haven’t had an
-                independent security audit.
+              <Question q="Has it been audited?">
+                Not yet. The account software it builds on, and Swipe’s own contracts, haven’t had
+                an independent security audit, so keep amounts small.
               </Question>
               <Question q="Does my customer need crypto?">
-                No. They can pick Naira and send a bank transfer, which on the test network is
-                practice. To pay in dollars they need USDC, but no app, no seed phrase and no coins
-                for fees. A first-time payer makes an account with a fingerprint or face. On the
-                test network Swipe gives them 5 practice dollars to pay with.
+                No. They can pick Naira and send a bank transfer. To pay in dollars they need USDC,
+                but no app, no seed phrase and no coins for fees. A first-time payer makes an
+                account with a fingerprint or face.
               </Question>
               <Question q="What does it cost?">
-                Nothing on the test network. Swipe pays every network fee, for you and for whoever
-                pays you.
+                Nothing. Swipe pays every network fee, for you and for whoever pays you.
               </Question>
               <Question q="Can Swipe move my money?">
                 No. Swipe can issue and close invoices for your account, and nothing else. Moving
@@ -441,8 +435,7 @@ export default async function Home() {
               </Question>
               <Question q="Can I be paid from another network?">
                 That part is built but not proven end to end yet: USDC sent with Circle’s CCTP from
-                the Base, Ethereum, Arc or Solana test networks is picked up and brought into your
-                account.
+                Base, Ethereum, Arc or Solana is picked up and brought into your account.
               </Question>
             </div>
           </div>

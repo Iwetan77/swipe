@@ -54,7 +54,7 @@ export function cctpRoutes(deps: Deps) {
       throw new ApiError(
         404,
         'not_available',
-        'Money in from other chains is testnet-only for now.',
+        'Money in from other chains is not available here yet.',
       )
     await next()
   })
