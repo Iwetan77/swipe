@@ -9,6 +9,7 @@ import {
   businesses,
   chainPayments,
   isUniqueViolation,
+  nairaPayments,
   paymentIntents,
   products,
 } from '../db/index.js'
@@ -133,7 +134,24 @@ export function intentRoutes(deps: Deps) {
         ),
       )
     if (!row) throw new ApiError(404, 'not_found', 'No such payment intent.')
-    return c.json(intentJson(row))
+    // The naira side, when that is how the customer paid (or is paying).
+    const [naira] = await deps.db
+      .select()
+      .from(nairaPayments)
+      .where(
+        and(
+          eq(nairaPayments.intentId, row.id),
+          inArray(nairaPayments.status, ['received', 'review', 'settling', 'settled', 'returning']),
+        ),
+      )
+      .orderBy(desc(nairaPayments.updatedAt))
+      .limit(1)
+    return c.json({
+      ...intentJson(row),
+      naira: naira
+        ? { status: naira.status, live: naira.live, ngn: naira.ngn, rate: naira.rate }
+        : null,
+    })
   })
 
   /** Cancel an open charge (see cancelIntent). */
