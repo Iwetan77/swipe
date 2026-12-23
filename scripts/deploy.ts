@@ -4,12 +4,17 @@
  *
  *   pnpm deploy:contracts            deploy every contract not yet deployed with this wasm
  *   pnpm deploy:contracts --force    redeploy everything
+ *   pnpm deploy:contracts --check    say what it would cost, and send nothing
+ *
+ * Mainnet spends real XLM, so there it always shows the cost first and stops unless the deployer
+ * holds enough and the command says --yes.
  */
 import { execFileSync, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
+import { Account, Operation, rpc, TransactionBuilder } from '@stellar/stellar-sdk'
 import { readDeployments, writeDeployments } from './lib/deployments.js'
-import { loadEnv, NETWORK, PASSPHRASE, RPC_URL, testnetKey } from './lib/env.js'
+import { HORIZON_URL, loadEnv, NETWORK, PASSPHRASE, RPC_URL, testnetKey } from './lib/env.js'
 
 /** Contract name in DEPLOYMENTS.json -> cargo package (wasm file name uses underscores). */
 const CONTRACTS: Record<string, string> = {
@@ -50,10 +55,64 @@ function stellarWithLog(args: string[]): { out: string; log: string } {
 console.log('building contracts…')
 execFileSync('stellar', ['contract', 'build'], { cwd: 'contracts', stdio: 'inherit' })
 
+const wasmOf = (pkg: string) =>
+  `contracts/target/wasm32v1-none/release/${pkg.replaceAll('-', '_')}.wasm`
+
+/** XLM a deploy needs beyond the uploads: three small contract instances, fees, the reserve. */
+const EXTRA_XLM = 5
+
+/** What uploading each contract that isn't there yet would cost, asked of the network itself. */
+async function price(names: string[]): Promise<number> {
+  const server = new rpc.Server(RPC_URL())
+  let total = 0
+  for (const name of names) {
+    const tx = new TransactionBuilder(new Account(deployer.publicKey(), '0'), {
+      fee: '100',
+      networkPassphrase: PASSPHRASE(),
+    })
+      .addOperation(
+        Operation.uploadContractWasm({ wasm: readFileSync(wasmOf(CONTRACTS[name] as string)) }),
+      )
+      .setTimeout(60)
+      .build()
+    const sim = await server.simulateTransaction(tx)
+    if (rpc.Api.isSimulationError(sim)) throw new Error(`${name}: ${sim.error}`)
+    const xlm = Number(sim.minResourceFee) / 1e7
+    total += xlm
+    console.log(`  ${name}: ${xlm.toFixed(2)} XLM`)
+  }
+  return total
+}
+
 const d = readDeployments()
+const hashOf = (pkg: string) =>
+  createHash('sha256')
+    .update(readFileSync(wasmOf(pkg)))
+    .digest('hex')
+const todo = Object.entries(CONTRACTS)
+  .filter(([name, pkg]) => force || d.contracts[name]?.wasmHash !== hashOf(pkg))
+  .map(([name]) => name)
+const checking = process.argv.includes('--check')
+if (checking || (NETWORK() === 'mainnet' && todo.length)) {
+  console.log(`${NETWORK()}: ${todo.length} contract(s) to deploy`)
+  const need = (await price(todo)) + (todo.length ? EXTRA_XLM : 0)
+  const res = await fetch(`${HORIZON_URL()}/accounts/${deployer.publicKey()}`)
+  const account = res.ok
+    ? ((await res.json()) as { balances: { asset_type: string; balance: string }[] })
+    : null
+  const have = Number(account?.balances.find((b) => b.asset_type === 'native')?.balance ?? 0)
+  console.log(`needs about ${need.toFixed(1)} XLM; ${deployer.publicKey()} holds ${have} XLM`)
+  if (checking) process.exit(0)
+  if (have < need) throw new Error('the deployer does not hold enough XLM; nothing was sent')
+  if (!process.argv.includes('--yes')) {
+    console.log('This spends real XLM. Run it again with --yes to deploy.')
+    process.exit(0)
+  }
+}
+
 for (const [name, pkg] of Object.entries(CONTRACTS)) {
-  const wasm = `contracts/target/wasm32v1-none/release/${pkg.replaceAll('-', '_')}.wasm`
-  const wasmHash = createHash('sha256').update(readFileSync(wasm)).digest('hex')
+  const wasm = wasmOf(pkg)
+  const wasmHash = hashOf(pkg)
   if (!force && d.contracts[name]?.wasmHash === wasmHash) {
     console.log(`${name}: already deployed with this wasm (${d.contracts[name].id})`)
     continue
@@ -71,6 +130,8 @@ for (const [name, pkg] of Object.entries(CONTRACTS)) {
   const tx = /\/tx\/([0-9a-f]{64})/.exec(log)?.[1]
   if (!tx) throw new Error(`could not find the deploy transaction hash in:\n${log}`)
   d.contracts[name] = { id, wasmHash, deployTx: tx, at: new Date().toISOString() }
+  // Written down at once: if the next one fails, this one is not paid for again.
+  writeDeployments(d)
   console.log(`${name}: ${id} (tx ${tx})`)
 }
 
@@ -81,4 +142,4 @@ d.external.usdcAsset = ASSETS.usdc
 d.external.eurcAsset = ASSETS.eurc
 d.external.deployer = deployer.publicKey()
 writeDeployments(d)
-console.log('wrote DEPLOYMENTS.json')
+console.log(`wrote ${NETWORK() === 'mainnet' ? 'DEPLOYMENTS.mainnet.json' : 'DEPLOYMENTS.json'}`)
