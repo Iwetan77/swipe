@@ -32,3 +32,4 @@ docs/screenshots/*
 !docs/screenshots/checkout-390.png
 !docs/screenshots/checkout-naira-390.png
 !docs/screenshots/dashboard-390.png
+.vercel/

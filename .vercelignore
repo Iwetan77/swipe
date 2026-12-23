@@ -1,0 +1,10 @@
+contracts
+docs
+data
+test-results
+**/node_modules
+**/.next
+.host
+.env*
+*.local.md
+WHEREYOUSTOPPED.md
