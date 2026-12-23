@@ -6,9 +6,12 @@ import { z } from 'zod'
 import { requireActive, requireBusiness } from '../auth.js'
 import { config } from '../config.js'
 import type { Deps, Env } from '../context.js'
-import { cashOuts, kv } from '../db/index.js'
+import { dayaFits } from '../daya-client.js'
+import { cashOuts, kv, nairaPayments } from '../db/index.js'
 import { ApiError, onError } from '../errors.js'
 import { newId } from '../ids.js'
+import { type DayaDepositIn, nairaState } from '../naira/daya.js'
+import { applyNaira } from '../naira/worker.js'
 import { dayaOffRamp, dayaWebhook } from '../offramp/daya.js'
 import { OffRampError, type OffRampProvider } from '../offramp/provider.js'
 import { sandboxOffRamp } from '../offramp/sandbox.js'
@@ -21,7 +24,7 @@ import { sandboxOffRamp } from '../offramp/sandbox.js'
 /** Daya when every setting it needs is there, the sandbox otherwise. */
 export function pickOffRamp(now: () => number): OffRampProvider {
   const d = config.daya
-  if (d.url && d.apiKey && d.customerId && d.chain) return dayaOffRamp(d)
+  if (dayaFits(d) && d.customerId && d.chain) return dayaOffRamp(d)
   return sandboxOffRamp(now)
 }
 
@@ -237,7 +240,23 @@ export function dayaWebhookRoutes(deps: Deps, secret = config.daya.webhookSecret
     const seenKey = `daya-event:${e.eventId}`
     const [seen] = await deps.db.select().from(kv).where(eq(kv.key, seenKey))
     if (seen) return c.json({ ok: true, duplicate: true })
-    await deps.db.insert(kv).values({ key: seenKey, value: String(deps.now()) })
+    // Written down only once the news itself is saved, so a failure here is sent again.
+    const done = async () => {
+      await deps.db
+        .insert(kv)
+        .values({ key: seenKey, value: String(deps.now()) })
+        .onConflictDoNothing()
+      return c.json({ ok: true })
+    }
+    // The same webhook carries both directions: a customer's naira coming in, or a cash-out.
+    const [paying] = await deps.db
+      .select({ id: nairaPayments.id })
+      .from(nairaPayments)
+      .where(and(eq(nairaPayments.provider, 'daya'), eq(nairaPayments.ref, e.ref)))
+    if (paying) {
+      await applyNaira(deps, paying.id, nairaState((body as { data?: DayaDepositIn }).data))
+      return done()
+    }
     const [row] = await deps.db
       .select()
       .from(cashOuts)
@@ -248,7 +267,7 @@ export function dayaWebhookRoutes(deps: Deps, secret = config.daya.webhookSecret
         .update(cashOuts)
         .set({ state: e.state, updatedAt: deps.now() })
         .where(eq(cashOuts.id, row.id))
-    return c.json({ ok: true })
+    return done()
   })
   return app
 }
