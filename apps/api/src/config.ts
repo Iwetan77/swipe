@@ -30,6 +30,9 @@ export const config = {
     apiKey: process.env.DAYA_API_KEY ?? '',
     customerId: process.env.DAYA_CUSTOMER_ID ?? '',
     chain: process.env.DAYA_CHAIN ?? '',
+    /** Where naira paid by customers becomes USDC; empty leaves it in the balance on Daya. */
+    settlementAddress: process.env.DAYA_SETTLEMENT_ADDRESS ?? '',
+    settlementChain: process.env.DAYA_SETTLEMENT_CHAIN || 'BASE',
     webhookSecret: process.env.DAYA_WEBHOOK_SECRET ?? '',
   },
 }

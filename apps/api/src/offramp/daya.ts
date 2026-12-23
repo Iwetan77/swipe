@@ -1,3 +1,4 @@
+import { type DayaAccess, dayaClient } from '../daya-client.js'
 import type { Bank, CashOutState, OffRampProvider } from './provider.js'
 import { OffRampError } from './provider.js'
 
@@ -8,10 +9,7 @@ import { OffRampError } from './provider.js'
  * adapter is written and unit-tested but has not moved real money.
  */
 
-export interface DayaConfig {
-  /** https://api.sandbox.daya.co or https://api.daya.co */
-  url: string
-  apiKey: string
+export interface DayaConfig extends DayaAccess {
   /** The business's customer on Daya (created and verified on Daya's side). */
   customerId: string
   /** Where the USDC is deposited. Daya's sandbox only takes Ethereum. */
@@ -21,26 +19,7 @@ export interface DayaConfig {
 type Fetch = typeof fetch
 
 export function dayaOffRamp(cfg: DayaConfig, fetcher: Fetch = fetch): OffRampProvider {
-  async function call<T>(method: string, path: string, body?: unknown, idem?: string): Promise<T> {
-    const res = await fetcher(`${cfg.url}${path}`, {
-      method,
-      headers: {
-        'X-Api-Key': cfg.apiKey,
-        'content-type': 'application/json',
-        ...(idem ? { 'X-Idempotency-Key': idem } : {}),
-      },
-      body: body === undefined ? undefined : JSON.stringify(body),
-    })
-    const json = (await res.json().catch(() => ({}))) as {
-      data?: T
-      error?: { message?: string }
-    } & T
-    if (!res.ok) {
-      const message = json.error?.message ?? `Daya answered ${res.status}.`
-      throw new OffRampError(res.status === 404 ? 404 : res.status < 500 ? 422 : 502, message)
-    }
-    return (json.data ?? json) as T
-  }
+  const call = dayaClient(cfg, fetcher)
 
   return {
     name: 'daya',
