@@ -49,24 +49,24 @@
       "at": "2026-12-22T04:57:47.632Z"
     },
     "acceptCheckoutPay": {
-      "hash": "38507cb57021a52cf4e05c96f8f4fbd36172f26556b3870e838c4ccc76f80fc6",
+      "hash": "c95e1d5c265e4d3a736b52b33bb2bfb499c4c33b62d215466bb8c1f5fde25dc6",
       "what": "checkout: passkey account pays intent A through the registry (fee sponsored)",
-      "at": "2026-12-22T04:57:03.880Z"
+      "at": "2026-12-23T08:21:15.898Z"
     },
     "acceptPlainTransfer": {
-      "hash": "2766f81fbaacd547005f02dc6a3f2191f115de1db8e8c5df2346fb071f7e6435",
-      "what": "plain wallet pays intent B by USDC transfer to its muxed address WBJUYWF5TIATDKFZTYREC3MJJSEVPDIBA2B2W7YZHHEFZKIE7BEQKQ2GL7LHLVHJXPWSM",
-      "at": "2026-12-22T04:57:03.882Z"
+      "hash": "c2a3ef27d0ea8b0ab1aa4c32003eb2d21e85325a594310192c8c24793c905b53",
+      "what": "plain wallet pays intent B by USDC transfer to its muxed address WBJCT6WDGOBA4UOZBQB66AM2MN2QCC7TFQ2G3A2Q5HY35IEZ6PCI6EDQT7EWUGH6YUNYE",
+      "at": "2026-12-23T08:21:15.901Z"
     },
     "acceptWrongAmountTransfer": {
-      "hash": "451b21d09ded553b70c039da31433b3b30577fa6f650fefb6bbce15dfdc99ba6",
+      "hash": "9de4f244f457ef977ade62fac1d6ce52666ab61d3df0a6ff7bf0a4bce4a2ec7a",
       "what": "plain wallet sends 1 unit short to intent C; Swipe records wrong_amount and does not settle",
-      "at": "2026-12-22T04:57:03.935Z"
+      "at": "2026-12-23T08:21:15.955Z"
     },
     "invoicingKeyRule": {
-      "hash": "38ace13a9c91e4607ac98b39367911a938074ef30b3d60a7ded5bb9af3fef8aa",
+      "hash": "9f7be87957f3a9f7b3601cfdc91afd8ac7a8c6c78bd8f72a113f8eedb5043c13",
       "what": "business adds Swipe's invoicing key as a rule scoped to the invoice registry",
-      "at": "2026-12-22T04:57:03.937Z"
+      "at": "2026-12-23T08:21:15.957Z"
     },
     "webCheckoutPay": {
       "hash": "b35ef45c844c2b91d5a2cc7246acdf80cdd74385f326fb75b8ec7bdee7d6938a",
@@ -94,19 +94,19 @@
       "at": "2026-12-22T04:52:19.768Z"
     },
     "agentX402Pay": {
-      "hash": "81334c90cc683159be2647e6c6b00359ea240be2a7e93f3bf3fb89aaa581b54c",
+      "hash": "1c6226458375b305b2696bf4e1982f49477009cd8348f9848abe2964c9b10fa6",
       "what": "an agent key pays a $0.05 x402 route",
-      "at": "2026-12-22T04:49:58.009Z"
+      "at": "2026-12-23T08:20:24.809Z"
     },
     "agentApprove": {
-      "hash": "0e973f8e923ae02188487a603dce799616410d23b0db7a1796cbe3508575bd6c",
+      "hash": "920f516514e0d6b5882df468a3c0f794c277ed9f73e717c3bf5ecb4161c14900",
       "what": "the owner approves one $0.15 payment for the agent's key",
-      "at": "2026-12-22T04:50:21.691Z"
+      "at": "2026-12-23T08:20:49.359Z"
     },
     "agentX402Approved": {
-      "hash": "8d97b166ee7f14f01bc69abeccad25c071ecc029ee820b6ac166abaf896873f2",
+      "hash": "94181e45c54750a8835b44aaf0324f00ed055da28e6a630d172d814e376596db",
       "what": "the agent pays the approved $0.15",
-      "at": "2026-12-22T04:50:21.693Z"
+      "at": "2026-12-23T08:20:49.361Z"
     },
     "webPayoutBatch": {
       "hash": "116fb3d3d9a1fd5e70dbccb74e0699cec9a6145fb73e9e2369cbcc878a4eea0e",
@@ -114,41 +114,41 @@
       "at": "2026-12-22T04:53:27.050Z"
     },
     "moveInvoicePaid": {
-      "hash": "95a0f4fd513853261fd720450dec9090420ecdf1f94076575828b12e34a7a3b1",
+      "hash": "5ececf3c562341f82788671108ba33213712ef43bf50e89ab3de87973b56116a",
       "what": "invoice paid by someone else through a 24h link (Phase 6 gate)",
-      "at": "2026-12-22T04:54:10.225Z"
+      "at": "2026-12-23T08:22:43.007Z"
     },
     "movePayoutBatch": {
-      "hash": "02ccc25eda3dd7053a4b160a913fa489d4fdeceaab979665302e8b7e6662a9fa",
+      "hash": "624f352c52195d4c31998bbced41e30f61b5109a9eb7ca2333baeea55721a050",
       "what": "batch payout: one line paid, one refused, one signature (Phase 6 gate)",
-      "at": "2026-12-22T04:54:22.777Z"
+      "at": "2026-12-23T08:22:55.026Z"
     },
     "agentMcpPay": {
-      "hash": "8a6cf7f2b293dd2fa580f251817a9a89980445f35cadc82ba932cb013682b072",
+      "hash": "18516d6534c57659552662e10f05ed82bb02a03f5549940d429b57843de8c746",
       "what": "an AI client pays a $0.05 x402 route through Swipe's MCP server, with an agent key",
-      "at": "2026-12-22T04:50:46.367Z"
+      "at": "2026-12-23T08:21:14.913Z"
     },
     "mppAgentPay": {
-      "hash": "002079e79e66234cc59352f55ab313e97a1f77dd8411c6fcd66aa9494f32f7a8",
+      "hash": "e9e43786bd9c78a28f0240e2ea6d45880ea730859bdbe732293d0592dc510678",
       "what": "an agent key pays a $0.05 MPP charge",
-      "at": "2026-12-22T04:52:03.125Z"
+      "at": "2026-12-23T08:22:34.893Z"
     },
     "mppStockPay": {
-      "hash": "f2cc44092e605913d7a6e6e47f543ead470066b2227d3a702bef242e420b8b1a",
+      "hash": "146167b5393f3989b43ee3ace6ad978f598378a6794821e9d1711ed8663f6389",
       "what": "the stock @stellar/mpp client pays $0.05",
-      "at": "2026-12-22T04:52:33.234Z"
+      "at": "2026-12-23T08:23:05.193Z"
     }
   },
   "rejections": {
     "replayPayment": {
       "what": "paying an already-paid invoice through the registry",
       "reason": "Error(Contract, #3) NotOpen",
-      "at": "2026-12-22T04:57:03.938Z"
+      "at": "2026-12-23T08:21:15.958Z"
     },
     "wrongAmountPayment": {
       "what": "paying an invoice with the wrong amount through the registry",
       "reason": "Error(Contract, #5) WrongAmount",
-      "at": "2026-12-22T04:57:03.940Z"
+      "at": "2026-12-23T08:21:15.960Z"
     },
     "controlOverLimit": {
       "what": "staff key pays $0.40 when $0.65 of its $1.00 daily limit is spent",
@@ -188,17 +188,17 @@
     "agentOverLimit": {
       "what": "an agent key past its $0.25 daily limit tries a $0.05 x402 route (through MCP)",
       "reason": "over the limit for this period",
-      "at": "2026-12-22T04:50:48.917Z"
+      "at": "2026-12-23T08:21:17.421Z"
     },
     "movePayoutReplay": {
       "what": "the same payout batch id submitted again (simulation)",
       "reason": "payout-batch AlreadyRun (Error(Contract, #1))",
-      "at": "2026-12-22T04:54:23.384Z"
+      "at": "2026-12-23T08:22:55.610Z"
     },
     "mppAgentOverLimit": {
       "what": "an agent key past its $0.05 daily limit tries a $0.05 MPP charge",
       "reason": "over the limit for this period",
-      "at": "2026-12-22T04:52:04.893Z"
+      "at": "2026-12-23T08:22:36.711Z"
     }
   }
 }
