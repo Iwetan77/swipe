@@ -13,6 +13,7 @@ import { checkoutRoutes } from './routes/checkout.js'
 import { intentRoutes } from './routes/intents.js'
 import { invoiceRoutes, payLinkRoutes } from './routes/invoices.js'
 import { keyRoutes } from './routes/keys.js'
+import { nairaRoutes, pickNaira } from './routes/naira.js'
 import { payoutRoutes } from './routes/payouts.js'
 import { productRoutes } from './routes/products.js'
 import { relayRoutes } from './routes/relay.js'
@@ -72,10 +73,12 @@ export function createApp(
   app.route('/', payoutRoutes(deps))
   app.route('/', cashOutRoutes(deps, deps.offramp))
   app.route('/', dayaWebhookRoutes(deps))
+  const naira = deps.naira === undefined ? pickNaira(deps.now) : deps.naira
+  app.route('/', nairaRoutes(deps, naira))
   app.route('/', cctpRoutes(deps))
   app.route('/', summaryRoutes(deps))
   app.route('/', keyRoutes(deps))
-  app.route('/', checkoutRoutes(deps))
+  app.route('/', checkoutRoutes(deps, naira !== null))
   app.route('/', relayRoutes(deps))
   app.route('/', x402Routes(deps, facilitator))
 
