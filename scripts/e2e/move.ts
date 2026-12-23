@@ -7,6 +7,8 @@
  *     can receive USDC and is refused for the one that can't; each line's result is read from
  *     the payout-batch contract's events, and balances on the chain agree;
  *   - the contract refuses to run the same batch id twice;
+ *   - a customer pays a charge in naira (the bank side is practice here): once the naira is
+ *     final, Swipe pays the business the exact dollars on the chain, once;
  *   - a naira cash-out runs through the off-ramp provider (the sandbox here: no money moves).
  */
 import '../lib/load-env.js'
@@ -244,6 +246,57 @@ try {
     reason: 'payout-batch AlreadyRun (Error(Contract, #1))',
   })
 }
+
+// ---------------------------------------------------------------------------------------------
+step('a customer pays a $0.75 charge in naira, and the business gets dollars')
+type Naira = {
+  id: string
+  status: string
+  live: boolean
+  ngn: string
+  bank: { name: string; account_number: string }
+  settle_tx: string | null
+}
+const sale = await call<{ id: string }>('/v1/payment_intents', {
+  key: `naira-${Date.now()}`,
+  json: { amount: '0.75', description: 'Paid in naira' },
+})
+const held = () => tokenBalance(contracts.usdc, biz.contractId, sponsor.publicKey())
+const heldBefore = await held()
+const account = await call<Naira>(`/v1/checkout/${sale.id}/naira`, { json: {} })
+console.log(`  send ₦${account.ngn} to ${account.bank.name} ${account.bank.account_number}`)
+check(
+  account.status === 'waiting' && !account.live,
+  'a one-time account opens; no real naira moves',
+)
+const sameOne = await call<Naira>(`/v1/checkout/${sale.id}/naira`, { json: {} })
+check(sameOne.id === account.id, 'asking again gives the same account')
+await call<Naira>(`/v1/naira/${account.id}/simulate`, { json: {} })
+let paying = account
+for (let i = 0; i < 60 && paying.status !== 'settled'; i++) {
+  await sleep(1000)
+  paying = await call<Naira>(`/v1/naira/${account.id}`)
+}
+check(
+  paying.status === 'settled' && paying.settle_tx !== null,
+  'the naira arrived and Swipe paid the charge',
+)
+let bought = { status: '', naira: null as { ngn: string } | null }
+for (let i = 0; i < 30 && bought.status !== 'paid'; i++) {
+  bought = await call<typeof bought>(`/v1/payment_intents/${sale.id}`)
+  await sleep(1000)
+}
+check(
+  bought.status === 'paid' && bought.naira?.ngn === account.ngn,
+  'the charge reads paid, in naira',
+)
+check((await held()) - heldBefore === 7_500_000n, 'the business holds exactly $0.75 more')
+recordTx(
+  'moveNairaPaid',
+  paying.settle_tx,
+  'a charge paid in naira (practice bank side), settled to the business in USDC (Phase 6 gate)',
+)
+console.log(`  ${txUrl(paying.settle_tx)}`)
 
 // ---------------------------------------------------------------------------------------------
 step('a naira cash-out through the off-ramp provider')

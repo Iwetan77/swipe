@@ -22,6 +22,11 @@ const PROOFS: [kind: 'transactions' | 'rejections', key: string, claim: string][
   ['transactions', 'sponsoredPay', 'A passkey account holding zero XLM pays an invoice'],
   ['transactions', 'webCheckoutPay', 'A customer swipes to pay a charge in the browser'],
   ['transactions', 'acceptPlainTransfer', 'Any wallet pays by plain transfer, and it settles'],
+  [
+    'transactions',
+    'moveNairaPaid',
+    'A customer pays in naira (practice bank side), the shop gets USDC',
+  ],
   ['transactions', 'moveInvoicePaid', 'Someone else pays an invoice through a 24-hour link'],
   ['transactions', 'controlInsideLimit', 'A staff key pays inside its daily limit'],
   ['rejections', 'controlOverLimit', 'The same key goes over its limit'],
