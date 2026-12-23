@@ -6,10 +6,12 @@ import {
   contracts,
   contractWasm,
   createInvoiceScoped,
+  ensureUsdc,
   evmBurns,
   evmHead,
   fetchAttestation,
   isAllFrozen,
+  isMainnet,
   latestLedger,
   mintAndForward,
   prepareOwnerAction,
@@ -19,6 +21,7 @@ import {
   readPayoutResults,
   readSpendKey,
   sendTestDollars,
+  settleInvoice,
   signWithScopedKey,
   solanaBurns,
   solanaHead,
@@ -32,6 +35,13 @@ import { sponsorKeypair } from './config.js'
 export const liveChain: ChainPort = {
   contractWasm,
   sendTestDollars: (to, units) => sendTestDollars(sponsorKeypair(), to, units),
+
+  async settleInvoice(terms) {
+    const sponsor = sponsorKeypair()
+    // On testnet Swipe buys the test dollars it needs; on mainnet it pays from what it holds.
+    if (!isMainnet && terms.token === contracts.usdc) await ensureUsdc(sponsor, terms.amount)
+    return settleInvoice(sponsor, terms)
+  },
 
   createInvoice: (business, inv) =>
     createInvoiceScoped(

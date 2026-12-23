@@ -209,3 +209,34 @@ export function cancelInvoiceScoped(
     sponsor,
   )
 }
+
+export type Settled =
+  /** The invoice is paid by this payer: by this call, or by an earlier one whose answer was lost. */
+  | { paid: true; hash: string | null }
+  /** The registry will never take this payment: the invoice was paid, cancelled or has expired. */
+  | { paid: false; reason: string }
+
+/**
+ * Pay an invoice from a classic account, safe to repeat. The registry takes one payment per
+ * invoice, so when a call fails the invoice itself says what is true: paid by us (an earlier try
+ * landed), closed to us for good, or still open, in which case the error is thrown and the caller
+ * may try again.
+ */
+export async function settleInvoice(payer: Keypair, t: InvoiceTerms): Promise<Settled> {
+  const from = payer.publicKey()
+  try {
+    const args = [addr(from), addr(t.merchant), u64(t.id), addr(t.token), i128(t.amount)]
+    const sent = await invokeAs(payer, contracts.invoiceRegistry, 'pay', args)
+    return { paid: true, hash: sent.hash }
+  } catch (err) {
+    const inv = await readInvoice(t.merchant, t.id, from)
+    if (inv.status === 'Paid')
+      return inv.payer === from
+        ? { paid: true, hash: null }
+        : { paid: false, reason: 'already paid another way' }
+    if (inv.status === 'Cancelled') return { paid: false, reason: 'cancelled' }
+    if (inv.expiresAt !== 0n && BigInt(Math.floor(Date.now() / 1000)) > inv.expiresAt)
+      return { paid: false, reason: 'closed before the naira arrived' }
+    throw err
+  }
+}

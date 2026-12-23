@@ -18,6 +18,7 @@ export function fakeChain(overrides: Partial<ChainPort> = {}) {
     checkInvoicingKey: async () => true,
     preparePay: async () => ({ func: 'AAAA', auth: [], latestLedger: 1 }),
     submitSponsored: recorded('submitSponsored', { hash: 'h-pay', route: 'test', ledger: 7 }),
+    settleInvoice: recorded('settleInvoice', { paid: true as const, hash: 'h-settle' }),
     contractWasm: async () => null,
     sendTestDollars: recorded('sendTestDollars', { hash: 'h-faucet' }),
     readSpendKey: async () => null,

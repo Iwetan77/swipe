@@ -7,6 +7,7 @@ import type {
   OwnerAction,
   PayoutLine,
   PayoutLineResult,
+  Settled,
   SpendKeyState,
 } from '@swipe/chain'
 
@@ -33,6 +34,13 @@ export interface ChainPort {
     func: xdr.HostFunction,
     auth: xdr.SorobanAuthorizationEntry[],
   ): Promise<{ hash: string; route: string; ledger?: number }>
+  /** Pay an open invoice from Swipe's own balance. Safe to repeat: it can be paid only once. */
+  settleInvoice(terms: {
+    merchant: string
+    id: bigint
+    token: string
+    amount: bigint
+  }): Promise<Settled>
   /** The wasm hash a contract runs ('sac' for an asset contract), or null if it doesn't exist. */
   contractWasm(id: string): Promise<string | null>
   /** Testnet only: send test USDC to an account from the sponsor. */
