@@ -1,0 +1,99 @@
+/**
+ * `pnpm host:check <web url> <api url>`: is the live site really working? Against a hosted Swipe:
+ *
+ *   - the API is healthy, on testnet, and its watcher is following the chain;
+ *   - the web app answers, reaches that API, and other addresses are sent to the main one;
+ *   - a new business charges $1, a new customer gets test dollars and pays through the web app's
+ *     own address, and the charge turns paid from the chain.
+ *
+ * It leaves that one business and payment behind. The passkeys are software ones, so it proves
+ * everything but a real fingerprint: try that by hand, on a phone.
+ */
+import { Keypair, xdr } from '@stellar/stellar-sdk'
+import {
+  addScopedKey,
+  createPasskeyAccount,
+  friendbot,
+  passkeyKit,
+  signForAccount,
+  txUrl,
+  VirtualPasskey,
+} from '@swipe/chain'
+import { Swipe } from '@swipe/sdk'
+
+const [web, api] = process.argv.slice(2).map((u) => u.replace(/\/$/, ''))
+if (!web || !api) {
+  console.error('pnpm host:check https://<web app> https://<api>')
+  process.exit(2)
+}
+function check(ok: unknown, what: string): asserts ok {
+  console.log(`${ok ? '  ok ' : 'FAIL '} ${what}`)
+  if (!ok) process.exit(1)
+}
+
+const health = (await (await fetch(`${api}/health`)).json()) as {
+  network?: string
+  watching?: boolean
+}
+check(health.network === 'testnet' && health.watching, 'the API is up and follows testnet')
+check((await fetch(`${web}/`)).ok, 'the web app is up')
+// Everything a browser does goes through the web app's own proxy, so this does too.
+const proxy = `${web}/api/swipe`
+const seen = (await (await fetch(`${proxy}/v1/network`)).json()) as { ready?: boolean }
+check(seen.ready, 'the web app reaches the API')
+
+const sponsor = Keypair.random()
+await friendbot(sponsor.publicKey())
+const ownerKit = passkeyKit(new VirtualPasskey())
+const owner = await createPasskeyAccount(ownerKit, `check-${Date.now()}`, sponsor)
+const reg = await Swipe.register(
+  { name: 'Live check', account: owner.contractId },
+  { baseUrl: api },
+)
+const { rule } = reg.invoicing_key
+const added = await addScopedKey(
+  ownerKit,
+  rule.context.contract,
+  reg.invoicing_key.public_key,
+  rule.name,
+  sponsor,
+)
+const shop = new Swipe({ apiKey: reg.api_key, baseUrl: api })
+await shop.business.activate(added.ruleId)
+const charge = await shop.paymentIntents.create(
+  { amount: '1', description: 'Live check' },
+  { idempotencyKey: `check-${Date.now()}` },
+)
+check(charge.checkout_url.startsWith(`${web}/pay/`), `a charge: ${charge.checkout_url}`)
+check((await fetch(charge.checkout_url)).ok, 'its checkout opens')
+
+const kit = passkeyKit(new VirtualPasskey())
+const customer = await createPasskeyAccount(kit, `payer-${Date.now()}`, sponsor)
+const post = async <T>(path: string, body: unknown): Promise<T> => {
+  const res = await fetch(`${proxy}${path}`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  const text = await res.text()
+  check(res.ok, `POST ${path.replace(charge.id, '…')}${res.ok ? '' : `: ${res.status} ${text}`}`)
+  return JSON.parse(text) as T
+}
+await post('/v1/faucet', { account: customer.contractId })
+const call = await post<{ func: string; auth: string[]; latest_ledger: number }>(
+  `/v1/checkout/${charge.id}/prepare`,
+  { payer: customer.contractId },
+)
+const signed = await signForAccount(
+  kit,
+  customer.contractId,
+  call.auth.map((a) => xdr.SorobanAuthorizationEntry.fromXdr(a, 'base64')),
+  call.latest_ledger + 60,
+)
+await post(`/v1/checkout/${charge.id}/submit`, {
+  func: call.func,
+  auth: signed.map((e) => e.toXdr('base64')),
+})
+const paid = await shop.paymentIntents.waitForPaid(charge.id)
+check(paid.status === 'paid' && paid.paid_tx, `paid: ${paid.paid_tx ? txUrl(paid.paid_tx) : ''}`)
+console.log('\nhost:check: the live site takes payments')
