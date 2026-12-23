@@ -22,26 +22,46 @@ A passkey belongs to the address it was made on. If the web app's address change
 business and customer account made before is out of reach. So choose it once. `WEB_URL` names it, and
 visitors who arrive on any other address of the same site are sent there.
 
+## One address for everything
+
+The web app answers for the API on its own address: `/v1`, `/x402` and `/health` go to the API behind
+it. The SDK, the CLI, agents, payment links and Daya's webhook all use the web address, and nothing
+shown to anyone names the server the API runs on. Only Vercel's settings know it, in `API_URL`.
+
 ## Steps
+
+`ADDRESS` below is the web address you picked, e.g. `https://justswipe.vercel.app`.
 
 1. **Secrets.** `pnpm host:secrets` prints `SWIPE_SPONSOR_SECRET` and `PROXY_SECRET`. Use these, not
    the ones in your `.env`.
-2. **Bucket.** Make a private bucket, and a key that can read and write only that bucket. Note its
-   endpoint (for B2, `https://s3.<region>.backblazeb2.com`). It will hold the whole database,
-   including the key Swipe uses to issue invoices for each business, so it must stay private.
-3. **API.** In Render: New, Blueprint, this repo. It reads [render.yaml](../render.yaml) and asks for
-   the values. Leave the four `BACKUP_` values empty to run without a copy: the server then forgets
-   everything when it restarts, and says so in its log.
-4. **Web app.** In Vercel: import this repo with `apps/web` as the root directory, and set
-   `WEB_URL`, `API_URL` (the Render address) and `PROXY_SECRET` (the same value) for Production.
-5. **Check.** `https://<api>/health` should say `"watching":true`. Then
-   `pnpm host:check https://<web> https://<api>` takes a real testnet payment through the live site.
+2. **Bucket.** At Backblaze: make a private B2 bucket, then an application key that can read and write
+   only that bucket. Note the key's id, the key, and the bucket's endpoint
+   (`https://s3.<region>.backblazeb2.com`). It will hold the whole database, including the key Swipe
+   uses to issue invoices for each business, so it must stay private.
+3. **API.** In Render: New, Blueprint, this repo. It reads [render.yaml](../render.yaml) and asks for:
+
+   | Value                                                             | What to put                      |
+   | ----------------------------------------------------------------- | -------------------------------- |
+   | `SWIPE_SPONSOR_SECRET`, `PROXY_SECRET`                            | from step 1                      |
+   | `WEB_URL`                                                         | `ADDRESS`                        |
+   | `KEEP_AWAKE_URL`                                                  | the service's own Render address |
+   | `BACKUP_ENDPOINT`, `BACKUP_BUCKET`, `BACKUP_KEY_ID`, `BACKUP_KEY` | from step 2                      |
+
+   Without the `BACKUP_` values the server runs, but forgets everything when it restarts, and says so
+   in its log.
+4. **Web app.** In Vercel: import this repo with `apps/web` as the root directory, name the project
+   after your address, and set for Production: `WEB_URL` (`ADDRESS`), `API_URL` (the Render address)
+   and `PROXY_SECRET` (the same value as in step 3).
+5. **Check.** `pnpm host:check ADDRESS` takes a real payment through the live site.
+
+To use the live site from a terminal: `export SWIPE_API_URL=ADDRESS`.
 
 ## What to know
 
 - **Sleep.** Render's free plan puts a server to sleep after 15 quiet minutes. With `KEEP_AWAKE_URL`
   set to the API's own address, it asks for its own health every ten minutes. One server awake all
-  month fits the plan's 750 hours; two do not. If it does sleep or restart, the watcher picks up from
+  month fits the plan's 750 hours a month; two do not, so another free service on the same
+  Render account has to be suspended. If it does sleep or restart, the watcher picks up from
   the last ledger it read, so a payment made meanwhile is still matched.
 - **Deploys.** Render starts the new server before it stops the old one, so for a moment two are
   running and what the old one writes last can be lost. Deploys are by hand for that reason.

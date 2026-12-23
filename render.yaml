@@ -24,10 +24,10 @@ services:
         sync: false
       - key: PROXY_SECRET
         sync: false
-      # The web app's address, e.g. https://justswipe.vercel.app
+      # The web app's address, e.g. https://justswipe.vercel.app. The only one anyone sees.
       - key: WEB_URL
         sync: false
-      # This server's own address, e.g. https://swipe-api.onrender.com
+      # This server's own address on Render. Only this server and Vercel's settings know it.
       - key: KEEP_AWAKE_URL
         sync: false
       # An S3-compatible bucket for the database's copy.

@@ -85,6 +85,8 @@ pnpm --filter @swipe/api dev   # API on :8787
 pnpm --filter @swipe/web dev   # web on :3000
 ```
 
+[docs/HOSTING.md](docs/HOSTING.md) puts it online, with one address for the site and the API.
+
 Passkeys need a secure origin: `localhost` works; to use a phone, serve the web app over HTTPS
 (any tunnel).
 
