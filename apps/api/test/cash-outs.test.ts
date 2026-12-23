@@ -2,9 +2,11 @@ import { createHmac } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import { createApp } from '../src/app.js'
 import { businesses, cashOuts } from '../src/db/index.js'
+import { onError } from '../src/errors.js'
+import { sha256 } from '../src/ids.js'
 import { dayaOffRamp, dayaState } from '../src/offramp/daya.js'
 import { sandboxOffRamp } from '../src/offramp/sandbox.js'
-import { dayaSigned, dayaWebhookRoutes } from '../src/routes/cash-outs.js'
+import { cashOutRoutes, dayaSigned, dayaWebhookRoutes } from '../src/routes/cash-outs.js'
 import { ACCOUNT, fakeChain, testDeps } from './helpers.js'
 
 const START = 1_800_000_000_000
@@ -74,6 +76,25 @@ describe('cash-outs (sandbox)', () => {
     const got = (await (await call(`/v1/cash_outs/${co.id}`)).json()) as CashOut
     expect(got.state).toBe('paid')
     expect((await post('/v1/cash_outs', body)).status).toBe(400)
+  })
+})
+
+describe('cash-outs where they are not available', () => {
+  it('refuses every step instead of showing an example next to real money', async () => {
+    const { deps } = await setup()
+    const [b] = await deps.db.select().from(businesses)
+    const key = 'sk_live_x'
+    await deps.db.update(businesses).set({ apiKeyHash: sha256(key) })
+    expect(b).toBeDefined()
+    const app = cashOutRoutes(deps, sandboxOffRamp(deps.now), false)
+    app.onError(onError)
+    const headers = { authorization: `Bearer ${key}`, 'content-type': 'application/json' }
+    for (const path of ['/v1/cash_outs', '/v1/cash_outs/quote', '/v1/cash_outs/resolve']) {
+      const res = await app.request(path, { method: 'POST', headers, body: '{"amount":"5"}' })
+      expect(res.status, path).toBe(503)
+    }
+    const provider = await app.request('/v1/cash_outs/provider', { headers })
+    expect(await provider.json()).toMatchObject({ available: false })
   })
 })
 

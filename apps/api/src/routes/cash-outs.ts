@@ -1,4 +1,5 @@
 import { createHmac, timingSafeEqual } from 'node:crypto'
+import { isMainnet } from '@swipe/chain'
 import { fromBaseUnits, toBaseUnits } from '@swipe/sdk'
 import { and, desc, eq } from 'drizzle-orm'
 import { Hono } from 'hono'
@@ -84,10 +85,20 @@ function usdcAmount(amount: string): string {
   return fromBaseUnits(units)
 }
 
-export function cashOutRoutes(deps: Deps, provider: OffRampProvider = pickOffRamp(deps.now)) {
+export function cashOutRoutes(
+  deps: Deps,
+  provider: OffRampProvider = pickOffRamp(deps.now),
+  // Not on mainnet yet: Swipe can't move the dollars from Stellar to where Daya takes them, and an
+  // example cash-out must never sit next to real money.
+  available = !isMainnet,
+) {
   const app = new Hono<Env>()
   app.use('/v1/cash_outs', requireBusiness(deps))
   app.use('/v1/cash_outs/*', requireBusiness(deps))
+  if (!available)
+    app.post('/v1/cash_outs/*', () => {
+      throw new ApiError(503, 'cash_out_unavailable', 'Cash-out to a bank is not available yet.')
+    })
 
   const bankName = async (code: string) => {
     const bank = (await asked(provider.banks())).find((b) => b.code === code)
@@ -105,7 +116,9 @@ export function cashOutRoutes(deps: Deps, provider: OffRampProvider = pickOffRam
     return { ...r, ...next }
   }
 
-  app.get('/v1/cash_outs/provider', (c) => c.json({ name: provider.name, live: provider.live }))
+  app.get('/v1/cash_outs/provider', (c) =>
+    c.json({ name: provider.name, live: provider.live, available }),
+  )
 
   app.get('/v1/cash_outs/banks', async (c) =>
     c.json({ object: 'list', data: await asked(provider.banks()) }),

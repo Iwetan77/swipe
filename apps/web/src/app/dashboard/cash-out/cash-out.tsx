@@ -21,10 +21,12 @@ const errText = (err: unknown, fallback: string) =>
   err instanceof SwipeApiError ? err.message : fallback
 
 /** USDC to naira in a Nigerian bank account. */
+type Provider = { name: string; live: boolean; available: boolean }
+
 export function CashOutPage() {
   const id = useId()
   const [banks, setBanks] = useState<{ code: string; name: string }[]>([])
-  const [provider, setProvider] = useState<{ name: string; live: boolean } | null>(null)
+  const [provider, setProvider] = useState<Provider | null>(null)
   const [list, setList] = useState<CashOut[] | null>(null)
   const [amount, setAmount] = useState('')
   const [bank, setBank] = useState('')
@@ -43,7 +45,7 @@ export function CashOutPage() {
     void api<{ data: { code: string; name: string }[] }>('/v1/cash_outs/banks').then((b) =>
       setBanks(b.data),
     )
-    void api<{ name: string; live: boolean }>('/v1/cash_outs/provider').then(setProvider)
+    void api<Provider>('/v1/cash_outs/provider').then(setProvider)
     void load()
   }, [load])
 
@@ -102,6 +104,16 @@ export function CashOutPage() {
       setBusy(false)
     }
   }
+
+  if (provider?.available === false)
+    return (
+      <div className="cashout">
+        <Link href="/dashboard/payouts" className="backlink">
+          <Icon name="back" size={18} /> Payouts
+        </Link>
+        <PageHead title="Cash out" sub="Cashing out to a Nigerian bank is not available yet." />
+      </div>
+    )
 
   return (
     <div className="cashout">
