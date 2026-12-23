@@ -269,3 +269,37 @@ export const cctpClaims = sqliteTable('cctp_claims', {
   createdAt: integer('created_at').notNull(),
   updatedAt: integer('updated_at').notNull(),
 })
+
+export const nairaPayments = sqliteTable('naira_payments', {
+  id: text('id').primaryKey(),
+  intentId: text('intent_id').notNull(),
+  businessId: text('business_id').notNull(),
+  provider: text('provider', { enum: ['daya', 'practice'] }).notNull(),
+  live: integer('live', { mode: 'boolean' }).notNull(),
+  ref: text('ref').notNull(),
+  ngn: text('ngn').notNull(),
+  rate: text('rate').notNull(),
+  feeNgn: text('fee_ngn').notNull(),
+  bankName: text('bank_name').notNull(),
+  accountNumber: text('account_number').notNull(),
+  accountName: text('account_name').notNull(),
+  /** waiting, received and review follow the bank. settling: the naira is final and Swipe is
+   * paying the charge. settled: paid. returning: the naira came but the charge was already closed. */
+  status: text('status', {
+    enum: [
+      'waiting',
+      'received',
+      'review',
+      'settling',
+      'settled',
+      'returning',
+      'failed',
+      'expired',
+    ],
+  }).notNull(),
+  problem: text('problem'),
+  settleTx: text('settle_tx'),
+  expiresAt: integer('expires_at').notNull(),
+  createdAt: integer('created_at').notNull(),
+  updatedAt: integer('updated_at').notNull(),
+})

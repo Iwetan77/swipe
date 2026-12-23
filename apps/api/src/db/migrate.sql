@@ -192,3 +192,29 @@ CREATE TABLE IF NOT EXISTS cctp_claims (
   updated_at INTEGER NOT NULL,
   UNIQUE (source_domain, source_tx)
 );
+
+-- A charge being paid in naira: a one-time bank account for one exact amount. Once the naira is
+-- final, Swipe pays the charge in USDC (settle_tx), at most once: the registry refuses a second.
+CREATE TABLE IF NOT EXISTS naira_payments (
+  id TEXT PRIMARY KEY,
+  intent_id TEXT NOT NULL REFERENCES payment_intents(id),
+  business_id TEXT NOT NULL REFERENCES businesses(id),
+  provider TEXT NOT NULL,
+  live INTEGER NOT NULL,
+  ref TEXT NOT NULL,
+  ngn TEXT NOT NULL,
+  rate TEXT NOT NULL,
+  fee_ngn TEXT NOT NULL,
+  bank_name TEXT NOT NULL,
+  account_number TEXT NOT NULL,
+  account_name TEXT NOT NULL,
+  status TEXT NOT NULL,
+  problem TEXT,
+  settle_tx TEXT,
+  expires_at INTEGER NOT NULL,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL,
+  UNIQUE (provider, ref)
+);
+CREATE INDEX IF NOT EXISTS naira_payments_intent ON naira_payments (intent_id);
+CREATE INDEX IF NOT EXISTS naira_payments_status ON naira_payments (status);
