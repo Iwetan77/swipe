@@ -24,3 +24,11 @@ apps/web/AGENTS.md
 *.tsbuildinfo
 apps/web/next-env.d.ts
 .host/
+
+# The web gate photographs every screen here for review. Only the README's pictures are kept in git.
+docs/screenshots/*
+!docs/screenshots/home-1440.png
+!docs/screenshots/charge-waiting-390.png
+!docs/screenshots/checkout-390.png
+!docs/screenshots/checkout-naira-390.png
+!docs/screenshots/dashboard-390.png
