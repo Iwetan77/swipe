@@ -1,6 +1,6 @@
 import { cookies } from 'next/headers'
 import type { NextRequest } from 'next/server'
-import { apiUrlFor, requestNetwork, sessionCookieName } from '@/lib/server'
+import { apiUrlFor, requestNetwork, sessionCookieName, visitorHeaders } from '@/lib/server'
 
 /*
  * Every API call from the pages goes through here. The browser never holds the business's
@@ -23,8 +23,8 @@ async function forward(req: NextRequest, ctx: { params: Promise<{ path: string[]
   const net = await requestNetwork(req)
   const key = (await cookies()).get(sessionCookieName(net))?.value
   if (key) headers.set('authorization', `Bearer ${key}`)
-  const fwd = req.headers.get('x-forwarded-for')
-  if (fwd) headers.set('x-forwarded-for', fwd)
+  // The API limits by visitor, not by this server. It believes the address only with the secret.
+  for (const [k, v] of Object.entries(visitorHeaders(req))) headers.set(k, v)
 
   let upstream: Response
   try {
@@ -55,3 +55,5 @@ export const POST = forward
 export const PATCH = forward
 export const DELETE = forward
 export const dynamic = 'force-dynamic'
+// The live tape is one long response. When the host ends it, the browser reconnects by itself.
+export const maxDuration = 300

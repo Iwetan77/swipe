@@ -5,6 +5,18 @@ import { cookies } from 'next/headers'
 /** Where the Swipe API for the web server's own network runs. */
 export const API_URL = process.env.API_URL ?? 'http://localhost:8787'
 
+/** Shared with the API: proves the visitor address this server passes on is real. */
+const PROXY_SECRET = process.env.PROXY_SECRET ?? ''
+
+/** A visitor's address, as headers the API believes. */
+export function visitorHeaders(req: Request): Record<string, string> {
+  const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim()
+  if (!ip) return {}
+  return PROXY_SECRET
+    ? { 'x-swipe-proxy': PROXY_SECRET, 'x-swipe-client-ip': ip }
+    : { 'x-forwarded-for': ip }
+}
+
 /**
  * One Swipe API runs on one network. The web app can reach one for each: API_URL serves
  * STELLAR_NETWORK, and API_URL_TESTNET / API_URL_MAINNET name an API for the other.

@@ -1,7 +1,13 @@
 import type { NetworkName } from '@swipe/chain/browser'
 import { cookies } from 'next/headers'
 import type { NextRequest } from 'next/server'
-import { apiUrlFor, chosenNetwork, sessionCookie, sessionCookieName } from '@/lib/server'
+import {
+  apiUrlFor,
+  chosenNetwork,
+  sessionCookie,
+  sessionCookieName,
+  visitorHeaders,
+} from '@/lib/server'
 
 /*
  * The owner's session. Registering a business (or signing in with an existing secret key)
@@ -49,7 +55,7 @@ export async function POST(req: NextRequest) {
 
   const res = await fetch(`${apiUrlFor(net)}/v1/businesses`, {
     method: 'POST',
-    headers: { 'content-type': 'application/json' },
+    headers: { 'content-type': 'application/json', ...visitorHeaders(req) },
     body: JSON.stringify({ name: body.name, account: body.account }),
   })
   const json = (await res.json()) as { api_key?: string }

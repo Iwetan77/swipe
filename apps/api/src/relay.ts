@@ -121,6 +121,9 @@ export function rateLimit(max: number, windowMs: number, now: () => number) {
   const hits = new Map<string, number[]>()
   return (key: string) => {
     const t = now()
+    // Forget callers who have gone quiet, so a long-running server doesn't collect them.
+    if (hits.size > 5000)
+      for (const [k, times] of hits) if (t - (times.at(-1) ?? 0) >= windowMs) hits.delete(k)
     const recent = (hits.get(key) ?? []).filter((h) => t - h < windowMs)
     if (recent.length >= max)
       throw new ApiError(429, 'rate_limited', 'Too many requests. Try again in a little while.')

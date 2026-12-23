@@ -13,6 +13,7 @@ import { ExactStellarScheme } from '@x402/stellar/exact/facilitator'
 import { eq } from 'drizzle-orm'
 import { Hono } from 'hono'
 import { z } from 'zod'
+import { clientIp } from '../client-ip.js'
 import { config } from '../config.js'
 import type { Deps } from '../context.js'
 import { businesses } from '../db/schema.js'
@@ -97,8 +98,6 @@ export function x402Routes(deps: Deps, make: () => Facilitator = liveFacilitator
     return facilitator
   }
   const limit = rateLimit(120, 60 * 60_000, deps.now)
-  const ip = (h: (n: string) => string | undefined) =>
-    h('x-forwarded-for')?.split(',')[0]?.trim() || 'local'
 
   /** Swipe sponsors only payments to a Swipe business, in USDC or EURC, on its own network. */
   const merchantFor = async (r: { network: string; asset: string; payTo: string }) => {
@@ -150,7 +149,7 @@ export function x402Routes(deps: Deps, make: () => Facilitator = liveFacilitator
   app.get('/x402/facilitator/supported', (c) => c.json(get().getSupported()))
 
   app.post('/x402/facilitator/verify', async (c) => {
-    limit(ip((n) => c.req.header(n)))
+    limit(clientIp(c))
     const { payload, requirements } = await check(c)
     const result = await get().verify(payload, requirements)
     if (!result.isValid)
@@ -159,7 +158,7 @@ export function x402Routes(deps: Deps, make: () => Facilitator = liveFacilitator
   })
 
   app.post('/x402/facilitator/settle', async (c) => {
-    limit(ip((n) => c.req.header(n)))
+    limit(clientIp(c))
     const { merchant, payload, requirements } = await check(c)
     const result = await get().settle(payload, requirements)
     if (!result.success)
@@ -188,7 +187,7 @@ export function x402Routes(deps: Deps, make: () => Facilitator = liveFacilitator
    * submits it with its sponsor paying the fee.
    */
   app.post('/v1/mpp/settle', async (c) => {
-    limit(ip((n) => c.req.header(n)))
+    limit(clientIp(c))
     const b = MppSettle.parse(await c.req.json())
     const requirements: PaymentRequirements = {
       scheme: 'exact',

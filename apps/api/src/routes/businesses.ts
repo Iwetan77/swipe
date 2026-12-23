@@ -4,10 +4,12 @@ import { and, eq, isNotNull, ne } from 'drizzle-orm'
 import { Hono } from 'hono'
 import { z } from 'zod'
 import { requireBusiness } from '../auth.js'
+import { clientIp } from '../client-ip.js'
 import type { Deps, Env } from '../context.js'
 import { businesses } from '../db/schema.js'
 import { ApiError } from '../errors.js'
 import { newApiKey, newId, newWebhookSecret, sha256 } from '../ids.js'
+import { rateLimit } from '../relay.js'
 
 const Register = z.object({
   name: z.string().trim().min(1).max(80),
@@ -25,6 +27,7 @@ const Update = z.object({
 
 export function businessRoutes(deps: Deps) {
   const app = new Hono<Env>()
+  const registerLimit = rateLimit(30, 60 * 60_000, deps.now)
 
   /**
    * Register a business for a smart account. Returns its secret API key (shown once) and the
@@ -32,6 +35,7 @@ export function businessRoutes(deps: Deps) {
    * that covers only the invoice registry, then calls /v1/business/activate.
    */
   app.post('/v1/businesses', async (c) => {
+    registerLimit(clientIp(c))
     const body = Register.parse(await c.req.json())
     const apiKey = newApiKey()
     const invoicing = Keypair.random()

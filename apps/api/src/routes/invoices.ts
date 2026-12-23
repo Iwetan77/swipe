@@ -4,6 +4,7 @@ import { and, desc, eq, inArray } from 'drizzle-orm'
 import { Hono } from 'hono'
 import { z } from 'zod'
 import { requireActive, requireBusiness } from '../auth.js'
+import { clientIp } from '../client-ip.js'
 import { config } from '../config.js'
 import type { Business, Deps, Env } from '../context.js'
 import { businesses, invoices, isUniqueViolation, payLinks, paymentIntents } from '../db/index.js'
@@ -361,7 +362,7 @@ export function payLinkRoutes(deps: Deps) {
   const limit = rateLimit(20, 60 * 60_000, deps.now)
 
   app.post('/v1/checkout/:id/pay_links', async (c) => {
-    limit(c.req.header('x-forwarded-for') ?? 'local')
+    limit(clientIp(c))
     const body = NewLink.parse(await c.req.json())
     const [intent] = await deps.db
       .select()
