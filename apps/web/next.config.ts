@@ -6,7 +6,23 @@ for (const p of ['../../.env', '.env']) if (existsSync(p)) process.loadEnvFile(p
 
 const network = (process.env.STELLAR_NETWORK ?? 'testnet').trim().toLowerCase()
 
+// The site's one address. Passkeys belong to the address they were made on, so a visitor who
+// arrives on another name for the same site (a host's preview link) is sent to this one.
+const webUrl = process.env.WEB_URL?.replace(/\/$/, '')
+const canonical = webUrl?.startsWith('https://') ? new URL(webUrl).host : null
+
 const config: NextConfig = {
+  async redirects() {
+    if (!canonical || !webUrl) return []
+    return [
+      {
+        source: '/:path((?!api/).*)',
+        missing: [{ type: 'host', value: canonical.replaceAll('.', '\\.') }],
+        destination: `${webUrl}/:path`,
+        permanent: false,
+      },
+    ]
+  },
   transpilePackages: ['@swipe/chain', '@swipe/sdk', '@swipe/ui'],
   env: {
     // The browser's default network is the same switch as the API's; Settings can change it.
