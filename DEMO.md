@@ -104,4 +104,6 @@ failed.
 | `pnpm e2e:move`       | invoice paid through a link, batch payout, replay refused, sandbox cash-out          |
 | `pnpm e2e:cctp`       | burn on Base Sepolia, mint on Stellar (needs `CCTP_EVM_SECRET` with test funds)      |
 | `pnpm verify:onchain` | every recorded hash and contract is on testnet                                       |
+| `pnpm host:rehearse`  | the hosted API keeps its data through a power cut and a restart                      |
+| `pnpm host:check`     | a live Swipe site takes a real testnet payment                                       |
 | `pnpm fresh-clone`    | a fresh clone passes `pnpm check`, runs `pnpm demo` with no keys and takes a payment |
