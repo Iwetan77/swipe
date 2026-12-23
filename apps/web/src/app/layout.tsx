@@ -23,8 +23,11 @@ const mono = JetBrains_Mono({
 })
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.WEB_URL || 'http://localhost:3000'),
   title: { default: 'Swipe', template: '%s · Swipe' },
   description: 'Get paid in dollars on Stellar. Just swipe it.',
+  openGraph: { siteName: 'Swipe', type: 'website' },
+  twitter: { card: 'summary_large_image' },
 }
 
 export const viewport: Viewport = {
