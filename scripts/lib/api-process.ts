@@ -5,13 +5,15 @@ import { join } from 'node:path'
 
 /**
  * Start the real API (watcher and webhook worker included) on its own port with a fresh
- * database, and wait until /health answers. Logs go to this process's output, prefixed.
+ * database, and wait until /health answers. With API_BUILT set, start the built file a host runs. Logs go to this process's output, prefixed.
  */
 export async function startApi(port: number, extraEnv: Record<string, string> = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'swipe-e2e-'))
   const child: ChildProcess = spawn(
     process.execPath,
-    ['--import', 'tsx', 'apps/api/src/index.ts'],
+    process.env.API_BUILT
+      ? ['apps/api/dist/index.mjs']
+      : ['--import', 'tsx', 'apps/api/src/index.ts'],
     {
       env: {
         ...process.env,
