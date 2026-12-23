@@ -8,6 +8,12 @@ import { join } from 'node:path'
  * database, and wait until /health answers. With API_BUILT set, start the built file a host runs. Logs go to this process's output, prefixed.
  */
 export async function startApi(port: number, extraEnv: Record<string, string> = {}) {
+  // A stranger on this port would answer for ours, and the gate would test the wrong server.
+  const taken = await fetch(`http://localhost:${port}/health`).then(
+    () => true,
+    () => false,
+  )
+  if (taken) throw new Error(`something already answers on port ${port}; stop it first`)
   const dir = mkdtempSync(join(tmpdir(), 'swipe-e2e-'))
   const child: ChildProcess = spawn(
     process.execPath,
@@ -37,8 +43,7 @@ export async function startApi(port: number, extraEnv: Record<string, string> = 
   for (let i = 0; i < 180; i++) {
     if (child.exitCode !== null) throw new Error(`api exited with ${child.exitCode}`)
     try {
-      // Ours, not a stranger already on this port: ours would have exited.
-      if ((await fetch(`${url}/health`)).ok && child.exitCode === null)
+      if ((await fetch(`${url}/health`)).ok)
         return { url, dbDir: dir, stop: () => child.kill('SIGTERM') }
     } catch {}
     await new Promise((r) => setTimeout(r, 500))
