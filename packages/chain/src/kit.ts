@@ -1,6 +1,7 @@
 import { Address, type xdr } from '@stellar/stellar-sdk'
 import { MemoryStorage, SmartAccountKit, type StorageAdapter } from 'smart-account-kit'
 import { network, smartAccounts } from './network.js'
+import { steadyRpc } from './rpc.js'
 import type { VirtualPasskey } from './virtual-passkey.js'
 
 /*
@@ -16,6 +17,7 @@ export function passkeyKit(
   passkey?: VirtualPasskey,
   storage: StorageAdapter = new MemoryStorage(),
 ) {
+  steadyRpc()
   const kit = new SmartAccountKit({
     rpcUrl: network.rpcUrl,
     networkPassphrase: network.passphrase,

@@ -10,49 +10,72 @@ import { network } from './network.js'
 
 const ATTEMPTS = 6
 
-type Post = (url: string, data?: unknown, config?: unknown) => Promise<{ data: unknown }>
-
 /** Whether a JSON-RPC answer is one to ask for again: empty, or the server saying it's busy. */
-function busyAnswer(data: unknown): boolean {
-  if (typeof data !== 'object' || data === null) return true
-  const error = (data as { error?: { code?: number; message?: string } }).error
+function busyAnswer(text: string): boolean {
+  let body: unknown
+  try {
+    body = JSON.parse(text)
+  } catch {
+    return true
+  }
+  if (typeof body !== 'object' || body === null) return true
+  const error = (body as { error?: { code?: number; message?: string } }).error
   return error?.code === -32004 || /queue full|rate limit/i.test(error?.message ?? '')
 }
 
-/** Whether a failed request is worth repeating: no answer at all, 429, or a server error. */
-function busyFailure(err: unknown): boolean {
-  const status = (err as { response?: { status?: number } }).response?.status
-  return status === undefined || status === 429 || status >= 500
-}
-
-/** `post`, with reads repeated while the RPC is busy: after 0.5s, 1s, 2s, 4s and 8s. */
+/** `fetch`, with reads repeated while the RPC is busy: after 0.5s, 1s, 2s, 4s and 8s. */
 export function retryReads(
-  post: Post,
+  fetcher: typeof fetch,
   wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms)),
-): Post {
-  return async (url, data, config) => {
-    const isSend = (data as { method?: string } | undefined)?.method === 'sendTransaction'
+): typeof fetch {
+  return async (input, init) => {
+    const isSend = String(init?.body ?? '').includes('"sendTransaction"')
     for (let attempt = 1; ; attempt++) {
       const last = isSend || attempt === ATTEMPTS
       try {
-        const res = await post(url, data, config)
-        if (last || !busyAnswer(res.data)) {
-          if (typeof res.data !== 'object' || res.data === null)
-            throw new Error('The Stellar RPC sent an empty answer.')
-          return res
-        }
+        const res = await fetcher(input, init)
+        if (last) return res
+        if (res.ok) {
+          const text = await res.text()
+          if (!busyAnswer(text))
+            return new Response(text, {
+              status: res.status,
+              statusText: res.statusText,
+              headers: res.headers,
+            })
+        } else if (res.status !== 429 && res.status < 500) return res
       } catch (err) {
-        if (last || !busyFailure(err)) throw err
+        // Whoever asked has given up (a timeout, a closed page): so does this.
+        if (last || init?.signal?.aborted) throw err
       }
       await wait(250 * 2 ** attempt)
     }
   }
 }
 
+const STEADY = Symbol.for('swipe.steady-rpc')
+
+/**
+ * Make every read from Swipe's RPC patient, whoever makes it. The passkey library and the Stellar
+ * SDK open their own connections and take no hook for this, but all of them call `fetch`, so it
+ * is wrapped here, for the RPC's address alone. Every other request passes straight through.
+ */
+export function steadyRpc() {
+  const g = globalThis as typeof globalThis & { [STEADY]?: boolean }
+  if (g[STEADY]) return
+  g[STEADY] = true
+  const plain = g.fetch
+  const patient = retryReads((input, init) => plain(input, init))
+  const home = new URL(network.rpcUrl).href
+  g.fetch = (input, init) => {
+    const url = input instanceof Request ? input.url : String(input)
+    const ours =
+      init?.method?.toUpperCase() === 'POST' && URL.canParse(url) && new URL(url).href === home
+    return ours ? patient(input, init) : plain(input, init)
+  }
+}
+
 export const server = () => {
-  const s = new rpc.Server(network.rpcUrl)
-  s.httpClient.post = retryReads(
-    s.httpClient.post.bind(s.httpClient) as Post,
-  ) as typeof s.httpClient.post
-  return s
+  steadyRpc()
+  return new rpc.Server(network.rpcUrl)
 }
