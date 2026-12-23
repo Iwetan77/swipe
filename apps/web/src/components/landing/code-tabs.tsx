@@ -2,12 +2,20 @@
 
 import { useRef, useState } from 'react'
 
-const SAMPLES = [
-  {
-    name: 'Take a payment',
-    code: `import { Swipe } from '@swipe/sdk'
+/** The samples as they work on this site: `api` is the Swipe API it runs on. */
+const samples = (api: string) => {
+  const local = api.includes('localhost')
+  // `pnpm demo` runs a shop that sells to agents; the hosted site has none, so it names an example.
+  const shop = local ? 'http://localhost:8790/prices' : 'https://shop.example/prices'
+  return [
+    {
+      name: 'Take a payment',
+      code: `import { Swipe } from '@swipe/sdk'
 
-const swipe = new Swipe({ apiKey: process.env.SWIPE_API_KEY })
+const swipe = new Swipe({
+  apiKey: process.env.SWIPE_API_KEY,
+  baseUrl: '${api}',
+})
 
 const payment = await swipe.paymentIntents.create(
   { amount: '12.50', description: 'Two meat pies' },
@@ -16,8 +24,8 @@ const payment = await swipe.paymentIntents.create(
 
 // Show this as a QR code, or send it to the customer
 payment.checkout_url`,
-    after: 'Your webhook hears when it’s paid',
-    back: `{
+      after: 'Your webhook hears when it’s paid',
+      back: `{
   "type": "payment_intent.paid",
   "data": {
     "amount": "12.50",
@@ -26,10 +34,10 @@ payment.checkout_url`,
     "description": "Two meat pies"
   }
 }`,
-  },
-  {
-    name: 'Charge AI agents',
-    code: `// One line puts a price on a route. An agent that calls it
+    },
+    {
+      name: 'Charge AI agents',
+      code: `// One line puts a price on a route. An agent that calls it
 // gets a 402, pays $0.05 in USDC, and gets the answer.
 app.use('/report', swipe.protect('GET /report', '$0.05'))
 
@@ -37,8 +45,8 @@ app.get('/report', (c) => c.json({ rice: '1.20', beans: '0.95' }))
 
 // It takes x402 and MPP, and the money lands
 // in the business's own account.`,
-    after: 'An agent that hasn’t paid sees',
-    back: `HTTP/1.1 402 Payment Required
+      after: 'An agent that hasn’t paid sees',
+      back: `HTTP/1.1 402 Payment Required
 
 PAYMENT-REQUIRED:
   x402, exact, USDC on Stellar
@@ -46,49 +54,50 @@ PAYMENT-REQUIRED:
 WWW-Authenticate: Payment
   method="stellar"
   intent="charge"`,
-  },
-  {
-    name: 'Pay as an agent',
-    code: `# The key pays from the business account, inside its limits
-SWIPE_KEY=S... pnpm swipe pay http://localhost:8790/prices
+    },
+    {
+      name: 'Pay as an agent',
+      code: `${local ? '' : `export SWIPE_API_URL=${api}\n\n`}# The key pays from the business account, inside its limits
+SWIPE_KEY=S... pnpm swipe pay ${shop}
 
 # Never pay more than ten cents, and use MPP
-SWIPE_KEY=S... pnpm swipe pay http://localhost:8790/prices \\
+SWIPE_KEY=S... pnpm swipe pay ${shop} \\
   --max 0.10 --via mpp
 
 # Whose account is this, and what may the key do?
 SWIPE_KEY=S... pnpm swipe key`,
-    after: 'Past its limit, the chain says no',
-    back: `http://localhost:8790/prices
+      after: 'Past its limit, the chain says no',
+      back: `${shop}
 costs $0.05 USDC (x402)
 
 The chain refuses this payment:
 over the limit for this period.`,
-  },
-  {
-    name: 'Connect an MCP client',
-    code: `{
+    },
+    {
+      name: 'Connect an MCP client',
+      code: `{
   "mcpServers": {
     "swipe": {
       "command": "pnpm",
       "args": ["--dir", "/path/to/swipe", "swipe-mcp"],
       "env": {
         "SWIPE_KEY": "S...",
-        "SWIPE_API_URL": "http://localhost:8787"
+        "SWIPE_API_URL": "${api}"
       }
     }
   }
 }`,
-    after: 'The client gets two tools',
-    back: `swipe_key
+      after: 'The client gets two tools',
+      back: `swipe_key
   what this key may spend,
   and what it has left
 
 swipe_pay
   pays a URL and returns
   the answer, within limits`,
-  },
-] as const
+    },
+  ] as const
+}
 
 const TOKEN =
   /((?<!:)\/\/[^\n]*|^#[^\n]*)|('[^'\n]*'|"[^"\n]*")|\b(import|from|const|new|await)\b|(\$0\.05|--\w+)/gm
@@ -111,7 +120,8 @@ function paint(code: string) {
   return out
 }
 
-export function CodeTabs() {
+export function CodeTabs({ api }: { api: string }) {
+  const SAMPLES = samples(api)
   const [on, setOn] = useState(0)
   const tabs = useRef<(HTMLButtonElement | null)[]>([])
   const sample = SAMPLES[on] ?? SAMPLES[0]
