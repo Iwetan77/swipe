@@ -33,6 +33,14 @@ jobs:
       - run: cargo test --workspace
         if: hashFiles('contracts/Cargo.toml') != ''
 
+  # The container a host runs: it builds, answers, follows the chain, and keeps its data.
+  container:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t swipe-api .
+      - run: bash scripts/host/container-check.sh swipe-api
+
   attribution:
     runs-on: ubuntu-latest
     steps:
