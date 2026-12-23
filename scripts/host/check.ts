@@ -1,8 +1,8 @@
 /**
- * `pnpm host:check <web url> <api url>`: is the live site really working? Against a hosted Swipe:
+ * `pnpm host:check <address>`: is the live site really working? Against a hosted Swipe:
  *
  *   - the API is healthy, on testnet, and its watcher is following the chain;
- *   - the web app answers, reaches that API, and other addresses are sent to the main one;
+ *   - the web app answers, reaches that API, and never says where it runs;
  *   - a new business charges $1, a new customer gets test dollars and pays through the web app's
  *     own address, and the charge turns paid from the chain.
  *
@@ -21,11 +21,13 @@ import {
 } from '@swipe/chain'
 import { Swipe } from '@swipe/sdk'
 
-const [web, api] = process.argv.slice(2).map((u) => u.replace(/\/$/, ''))
-if (!web || !api) {
-  console.error('pnpm host:check https://<web app> https://<api>')
+const web = process.argv[2]?.replace(/\/$/, '')
+if (!web) {
+  console.error('pnpm host:check https://<your Swipe address>')
   process.exit(2)
 }
+// The API answers on the site's own address, for the SDK and the CLI as for the pages.
+const api = web
 function check(ok: unknown, what: string): asserts ok {
   console.log(`${ok ? '  ok ' : 'FAIL '} ${what}`)
   if (!ok) process.exit(1)
@@ -36,7 +38,9 @@ const health = (await (await fetch(`${api}/health`)).json()) as {
   watching?: boolean
 }
 check(health.network === 'testnet' && health.watching, 'the API is up and follows testnet')
-check((await fetch(`${web}/`)).ok, 'the web app is up')
+const page = await fetch(`${web}/`)
+check(page.ok, 'the web app is up')
+check(!/onrender\.com/.test(await page.text()), 'the page does not name the server behind it')
 // Everything a browser does goes through the web app's own proxy, so this does too.
 const proxy = `${web}/api/swipe`
 const seen = (await (await fetch(`${proxy}/v1/network`)).json()) as { ready?: boolean }
