@@ -187,11 +187,20 @@ Settings says what is missing. A business lives on one network, so each network 
 sign-in. Payment links name their network (`/pay/<id>?network=mainnet`; a link without one is
 testnet), so a customer's browser always opens them on the right one.
 
-Mainnet is set up but not deployed: `DEPLOYMENTS.mainnet.json` has no Swipe contracts yet, so
-Settings shows it as not set up. To run it you would deploy with a funded mainnet key
-(`STELLAR_NETWORK=mainnet pnpm deploy:contracts`), start a second API with
-`STELLAR_NETWORK=mainnet`, its own `DATABASE_PATH`, `API_PORT` and `STELLAR_RPC_URL`, and give
-the web app `API_URL_MAINNET` and `STELLAR_RPC_URL_MAINNET`.
+Swipe's contracts are not on mainnet yet, so Settings shows it as not set up. Going there takes a
+funded deployer key and a mainnet RPC address:
+
+```bash
+export STELLAR_NETWORK=mainnet STELLAR_RPC_URL=https://... SWIPE_DEPLOYER_SECRET=S...
+pnpm deploy:contracts --check   # the price, from the network itself; sends nothing
+pnpm deploy:contracts --yes     # deploys, and records each contract as it lands
+```
+
+On 23 December 2026 the check said about 41 XLM for the three contracts, plus 5 for the rest. Then
+run a second API with `STELLAR_NETWORK=mainnet`, its own database, port and a funded
+`SWIPE_SPONSOR_SECRET`, and give the web app `API_URL_MAINNET` and `STELLAR_RPC_URL_MAINNET`. On
+mainnet there are no starter dollars, cash-out is off, USDC from other chains is off, and naira needs
+a live Daya key and a balance of USDC to pay businesses from.
 
 ## Agents
 
