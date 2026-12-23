@@ -217,7 +217,7 @@ export default async function Home() {
 
         <section className="payers">
           <div className="home-wrap">
-            <h2>Dollars, naira or a wallet. Never an app.</h2>
+            <h2>Dollars or naira. Nothing to install.</h2>
             <div className="payers-grid">
               <article className="payer payer-new">
                 <Fingerprint className="payer-print" strokeWidth={1.1} />
