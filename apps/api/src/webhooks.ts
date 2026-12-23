@@ -1,7 +1,9 @@
 import { SIGNATURE_HEADER, signWebhook } from '@swipe/sdk'
 import { and, asc, eq, isNull, lte } from 'drizzle-orm'
+import { isHosted } from './config.js'
 import type { Deps } from './context.js'
 import { businesses, paymentIntents, webhookDeliveries } from './db/schema.js'
+import { type PostWebhook, postToAnyUrl, postToPublicUrl } from './public-fetch.js'
 import { intentJson } from './serialize.js'
 
 /** Give up after this many attempts (~17 hours of backoff in total). */
@@ -15,7 +17,11 @@ export const backoffSeconds = (attempt: number) => Math.min(2 ** attempt, 4 * 36
  * inserts it once). The body is built at send time from the intent; the event id and created
  * time are fixed, so a retry sends the same event. A 2xx marks it delivered.
  */
-export function startWebhookWorker(deps: Deps, intervalMs = 1000, fetchImpl: typeof fetch = fetch) {
+export function startWebhookWorker(
+  deps: Deps,
+  intervalMs = 1000,
+  post: PostWebhook = isHosted ? postToPublicUrl : postToAnyUrl,
+) {
   let busy = false
 
   async function deliverDue() {
@@ -63,16 +69,15 @@ export function startWebhookWorker(deps: Deps, intervalMs = 1000, fetchImpl: typ
     })
     let error: string | null = null
     try {
-      const res = await fetchImpl(b.webhookUrl, {
-        method: 'POST',
+      const status = await post(b.webhookUrl, {
         headers: {
           'content-type': 'application/json',
           [SIGNATURE_HEADER]: await signWebhook(body, b.webhookSecret),
         },
         body,
-        signal: AbortSignal.timeout(10_000),
+        timeoutMs: 10_000,
       })
-      if (!res.ok) error = `HTTP ${res.status}`
+      if (status < 200 || status > 299) error = `HTTP ${status}`
     } catch (err) {
       error = (err as Error).message
     }
