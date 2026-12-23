@@ -1,0 +1,41 @@
+# The Swipe API on Render's free plan. docs/HOSTING.md has the steps.
+services:
+  - type: web
+    name: swipe-api
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: bash scripts/host/build.sh
+    startCommand: bash scripts/host/start.sh
+    healthCheckPath: /health
+    # A deploy starts the new server while the old one is still writing, so it is done by hand,
+    # at a quiet moment, and not on every push.
+    autoDeployTrigger: "off"
+    envVars:
+      - key: NODE_VERSION
+        value: 24.24.0
+      - key: STELLAR_NETWORK
+        value: testnet
+      # Render's edge sets this itself; callers can't.
+      - key: CLIENT_IP_HEADER
+        value: cf-connecting-ip
+      # `pnpm host:secrets` makes the two secrets.
+      - key: SWIPE_SPONSOR_SECRET
+        sync: false
+      - key: PROXY_SECRET
+        sync: false
+      # The web app's address, e.g. https://justswipe.vercel.app
+      - key: WEB_URL
+        sync: false
+      # This server's own address, e.g. https://swipe-api.onrender.com
+      - key: KEEP_AWAKE_URL
+        sync: false
+      # An S3-compatible bucket for the database's copy.
+      - key: BACKUP_ENDPOINT
+        sync: false
+      - key: BACKUP_BUCKET
+        sync: false
+      - key: BACKUP_KEY_ID
+        sync: false
+      - key: BACKUP_KEY
+        sync: false
