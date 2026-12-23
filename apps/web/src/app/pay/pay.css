@@ -237,3 +237,88 @@
   font-size: 20px;
   font-weight: 750;
 }
+
+/* ---------- Dollars or naira ---------- */
+
+.pay-way {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+.pay-way button {
+  justify-content: center;
+  min-height: 44px;
+  font-size: 15px;
+}
+
+.pay-way button:disabled {
+  opacity: 0.45;
+}
+
+.pay-naira {
+  display: grid;
+  gap: 12px;
+}
+
+.pay-naira-sum {
+  display: grid;
+  gap: 2px;
+  color: var(--ink-2);
+  font-size: 14px;
+}
+
+.pay-naira-sum strong {
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: clamp(32px, 10vw, 40px);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
+}
+
+.pay-naira-bank {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 12px;
+  padding-top: 12px;
+  border-top: 2px dashed var(--hair);
+  font-weight: 700;
+}
+
+.pay-naira-bank span {
+  color: var(--ink-2);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* What gets typed into a bank app is read off this screen, so it is large. */
+.pay-naira .copy-value {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.pay-naira-moving {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+}
+
+.pay-naira-moving .dots {
+  flex: none;
+}
+
+.pay-naira-moving strong {
+  display: block;
+}
+
+.pay-naira-note {
+  color: var(--ink-2);
+}
+
+.pay-naira-note strong {
+  display: block;
+  color: var(--ink);
+}

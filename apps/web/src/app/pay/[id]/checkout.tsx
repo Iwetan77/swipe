@@ -8,10 +8,11 @@ import { External, Wallet as WalletIcon } from '@/components/icons'
 import { Qr } from '@/components/qr'
 import { SwipeToPay } from '@/components/swipe'
 import { SwipeMark } from '@/components/swipe-mark'
-import { api, type CheckoutView, SwipeApiError } from '@/lib/api'
+import { api, type CheckoutView, type NairaPayment, SwipeApiError } from '@/lib/api'
 import { dollars, isTestnet, shortAddress, txUrl } from '@/lib/format'
 import { connectSaved, createWallet, savedWallet, signPayment, type Wallet } from '@/lib/wallet'
 import { AskSomeone, InvoiceDetails } from './invoice-parts'
+import { nairaSent, PayNaira } from './pay-naira'
 import '../pay.css'
 
 type Phase = 'idle' | 'busy' | 'done'
@@ -26,6 +27,8 @@ export function Checkout({ id, askedBy }: { id: string; askedBy?: AskedBy }) {
   const [step, setStep] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [hasWallet, setHasWallet] = useState<string | null>(null)
+  const [way, setWay] = useState<'dollars' | 'naira'>('dollars')
+  const [naira, setNaira] = useState<NairaPayment | null>(null)
   const watching = useRef(false)
 
   const load = useCallback(async () => {
@@ -190,50 +193,79 @@ export function Checkout({ id, askedBy }: { id: string; askedBy?: AskedBy }) {
           </p>
         ) : (
           <>
-            <p className="pay-lead">
-              {hasWallet
-                ? `Paying from your Swipe account ${shortAddress(hasWallet)}.`
-                : 'Your fingerprint or face makes a Swipe account. No app to install, no fees.'}
-            </p>
-            <SwipeToPay
-              label={`Swipe to pay $${amount}`}
-              busyLabel={step}
-              doneLabel="Paid"
-              phase={phase}
-              onCommit={pay}
-            />
-            {error ? (
-              <p className="error" role="alert">
-                {error}
-              </p>
+            {view.naira ? (
+              <fieldset className="seg pay-way">
+                <legend className="vh">Pay with</legend>
+                {(['dollars', 'naira'] as const).map((w) => (
+                  <button
+                    key={w}
+                    type="button"
+                    aria-pressed={way === w}
+                    onClick={() => setWay(w)}
+                    // Once naira is on its way, or a swipe is going through, there is one way only.
+                    disabled={way !== w && (phase === 'busy' || nairaSent(naira))}
+                  >
+                    {w === 'dollars' ? 'Dollars' : 'Naira'}
+                  </button>
+                ))}
+              </fieldset>
             ) : null}
-            <details className="pay-wallet">
-              <summary>
-                <WalletIcon size={20} />
-                Pay from a Stellar wallet instead
-              </summary>
-              <div className="pay-wallet-body">
-                <p>
-                  Send exactly{' '}
-                  <strong>
-                    {view.amount} {view.asset}
-                  </strong>{' '}
-                  to this address. The address carries the invoice number, so the payment finds this
-                  card by itself.
+            {way === 'naira' ? (
+              <PayNaira
+                id={id}
+                payee={view.business.name}
+                naira={naira}
+                onChange={setNaira}
+                onSettled={load}
+              />
+            ) : (
+              <>
+                <p className="pay-lead">
+                  {hasWallet
+                    ? `Paying from your Swipe account ${shortAddress(hasWallet)}.`
+                    : 'Your fingerprint or face makes a Swipe account. No app to install, no fees.'}
                 </p>
-                <Qr value={view.pay_to} label="QR code of the payment address" size={184} />
-                <CopyValue label="Address" value={view.pay_to} />
-                <CopyValue
-                  label="Amount"
-                  value={view.amount}
-                  display={`${view.amount} ${view.asset}`}
+                <SwipeToPay
+                  label={`Swipe to pay $${amount}`}
+                  busyLabel={step}
+                  doneLabel="Paid"
+                  phase={phase}
+                  onCommit={pay}
                 />
-                <p className="hint">
-                  {view.asset} issued by <span className="mono">{shortAddress(issuer)}</span>
-                  {isTestnet ? ' on testnet' : ''}. Any other amount or asset is not accepted.
-                </p>
-              </div>
-            </details>
+                {error ? (
+                  <p className="error" role="alert">
+                    {error}
+                  </p>
+                ) : null}
+                <details className="pay-wallet">
+                  <summary>
+                    <WalletIcon size={20} />
+                    Pay from a Stellar wallet instead
+                  </summary>
+                  <div className="pay-wallet-body">
+                    <p>
+                      Send exactly{' '}
+                      <strong>
+                        {view.amount} {view.asset}
+                      </strong>{' '}
+                      to this address. The address carries the invoice number, so the payment finds
+                      this card by itself.
+                    </p>
+                    <Qr value={view.pay_to} label="QR code of the payment address" size={184} />
+                    <CopyValue label="Address" value={view.pay_to} />
+                    <CopyValue
+                      label="Amount"
+                      value={view.amount}
+                      display={`${view.amount} ${view.asset}`}
+                    />
+                    <p className="hint">
+                      {view.asset} issued by <span className="mono">{shortAddress(issuer)}</span>
+                      {isTestnet ? ' on testnet' : ''}. Any other amount or asset is not accepted.
+                    </p>
+                  </div>
+                </details>
+              </>
+            )}
           </>
         )}
       </RechargeCard>
@@ -247,7 +279,7 @@ export function Checkout({ id, askedBy }: { id: string; askedBy?: AskedBy }) {
       ) : null}
       {closed ? null : (
         <p className="pay-foot">
-          <strong>Just swipe it.</strong> Swipe pays the network fee.
+          <strong>Just swipe it.</strong> No app, and Swipe pays the network fee.
           {isTestnet ? ' Testnet: these are test dollars with no value.' : ''}
         </p>
       )}

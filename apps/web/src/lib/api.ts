@@ -52,6 +52,30 @@ export interface Intent {
   paid_tx: string | null
   paid_via: string | null
   payer: string | null
+  /** Set when the customer paid (or is paying) in naira. Only on one payment, not in lists. */
+  naira?: { status: NairaPayment['status']; live: boolean; ngn: string; rate: string } | null
+}
+
+/** A charge being paid in naira: a one-time bank account for one exact amount. */
+export interface NairaPayment {
+  id: string
+  status:
+    | 'waiting'
+    | 'received'
+    | 'review'
+    | 'settling'
+    | 'settled'
+    | 'returning'
+    | 'failed'
+    | 'expired'
+  live: boolean
+  ngn: string
+  rate: string
+  fee_ngn: string
+  bank: { name: string; account_number: string; account_name: string }
+  problem: string | null
+  settle_tx: string | null
+  expires_at: string
 }
 
 export interface CheckoutView {
@@ -67,6 +91,8 @@ export interface CheckoutView {
   paid_tx: string | null
   invoice_id: string
   business: { name: string; account: string }
+  /** Whether this one can be paid in naira. */
+  naira: boolean
   /** Set when this payment is an invoice. */
   invoice: PublicInvoice | null
 }
