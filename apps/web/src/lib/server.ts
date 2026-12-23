@@ -2,8 +2,13 @@ import 'server-only'
 import { defaultNetwork, NETWORK_COOKIE, type NetworkName } from '@swipe/chain/browser'
 import { cookies } from 'next/headers'
 
-/** Where the Swipe API for the web server's own network runs. */
-export const API_URL = process.env.API_URL ?? 'http://localhost:8787'
+/** Where the Swipe API for the web server's own network runs. Never shown to anyone. */
+const API_URL = process.env.API_URL ?? 'http://localhost:8787'
+
+/** The API's address for the world: this site's own, or on a laptop the API's. */
+export const PUBLIC_API_URL = process.env.WEB_URL?.startsWith('https://')
+  ? process.env.WEB_URL.replace(/\/$/, '')
+  : API_URL
 
 /** Shared with the API: proves the visitor address this server passes on is real. */
 const PROXY_SECRET = process.env.PROXY_SECRET ?? ''

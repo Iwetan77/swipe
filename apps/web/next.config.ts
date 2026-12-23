@@ -16,7 +16,7 @@ const config: NextConfig = {
     if (!canonical || !webUrl) return []
     return [
       {
-        source: '/:path((?!api/).*)',
+        source: '/:path((?!api/|v1/|x402/|health$).*)',
         missing: [{ type: 'host', value: canonical.replaceAll('.', '\\.') }],
         destination: `${webUrl}/:path`,
         permanent: false,

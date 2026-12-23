@@ -12,7 +12,7 @@ import { TrySwipe } from '@/components/landing/try-swipe'
 import { Qr } from '@/components/qr'
 import { SwipeMark } from '@/components/swipe-mark'
 import { proof } from '@/lib/proof'
-import { API_URL, chosenNetwork, sessionCookieName } from '@/lib/server'
+import { chosenNetwork, PUBLIC_API_URL, sessionCookieName } from '@/lib/server'
 import './home.css'
 
 const REPO = 'https://github.com/Iwetan77/swipe'
@@ -355,7 +355,7 @@ export default async function Home() {
                 Read the code on GitHub <Icon name="external" size={16} />
               </a>
             </div>
-            <CodeTabs api={API_URL} />
+            <CodeTabs api={PUBLIC_API_URL} />
           </div>
         </section>
 
