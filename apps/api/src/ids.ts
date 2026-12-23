@@ -1,11 +1,13 @@
 import { createHash, randomBytes } from 'node:crypto'
+import { isMainnet } from '@swipe/chain'
 import { uuidv7 } from '@swipe/util'
 
 /** Prefixed, time-ordered ids: pi_..., biz_..., prod_..., evt_... */
 export const newId = (prefix: string) => `${prefix}_${uuidv7().replaceAll('-', '')}`
 
 /** A secret API key, shown once. Only its hash is stored. */
-export const newApiKey = () => `sk_test_${randomBytes(24).toString('base64url')}`
+export const newApiKey = () =>
+  `${isMainnet ? 'sk_live' : 'sk_test'}_${randomBytes(24).toString('base64url')}`
 export const newWebhookSecret = () => `whsec_${randomBytes(24).toString('base64url')}`
 export const sha256 = (s: string) => createHash('sha256').update(s).digest('hex')
 
