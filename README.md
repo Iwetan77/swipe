@@ -2,9 +2,13 @@
 
 **Just swipe it.**
 
-Swipe is a business account on Stellar. A business gets paid in dollars, decides who and what can
-spend them, and moves money out, from a phone, with no card machine. Every network fee is
-sponsored, so nobody needs XLM to pay or get paid.
+Swipe is a business account on Stellar. A shop types an amount on its phone and shows a QR code.
+The customer standing there scans it, the payment page opens, and they swipe to pay. **The customer
+installs nothing**: their fingerprint or face makes their account on the spot. There is no card
+machine, and Swipe pays every network fee, so nobody needs XLM to pay or get paid.
+
+The same link works across the counter or across the world. The business then decides who and what
+can spend its dollars, and pays people out.
 
 ![Swipe's landing page, with a ticket you can swipe](docs/screenshots/home-1440.png)
 
@@ -17,8 +21,18 @@ sponsored, so nobody needs XLM to pay or get paid.
 
 ## Who it is for
 
-Small and mid-size businesses, especially in Africa, that get paid from abroad, hold dollars, and
-pay staff and suppliers.
+Small and mid-size businesses, starting in Africa:
+
+- **Shops, stalls, salons and restaurants** that take payment face to face. A phone is the whole
+  counter: the customer scans, swipes and leaves, and the screen turns to PAID when the payment is
+  on the chain.
+- **Anyone who sells from a distance** and gets paid from abroad, with the same payment sent as a
+  link or an invoice.
+- **Businesses that hold dollars** and pay staff, suppliers and, more and more, AI agents, each
+  inside limits the owner sets.
+
+Customers pay in digital dollars (USDC), from the account their fingerprint makes or
+from any Stellar wallet. Paying in naira is not built.
 
 ## Status
 
@@ -88,18 +102,18 @@ Transactions:
 
 - A passkey account holding zero XLM pays an invoice. [`1c6bb338a6eb…`](https://stellar.expert/explorer/testnet/tx/1c6bb338a6ebdb7c9c01511becb0f5f3f34627a353116af8e6f95c4c735d0a19)
 - A customer swipes to pay a charge in the browser. [`b35ef45c844c…`](https://stellar.expert/explorer/testnet/tx/b35ef45c844c2b91d5a2cc7246acdf80cdd74385f326fb75b8ec7bdee7d6938a)
-- Any wallet pays by plain transfer, and it settles. [`2766f81fbaac…`](https://stellar.expert/explorer/testnet/tx/2766f81fbaacd547005f02dc6a3f2191f115de1db8e8c5df2346fb071f7e6435)
-- Someone else pays an invoice through a 24-hour link. [`95a0f4fd5138…`](https://stellar.expert/explorer/testnet/tx/95a0f4fd513853261fd720450dec9090420ecdf1f94076575828b12e34a7a3b1)
+- Any wallet pays by plain transfer, and it settles. [`c2a3ef27d0ea…`](https://stellar.expert/explorer/testnet/tx/c2a3ef27d0ea8b0ab1aa4c32003eb2d21e85325a594310192c8c24793c905b53)
+- Someone else pays an invoice through a 24-hour link. [`5ececf3c5623…`](https://stellar.expert/explorer/testnet/tx/5ececf3c562341f82788671108ba33213712ef43bf50e89ab3de87973b56116a)
 - A staff key pays inside its daily limit. [`b53fb509185d…`](https://stellar.expert/explorer/testnet/tx/b53fb509185dace15e64577d3444dfb5e48d0578e7f83b3617784b56fe8dd2bd)
 - The same key goes over its limit. **Refused**: over the limit for this period. [`9c5bf4cebc33…`](https://stellar.expert/explorer/testnet/tx/9c5bf4cebc33d8078049d961558710f5353c129ede3e57f29dd49c70423b5654)
 - A key pays someone who is not on its list. **Refused**: payee not on the allowlist. [`7d8a81120c9c…`](https://stellar.expert/explorer/testnet/tx/7d8a81120c9cc99e744e76a63b127c854d611d3145eab3cf9cdbf1cd9afecddc)
 - The owner freezes the key. [`7bc6dc6dd4c4…`](https://stellar.expert/explorer/testnet/tx/7bc6dc6dd4c4c3fd0aa1e4cc6fc113bfb08678211d27c26facc8881d10885162)
 - The frozen key's next payment. **Refused**: key is frozen. [`727f0db1601e…`](https://stellar.expert/explorer/testnet/tx/727f0db1601efe7027ca1afd09a4a43111db49bf6081f1649bc94f0867445e48)
 - An expired key's payment. **Refused**: key has expired or does not cover this payment. [`ad0e601c30ff…`](https://stellar.expert/explorer/testnet/tx/ad0e601c30ffeb131a0efefc24af69354f6ff22ce869b4e80b1010785905e5d0)
-- An agent pays for an API route over x402. [`81334c90cc68…`](https://stellar.expert/explorer/testnet/tx/81334c90cc683159be2647e6c6b00359ea240be2a7e93f3bf3fb89aaa581b54c)
-- An AI client pays through Swipe's MCP server. [`8a6cf7f2b293…`](https://stellar.expert/explorer/testnet/tx/8a6cf7f2b293dd2fa580f251817a9a89980445f35cadc82ba932cb013682b072)
-- An agent pays over MPP. [`002079e79e66…`](https://stellar.expert/explorer/testnet/tx/002079e79e66234cc59352f55ab313e97a1f77dd8411c6fcd66aa9494f32f7a8)
-- One signature pays a batch: one line paid, one refused. [`02ccc25eda3d…`](https://stellar.expert/explorer/testnet/tx/02ccc25eda3dd7053a4b160a913fa489d4fdeceaab979665302e8b7e6662a9fa)
+- An agent pays for an API route over x402. [`1c6226458375…`](https://stellar.expert/explorer/testnet/tx/1c6226458375b305b2696bf4e1982f49477009cd8348f9848abe2964c9b10fa6)
+- An AI client pays through Swipe's MCP server. [`18516d6534c5…`](https://stellar.expert/explorer/testnet/tx/18516d6534c57659552662e10f05ed82bb02a03f5549940d429b57843de8c746)
+- An agent pays over MPP. [`e9e43786bd9c…`](https://stellar.expert/explorer/testnet/tx/e9e43786bd9c78a28f0240e2ea6d45880ea730859bdbe732293d0592dc510678)
+- One signature pays a batch: one line paid, one refused. [`624f352c5219…`](https://stellar.expert/explorer/testnet/tx/624f352c52195d4c31998bbced41e30f61b5109a9eb7ca2333baeea55721a050)
 
 <!-- proof:end -->
 
