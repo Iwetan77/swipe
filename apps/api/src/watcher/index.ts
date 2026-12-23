@@ -25,6 +25,8 @@ export interface WatcherOptions {
 export function startWatcher(deps: Deps, opts: WatcherOptions) {
   const read = opts.read ?? readEvents
   let highestLatest = 0
+  /** When a tick last read the chain through to the end. */
+  let caughtUpAt = 0
   let running = false
   let again = false
   let stopped = false
@@ -75,6 +77,7 @@ export function startWatcher(deps: Deps, opts: WatcherOptions) {
       if (res.payments.length === 0 && 'cursor' in from) break
       from = { cursor: res.cursor }
     }
+    caughtUpAt = deps.now()
     await expireOld()
   }
 
@@ -148,6 +151,8 @@ export function startWatcher(deps: Deps, opts: WatcherOptions) {
 
   return {
     poke: () => void run(),
+    /** The newest ledger read, and whether the watcher has kept up in the last minute. */
+    state: () => ({ ledger: highestLatest, watching: deps.now() - caughtUpAt < 60_000 }),
     /** Run one full tick and wait for it (tests and scripts). */
     tick: run,
     stop: () => {

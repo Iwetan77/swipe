@@ -12,6 +12,8 @@ export interface Deps {
   /** Called when an intent changes, for live dashboards. */
   publish: (businessId: string, event: { type: string; data: unknown }) => void
   now: () => number
+  /** What /health adds about the running process, when there is one. */
+  health?: () => Record<string, unknown>
   /** The cash-out provider; by default Daya if configured, else the sandbox. */
   offramp?: OffRampProvider
 }

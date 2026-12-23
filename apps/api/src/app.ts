@@ -1,4 +1,5 @@
 import { Hono } from 'hono'
+import { bodyLimit } from 'hono/body-limit'
 import { cors } from 'hono/cors'
 import { streamSSE } from 'hono/streaming'
 import { ZodError } from 'zod'
@@ -35,6 +36,16 @@ export function createApp(
       exposeHeaders: ['idempotent-replayed'],
     }),
   )
+  // Nothing Swipe takes is near this size; the largest is a payout's CSV.
+  app.use(
+    '*',
+    bodyLimit({
+      maxSize: 256 * 1024,
+      onError: () => {
+        throw new ApiError(413, 'too_large', 'That request is too large.')
+      },
+    }),
+  )
   app.onError((err, c) => {
     if (err instanceof ZodError)
       return onError(
@@ -52,7 +63,7 @@ export function createApp(
     return onError(err, c)
   })
 
-  app.get('/health', (c) => c.json({ ok: true, service: 'swipe-api' }))
+  app.get('/health', (c) => c.json({ ok: true, service: 'swipe-api', ...deps.health?.() }))
   app.route('/', businessRoutes(deps))
   app.route('/', productRoutes(deps))
   app.route('/', intentRoutes(deps))

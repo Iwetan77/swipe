@@ -1,10 +1,11 @@
 import { serve } from '@hono/node-server'
-import { isMainnet } from '@swipe/chain'
+import { isMainnet, network } from '@swipe/chain'
 import { createApp, type Listeners, publisher } from './app.js'
 import { liveChain } from './chain-live.js'
-import { config } from './config.js'
+import { config, isHosted } from './config.js'
 import type { Deps } from './context.js'
 import { openDb } from './db/index.js'
+import { startUpkeep } from './upkeep.js'
 import { startCctpWatcher } from './watcher/cctp.js'
 import { startWatcher } from './watcher/index.js'
 import { startWebhookWorker } from './webhooks.js'
@@ -20,6 +21,7 @@ export function main() {
     poke: () => poke(),
     publish: publisher(listeners),
     now: Date.now,
+    health: () => ({ network: network.name, ...watcher.state() }),
   }
   const watcher = startWatcher(deps, { intervalMs: config.watchIntervalMs })
   poke = watcher.poke
@@ -29,6 +31,7 @@ export function main() {
     !isMainnet && config.cctpIntervalMs > 0
       ? startCctpWatcher(deps, { intervalMs: config.cctpIntervalMs })
       : null
+  const upkeep = isHosted ? startUpkeep() : null
   const server = serve({ fetch: createApp(deps, listeners).fetch, port: config.port }, (info) =>
     console.log(`swipe api on http://localhost:${info.port}`),
   )
@@ -36,6 +39,7 @@ export function main() {
     watcher.stop()
     worker.stop()
     cctp?.stop()
+    upkeep?.stop()
     server.close()
     db.sqlite.close()
     process.exit(0)
