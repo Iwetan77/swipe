@@ -26,6 +26,8 @@ export async function startApi(port: number, extraEnv: Record<string, string> = 
       stdio: ['ignore', 'pipe', 'pipe'],
     },
   )
+  // However this process ends, a crash included, the server goes with it.
+  process.on('exit', () => child.kill('SIGTERM'))
   const prefix = (chunk: Buffer) => {
     for (const line of chunk.toString().split('\n')) if (line) console.log(`    [api] ${line}`)
   }
@@ -35,7 +37,8 @@ export async function startApi(port: number, extraEnv: Record<string, string> = 
   for (let i = 0; i < 180; i++) {
     if (child.exitCode !== null) throw new Error(`api exited with ${child.exitCode}`)
     try {
-      if ((await fetch(`${url}/health`)).ok)
+      // Ours, not a stranger already on this port: ours would have exited.
+      if ((await fetch(`${url}/health`)).ok && child.exitCode === null)
         return { url, dbDir: dir, stop: () => child.kill('SIGTERM') }
     } catch {}
     await new Promise((r) => setTimeout(r, 500))
