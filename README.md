@@ -196,8 +196,9 @@ pnpm deploy:contracts --check   # the price, from the network itself; sends noth
 pnpm deploy:contracts --yes     # deploys, and records each contract as it lands
 ```
 
-On 23 December 2026 the check said about 41 XLM for the three contracts, plus 5 for the rest. Then
-run a second API with `STELLAR_NETWORK=mainnet`, its own database, port and a funded
+On 23 December 2026 the check asked for 46 XLM in the account. The network keeps less than it asks
+for: a trial upload was charged 13% under its price, so expect to spend about 36 XLM. After that a
+sale costs Swipe about 0.27 XLM in fees, most of it for storing the charge. Then run a second API with `STELLAR_NETWORK=mainnet`, its own database, port and a funded
 `SWIPE_SPONSOR_SECRET`, and give the web app `API_URL_MAINNET` and `STELLAR_RPC_URL_MAINNET`. On
 mainnet there are no starter dollars, cash-out is off, USDC from other chains is off, and naira needs
 a live Daya key and a balance of USDC to pay businesses from.

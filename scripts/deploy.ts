@@ -101,7 +101,9 @@ if (checking || (NETWORK() === 'mainnet' && todo.length)) {
     ? ((await res.json()) as { balances: { asset_type: string; balance: string }[] })
     : null
   const have = Number(account?.balances.find((b) => b.asset_type === 'native')?.balance ?? 0)
-  console.log(`needs about ${need.toFixed(1)} XLM; ${deployer.publicKey()} holds ${have} XLM`)
+  console.log(
+    `the account must hold about ${need.toFixed(1)} XLM (a little less is spent); ${deployer.publicKey()} holds ${have}`,
+  )
   if (checking) process.exit(0)
   if (have < need) throw new Error('the deployer does not hold enough XLM; nothing was sent')
   if (!process.argv.includes('--yes')) {
