@@ -69,9 +69,9 @@
       "at": "2026-12-23T08:21:15.957Z"
     },
     "webCheckoutPay": {
-      "hash": "b35ef45c844c2b91d5a2cc7246acdf80cdd74385f326fb75b8ec7bdee7d6938a",
+      "hash": "50c95334f05149f1c7b9515ab08d33340f979f104e201cfa0327df49b2c7b635",
       "what": "browser passkey account pays a charge by swipe (Phase 4 web gate)",
-      "at": "2026-12-22T04:51:00.994Z"
+      "at": "2026-12-23T09:16:38.381Z"
     },
     "controlInsideLimit": {
       "hash": "b53fb509185dace15e64577d3444dfb5e48d0578e7f83b3617784b56fe8dd2bd",
@@ -109,19 +109,19 @@
       "at": "2026-12-23T08:20:49.361Z"
     },
     "webPayoutBatch": {
-      "hash": "116fb3d3d9a1fd5e70dbccb74e0699cec9a6145fb73e9e2369cbcc878a4eea0e",
+      "hash": "94d77fca64edea3d633bc80ce78c70dcd91937ff0ee2ebfc7352df2599d8af18",
       "what": "owner pays a two-line batch by swipe: one paid, one refused (Phase 6 web gate)",
-      "at": "2026-12-22T04:53:27.050Z"
+      "at": "2026-12-23T09:19:20.361Z"
     },
     "moveInvoicePaid": {
-      "hash": "5ececf3c562341f82788671108ba33213712ef43bf50e89ab3de87973b56116a",
+      "hash": "11a191d8dbf195be115e179b5dcf7ad41909e449c0358e2a082601efa48de342",
       "what": "invoice paid by someone else through a 24h link (Phase 6 gate)",
-      "at": "2026-12-23T08:22:43.007Z"
+      "at": "2026-12-23T08:36:13.284Z"
     },
     "movePayoutBatch": {
-      "hash": "624f352c52195d4c31998bbced41e30f61b5109a9eb7ca2333baeea55721a050",
+      "hash": "ce5314d4a8d511282f9b0daebcc249fd8d7356e46208034d30de9152b6a7ffd4",
       "what": "batch payout: one line paid, one refused, one signature (Phase 6 gate)",
-      "at": "2026-12-23T08:22:55.026Z"
+      "at": "2026-12-23T08:36:30.735Z"
     },
     "agentMcpPay": {
       "hash": "18516d6534c57659552662e10f05ed82bb02a03f5549940d429b57843de8c746",
@@ -137,6 +137,11 @@
       "hash": "146167b5393f3989b43ee3ace6ad978f598378a6794821e9d1711ed8663f6389",
       "what": "the stock @stellar/mpp client pays $0.05",
       "at": "2026-12-23T08:23:05.193Z"
+    },
+    "moveNairaPaid": {
+      "hash": "05542ba8afff3396802dc58157b089ebae44b361091ca3ab4c5a3d2ec3856a8e",
+      "what": "a charge paid in naira (practice bank side), settled to the business in USDC (Phase 6 gate)",
+      "at": "2026-12-23T08:36:57.504Z"
     }
   },
   "rejections": {
@@ -193,7 +198,7 @@
     "movePayoutReplay": {
       "what": "the same payout batch id submitted again (simulation)",
       "reason": "payout-batch AlreadyRun (Error(Contract, #1))",
-      "at": "2026-12-23T08:22:55.610Z"
+      "at": "2026-12-23T08:36:31.396Z"
     },
     "mppAgentOverLimit": {
       "what": "an agent key past its $0.05 daily limit tries a $0.05 MPP charge",
