@@ -31,6 +31,8 @@ export interface PaymentIntent {
   paid_tx: string | null
   paid_via: 'registry' | 'transfer' | null
   payer: string | null
+  /** On one payment (not in lists): the naira the customer sent, when they paid that way. */
+  naira?: { status: string; live: boolean; ngn: string; rate: string } | null
 }
 
 export interface Product {

@@ -7,7 +7,16 @@ import { Foil, PaidStamp, RechargeCard } from '@/components/card'
 import { CopyValue } from '@/components/copy'
 import { Qr } from '@/components/qr'
 import { api, type ChainPayment, type Intent, SwipeApiError } from '@/lib/api'
-import { clock, dayAndTime, serial, shortAddress, statusText, txUrl, units } from '@/lib/format'
+import {
+  clock,
+  dayAndTime,
+  dollars,
+  serial,
+  shortAddress,
+  statusText,
+  txUrl,
+  units,
+} from '@/lib/format'
 import { useEvents } from '@/lib/session'
 
 const OUTCOME: Record<string, string> = {
@@ -94,7 +103,11 @@ export function Payment({ id }: { id: string }) {
     { label: 'Charge started', at: p.created_at, state: 'done' },
     paid
       ? {
-          label: p.paid_via === 'transfer' ? 'Paid from a Stellar wallet' : 'Paid with Swipe',
+          label: p.naira
+            ? `Paid in naira, ₦${dollars(p.naira.ngn)}${p.naira.live ? '' : ' (practice)'}`
+            : p.paid_via === 'transfer'
+              ? 'Paid from a Stellar wallet'
+              : 'Paid with Swipe',
           at: p.paid_at ?? undefined,
           state: 'done',
         }
