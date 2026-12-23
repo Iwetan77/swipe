@@ -183,6 +183,36 @@ test('charge takes a payment, checkout pays by swipe, tape updates live', async 
   await deskPage.waitForTimeout(1200)
   await deskPage.screenshot({ path: `${SHOTS}/payment-1440.png` })
 
+  // ---- Another customer has naira, not dollars ----
+  await ownerPage.goto('/charge')
+  for (const k of ['3', 'Point', '5'])
+    await ownerPage.getByRole('button', { name: k, exact: true }).click()
+  await ownerPage.getByRole('button', { name: 'Charge $3.50' }).click()
+  await expect(ownerPage.getByText('Waiting for payment')).toBeVisible({ timeout: 120_000 })
+  const nairaLink = await ownerPage.locator('.copy[data-value]').first().getAttribute('data-value')
+  const nairaPhone = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    deviceScaleFactor: 2,
+  })
+  const nairaPage = await nairaPhone.newPage()
+  await nairaPage.goto(nairaLink as string)
+  await nairaPage.getByRole('button', { name: 'Naira', exact: true }).click()
+  await nairaPage.getByRole('button', { name: 'Get an account number' }).click()
+  await expect(nairaPage.getByText('Account number', { exact: true })).toBeVisible({
+    timeout: 60_000,
+  })
+  await nairaPage.screenshot({ path: `${SHOTS}/checkout-naira-390.png`, fullPage: true })
+  await nairaPage.getByRole('button', { name: 'I’ve sent it' }).click()
+  await expect(nairaPage.getByText('Naira received')).toBeVisible()
+  // With naira on its way, this charge can't also be paid in dollars.
+  await expect(nairaPage.getByRole('button', { name: 'Dollars', exact: true })).toBeDisabled()
+  await expect(nairaPage.locator('.paid-word')).toBeVisible({ timeout: 120_000 })
+  await expect(ownerPage.locator('.foil-wrap[data-scraped]')).toBeVisible({ timeout: 60_000 })
+  await nairaPhone.close()
+  await deskPage.goto('/dashboard/payments')
+  await deskPage.locator('.row').filter({ hasText: '$3.50' }).first().click()
+  await expect(deskPage.getByText(/Paid in naira, ₦/)).toBeVisible()
+
   // ---- A charge cancelled at the counter can't be paid afterwards ----
   await deskPage.goto('/charge')
   await expect(deskPage.getByRole('button', { name: 'Type an amount' })).toBeVisible()
