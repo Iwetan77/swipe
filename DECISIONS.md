@@ -5,6 +5,17 @@ Format: **decision**, why, cost.
 
 ---
 
+### 2026-12-23: A naira payment is settled from Swipe's own dollars, through the registry
+
+**Decision.** The customer sends naira to a one-time bank account at Daya. When it is final, Swipe
+pays the charge in USDC from its own Stellar balance by calling the invoice registry's `pay`, like
+any customer. Daya's USDC goes to Swipe, not to the business.
+**Why.** Daya doesn't send to Stellar, so waiting for its dollars to cross chains would keep a
+customer standing at the counter. Paying through the registry makes it safe to retry: an invoice can
+be paid once, so a crash between paying and writing it down can't pay twice.
+**Cost.** Swipe has to hold a float of USDC and refill it from what Daya pays out, which is by hand
+for now. If the charge was paid another way first, the naira has to be sent back.
+
 ### 2026-12-21: Swipe runs its own x402 facilitator (supersedes the 12-19 choice of OZ's)
 
 **Decision.** The API serves `/x402/facilitator/{supported,verify,settle}` with

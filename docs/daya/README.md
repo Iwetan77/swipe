@@ -38,6 +38,31 @@ secret ([verification](https://docs.daya.co/api-reference/webhooks/verification.
 only on `deposit.completed`; dedupe by the envelope `id`
 ([events](https://docs.daya.co/api-reference/webhooks/events.md)).
 
+## Naira in, from a customer ([onramps](https://docs.daya.co/concepts/onramps.md))
+
+1. `GET /v1/rates?from=NGN&to=USDC&side=BUY` → `rate_id`, `rate`, `expires_at`, `min_deposit_ngn`,
+   and `GET /v1/fees` → `ngn.deposit_fee_percent`, `ngn.deposit_fee_cap`. Swipe works out the whole
+   naira that covers the charge after the fee.
+2. `POST /v1/funding-accounts` `{type: "TEMPORARY", rail: "NGN_VIRTUAL_ACCOUNT", customer:
+   {customer_id}, currency: "NGN", amount, settlement_destination}` → a one-time bank account. The
+   person paying needs no ID check. Daya's `amount` in the answer is the exact one to send: it may
+   add kobo. The account can take a few seconds to turn `ACTIVE`, so Swipe asks again until it does
+   ([create funding account](https://docs.daya.co/api-reference/funding-accounts/create-funding-account.md)).
+3. `deposit.*` webhooks, and `GET /v1/deposits?type=NGN_DEPOSIT` in case one is missed. The naira is
+   final only when `status` is `COMPLETED` and `settlement_status`, if there, is too. A smaller
+   transfer is refunded by Daya; what is over the amount goes back
+   ([amount mismatches](https://docs.daya.co/limits/amount-mismatches.md)).
+4. Swipe then pays the charge from its own USDC on Stellar, through the invoice registry. Daya's USDC
+   lands in Swipe's balance there, or on `DAYA_SETTLEMENT_ADDRESS`, and tops that up. Moving it to
+   Stellar is not automatic yet.
+
+`POST /v1/sandbox/deposits` `{funding_account_id, scenario: "COMPLETED"}` plays the customer's bank in
+the sandbox. A `daya_sk_live_` key is ignored on testnet and a `daya_sk_test_` key on mainnet, so real
+naira can never buy test dollars.
+
+Daya's production notes name USDT, not USDC, for sending naira deposits on-chain, so confirm USDC with
+Daya before going live, or leave the settlement address empty and keep it in the Daya balance.
+
 ## What this means for Swipe
 
 - **Daya does not take Stellar.** Its deposit chains are Aptos, Base, BSC, Celo, Ethereum,

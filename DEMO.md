@@ -44,6 +44,9 @@ can be overspent; both are examples and move no money.
    device and swipe to pay. A first-time payer's passkey makes their account on the spot, and
    Swipe gives a new testnet account 5 test USDC. The phone flips to **PAID**, and the
    dashboard's tape prints the payment.
+   Then charge again and pay as someone with naira: tap **Naira**, get an account number, tap
+   "I've sent it". The naira is practice; the dollars that reach the business are a real testnet
+   payment.
 3. **Show the proof** (1:00). Open the payment in `/dashboard/payments`. Its timeline links to the
    transaction on the testnet explorer.
 4. **Give an agent a key** (1:15). In Keys, add an agent key: $0.25 a day, ask the owner above $0.10.
@@ -80,6 +83,8 @@ The README's status table is the source of truth. In short:
 
 - **Live on testnet:** passkey accounts, payments, the Charge screen, the dashboard, keys and
   approvals, x402 and MPP for agents, the MCP server, invoices with 24-hour links, and batch payouts.
+- **Half and half:** paying in naira. The bank side is practice; the business is paid in USDC on
+  testnet.
 - **Simulated:** naira cash-out, which uses a sandbox provider with a made-up rate.
 - **Built, not yet proven end to end:** USDC sent from Base, Ethereum, Arc or Solana over Circle's CCTP
   arrives by itself and prints on the Today tape. The live run needs a funded Base Sepolia
