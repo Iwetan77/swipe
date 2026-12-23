@@ -217,7 +217,7 @@ export default async function Home() {
 
         <section className="payers">
           <div className="home-wrap">
-            <h2>Customers pay with a fingerprint or a wallet.</h2>
+            <h2>Dollars, naira or a wallet. Never an app.</h2>
             <div className="payers-grid">
               <article className="payer payer-new">
                 <Fingerprint className="payer-print" strokeWidth={1.1} />
@@ -242,6 +242,20 @@ export default async function Home() {
                   Every ticket has its own address. They send the exact amount from any Stellar
                   wallet, and it lands on the right sale.
                 </p>
+              </article>
+              <article className="payer payer-naira">
+                <p className="payer-sum">
+                  <span>Send exactly</span>
+                  ₦19,475
+                  <span>to a one-time bank account</span>
+                </p>
+                <div>
+                  <h3>Has naira, not dollars</h3>
+                  <p>
+                    They pick Naira and send it from their own bank app. You still get dollars. On
+                    the test network the bank side is practice: no naira moves.
+                  </p>
+                </div>
               </article>
             </div>
           </div>
@@ -412,9 +426,10 @@ export default async function Home() {
                 independent security audit.
               </Question>
               <Question q="Does my customer need crypto?">
-                They need dollars in USDC, but no app, no seed phrase and no coins for fees. A
-                first-time payer makes an account with a fingerprint or face. On the test network
-                Swipe gives them 5 practice dollars to pay with.
+                No. They can pick Naira and send a bank transfer, which on the test network is
+                practice. To pay in dollars they need USDC, but no app, no seed phrase and no coins
+                for fees. A first-time payer makes an account with a fingerprint or face. On the
+                test network Swipe gives them 5 practice dollars to pay with.
               </Question>
               <Question q="What does it cost?">
                 Nothing on the test network. Swipe pays every network fee, for you and for whoever

@@ -435,6 +435,36 @@
   background: var(--white);
 }
 
+.payer-naira {
+  grid-column: 1 / -1;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: end;
+  min-height: 0;
+  background: var(--gold);
+}
+
+.payer-naira h3 + p {
+  margin-top: 10px;
+}
+
+.payer .payer-sum {
+  max-width: none;
+  font-family: var(--display);
+  font-size: clamp(56px, 8vw, 104px);
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: -0.045em;
+}
+
+.payer-sum span {
+  display: block;
+  font-family: var(--sans);
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.5;
+  letter-spacing: 0;
+}
+
 .payer-print {
   position: absolute;
   top: -44px;
@@ -1378,7 +1408,8 @@
   .proof-in,
   .faq-in,
   .sec-head,
-  .payers-grid {
+  .payers-grid,
+  .payer-naira {
     grid-template-columns: minmax(0, 1fr);
   }
 
