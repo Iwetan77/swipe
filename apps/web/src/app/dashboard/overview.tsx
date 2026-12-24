@@ -181,6 +181,9 @@ export function Overview() {
             ? 'Swipe can issue invoices for this account. It cannot move your money.'
             : 'Swipe cannot issue invoices yet. Finish setting up.'}
         </p>
+        <Link href="/dashboard/add-money" className="btn btn-quiet btn-small">
+          <Icon name="plus" size={18} /> Add money
+        </Link>
         <a
           className="textlink"
           href={accountUrl(business.account)}
