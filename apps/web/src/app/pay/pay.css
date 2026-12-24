@@ -322,3 +322,18 @@
   display: block;
   color: var(--ink);
 }
+
+/* ---------- Not enough in the account ---------- */
+
+.pay-short {
+  display: grid;
+  gap: 14px;
+}
+
+.pay-short h2 {
+  font-family: var(--display);
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}

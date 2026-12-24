@@ -1,7 +1,9 @@
 'use client'
 
 import { assets } from '@swipe/chain/browser'
+import Link from 'next/link'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { AddMoney } from '@/components/add-money'
 import { Foil, PaidStamp, RechargeCard } from '@/components/card'
 import { CoinBurst } from '@/components/coin-burst'
 import { CopyValue } from '@/components/copy'
@@ -30,6 +32,9 @@ export function Checkout({ id, askedBy }: { id: string; askedBy?: AskedBy }) {
   const [hasWallet, setHasWallet] = useState<string | null>(null)
   const [way, setWay] = useState<'dollars' | 'naira'>('dollars')
   const [naira, setNaira] = useState<NairaPayment | null>(null)
+  const [toppedUp, setToppedUp] = useState(false)
+  /** The account is short: which one, and by how many dollars. */
+  const [short, setShort] = useState<{ account: string; by: string } | null>(null)
   const watching = useRef(false)
 
   const load = useCallback(async () => {
@@ -64,6 +69,7 @@ export function Checkout({ id, askedBy }: { id: string; askedBy?: AskedBy }) {
     watching.current = true
     setError(null)
     setPhase('busy')
+    let paying: string | null = null
     try {
       let fresh = false
       setStep('Opening your Swipe account…')
@@ -75,6 +81,7 @@ export function Checkout({ id, askedBy }: { id: string; askedBy?: AskedBy }) {
         fresh = true
         setHasWallet(wallet.contractId)
       }
+      paying = wallet.contractId
       if (fresh && isTestnet) await testDollars(wallet)
 
       setStep('Preparing the payment…')
@@ -100,11 +107,26 @@ export function Checkout({ id, askedBy }: { id: string; askedBy?: AskedBy }) {
       // The watcher marks it paid from the chain; the poll above picks that up.
     } catch (err) {
       setPhase('idle')
-      setError(message(err))
+      const said = message(err)
+      const by = paying && /enough dollars/i.test(said) ? await shortBy(paying) : null
+      if (paying && by) setShort({ account: paying, by })
+      else setError(said)
       void load()
     } finally {
       watching.current = false
     }
+  }
+
+  /** How many dollars the account lacks for this payment, as "9.00"; null if it can't be told. */
+  async function shortBy(account: string): Promise<string | null> {
+    const b = await api<{ units: string }>(`/v1/accounts/${account}/balance`).catch(() => null)
+    if (!b || !view) return null
+    const CENT = 100_000n
+    const missing = BigInt(view.amount_units) - BigInt(b.units)
+    if (missing <= 0n) return null
+    const cents = (missing + CENT - 1n) / CENT
+    // The smallest top-up is a dollar.
+    return (Number(cents < 100n ? 100n : cents) / 100).toFixed(2)
   }
 
   async function prepare(wallet: Wallet) {
@@ -206,7 +228,20 @@ export function Checkout({ id, askedBy }: { id: string; askedBy?: AskedBy }) {
                 ))}
               </fieldset>
             ) : null}
-            {way === 'naira' ? (
+            {short && way === 'dollars' ? (
+              <section className="pay-short" aria-labelledby="short-h">
+                <h2 id="short-h">You need ${dollars(short.by)} more</h2>
+                <AddMoney
+                  account={short.account}
+                  suggest={short.by}
+                  naira={!view.naira}
+                  onAdded={() => {
+                    setShort(null)
+                    setToppedUp(true)
+                  }}
+                />
+              </section>
+            ) : way === 'naira' ? (
               <PayNaira
                 id={id}
                 payee={view.business.name}
@@ -217,9 +252,11 @@ export function Checkout({ id, askedBy }: { id: string; askedBy?: AskedBy }) {
             ) : (
               <>
                 <p className="pay-lead">
-                  {hasWallet
-                    ? `Paying from your Swipe account ${shortAddress(hasWallet)}.`
-                    : 'Your fingerprint or face makes a Swipe account. No app to install, no fees.'}
+                  {toppedUp
+                    ? 'Your money is in. Swipe to pay.'
+                    : hasWallet
+                      ? `Paying from your Swipe account ${shortAddress(hasWallet)}.`
+                      : 'Your fingerprint or face makes a Swipe account. No app to install, no fees.'}
                 </p>
                 <SwipeToPay
                   label={`Swipe to pay $${amount}`}
@@ -271,6 +308,13 @@ export function Checkout({ id, askedBy }: { id: string; askedBy?: AskedBy }) {
         <p className="pay-said">
           ${amount}
           {view.description ? ` for ${view.description}` : ''}. You can close this page.
+        </p>
+      ) : null}
+      {paid && hasWallet ? (
+        <p className="pay-said">
+          <Link className="textlink" href="/wallet">
+            See your Swipe account
+          </Link>
         </p>
       ) : null}
       {closed ? null : (
