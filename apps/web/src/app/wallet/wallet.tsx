@@ -1,5 +1,6 @@
 'use client'
 
+import { Odometer } from '@swipe/ui'
 import Link from 'next/link'
 import { useCallback, useEffect, useState } from 'react'
 import { AddMoney } from '@/components/add-money'
@@ -10,6 +11,8 @@ import { ReceiveMoney } from '@/components/receive-money'
 import { SendMoney } from '@/components/send-money'
 import { SwipeMark } from '@/components/swipe-mark'
 import { api, SwipeApiError } from '@/lib/api'
+import { NotLooking } from '@/lib/focus'
+import { dollars } from '@/lib/format'
 import { connectAccount, createWallet, savedWallet } from '@/lib/wallet'
 import './wallet.css'
 
@@ -30,7 +33,9 @@ export function WalletPage() {
   useEffect(() => {
     setAccount(savedWallet()?.contractId ?? null)
     // Opened from someone's Receive code: they are who to send to.
-    const theirs = new URLSearchParams(location.search).get('to')
+    const asked = new URLSearchParams(location.search)
+    if (asked.get('do') === 'send') setTab('send')
+    const theirs = asked.get('to')
     if (theirs) {
       setTo(theirs)
       setTab('send')
@@ -67,7 +72,9 @@ export function WalletPage() {
           ? 'The passkey request was cancelled. Try again when ready.'
           : err instanceof SwipeApiError
             ? m
-            : 'Your account was not made. Try again.',
+            : err instanceof NotLooking
+              ? m
+              : 'Your account was not made. Try again.',
       )
     } finally {
       setBusy(false)
@@ -109,6 +116,7 @@ export function WalletPage() {
             asset="USDC"
             invoiceId={null}
             labelledBy="wallet-balance"
+            denom={<Odometer value={dollars(balance ?? '0')} />}
           >
             <p className="wallet-use">
               Scan a Swipe shop’s code with your camera and swipe to pay.

@@ -101,6 +101,11 @@
   }
 }
 
+/* On a phone the two buttons share the right-hand side. */
+.home-head .home-money {
+  margin-right: -20px;
+}
+
 /* ---------- Hero ---------- */
 
 .hero {
@@ -1404,7 +1409,8 @@
   --mark-size: min(33vw, 460px);
 }
 
-/* ---------- Coming into view ---------- */
+/* ---------- Coming into view ----------
+   --from says which side a part arrives from: 1 below, -1 above. */
 
 .w,
 .w > span {
@@ -1423,7 +1429,7 @@
     clip-path: inset(-0.2em -0.15em -0.14em);
   }
   [data-reveal="words"][data-wait] .w > span {
-    translate: 0 125%;
+    translate: 0 calc(var(--from, 1) * 125%);
   }
   [data-reveal="words"][data-seen] .w > span {
     transition: translate 760ms var(--settle) calc(var(--d) + var(--i) * 55ms);
@@ -1431,7 +1437,7 @@
 
   [data-reveal="rise"][data-wait] {
     opacity: 0;
-    translate: 0 32px;
+    translate: 0 calc(var(--from, 1) * 32px);
   }
   [data-reveal="rise"][data-seen] {
     transition:
@@ -1442,10 +1448,10 @@
   /* Cards go on like stickers, each at its own angle. */
   [data-reveal="stick"][data-wait] {
     opacity: 0;
-    transform: translateY(46px) rotate(-5deg) scale(0.92);
+    transform: translateY(calc(var(--from, 1) * 46px)) rotate(-5deg) scale(0.92);
   }
   [data-reveal="stick"]:nth-child(even)[data-wait] {
-    transform: translateY(46px) rotate(5deg) scale(0.92);
+    transform: translateY(calc(var(--from, 1) * 46px)) rotate(5deg) scale(0.92);
   }
   [data-reveal="stick"][data-seen] {
     transition:
@@ -1484,7 +1490,7 @@
   }
   [data-reveal="papers"][data-wait] .sheet {
     opacity: 0;
-    transform: translateY(80px) rotate(4deg);
+    transform: translateY(calc(var(--from, 1) * 80px)) rotate(4deg);
   }
   [data-reveal="papers"][data-wait] .sheet-chip {
     opacity: 0;
@@ -1521,7 +1527,7 @@
   /* The sample is written top to bottom, then its answer comes back. */
   [data-reveal="code"][data-wait] .codes-sheet {
     opacity: 0;
-    transform: translateY(56px);
+    transform: translateY(calc(var(--from, 1) * 56px));
   }
   [data-reveal="code"][data-wait] .codes-sheet > pre code {
     display: block;
@@ -1612,8 +1618,18 @@
   }
 
   .home-head .home-wrap {
-    justify-content: space-between;
+    gap: 10px;
     min-height: 68px;
+  }
+
+  .home-head .home-money {
+    margin: 0 0 0 auto;
+  }
+
+  .home-head .btn-small {
+    padding: 0 12px;
+    font-size: 14px;
+    white-space: nowrap;
   }
 
   .hero-in,

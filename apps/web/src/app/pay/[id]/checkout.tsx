@@ -1,6 +1,7 @@
 'use client'
 
 import { assets } from '@swipe/chain/browser'
+import { Icon, Odometer } from '@swipe/ui'
 import Link from 'next/link'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AddMoney } from '@/components/add-money'
@@ -245,10 +246,21 @@ export function Checkout({ id, askedBy }: { id: string; askedBy?: AskedBy }) {
               </fieldset>
             ) : null}
             {way === 'dollars' && hasWallet && balance !== null && view.asset === 'USDC' ? (
-              <p className="pay-balance">
-                <span>Your balance</span>
-                <strong>${dollars(balance)}</strong>
-              </p>
+              <Link
+                className="pay-balance"
+                href="/wallet?do=send"
+                // Mid-payment there is nowhere else to be.
+                onClick={(e) => phase === 'busy' && e.preventDefault()}
+              >
+                <span>
+                  Your balance
+                  <small>Move it or add more</small>
+                </span>
+                <strong>
+                  $<Odometer value={dollars(balance)} />
+                </strong>
+                <Icon name="chevron" size={16} />
+              </Link>
             ) : null}
             {short && way === 'dollars' ? (
               <section className="pay-short" aria-labelledby="short-h">
@@ -335,8 +347,8 @@ export function Checkout({ id, askedBy }: { id: string; askedBy?: AskedBy }) {
       {paid && hasWallet ? (
         <p className="pay-said">
           {balance !== null ? `$${dollars(balance)} left in your account. ` : ''}
-          <Link className="textlink" href="/wallet">
-            See your account
+          <Link className="textlink" href="/wallet?do=send">
+            Move your money
           </Link>
         </p>
       ) : null}
@@ -384,7 +396,7 @@ function Shell({ children }: { children: React.ReactNode }) {
 function message(err: unknown): string {
   if (err instanceof SwipeApiError) return err.message
   const m = err instanceof Error ? err.message : String(err)
-  if (/NotAllowed|abort|cancel/i.test(m))
+  if (/NotAllowed|abort|cancel/i.test(`${(err as Error)?.name} ${m}`))
     return 'The passkey request was cancelled. Swipe again when ready.'
   if (/not supported|PublicKeyCredential/i.test(m))
     return 'This browser cannot make passkeys. Pay from a Stellar wallet instead.'

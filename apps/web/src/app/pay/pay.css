@@ -341,7 +341,7 @@
 
 .pay-balance {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 12px;
   padding: 10px 14px;
@@ -349,9 +349,32 @@
   border-radius: 14px;
   color: var(--ink-2);
   font-weight: 600;
+  text-decoration: none;
+  transition: border-color 140ms var(--ease-out);
+}
+
+.pay-balance > span:first-child {
+  margin-right: auto;
+}
+
+.pay-balance small {
+  display: block;
+  color: var(--tang-deep, var(--ink));
+  font-size: 14px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .pay-balance:hover {
+    border-color: var(--ink);
+  }
 }
 
 .pay-balance strong {
+  display: inline-flex;
+  align-items: center;
+  line-height: 1;
   color: var(--ink);
   font-family: var(--display);
   font-size: 22px;

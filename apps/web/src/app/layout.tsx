@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next'
 import { Bricolage_Grotesque, Instrument_Sans, JetBrains_Mono } from 'next/font/google'
+import '@swipe/ui/odometer.css'
 import './globals.css'
 
 // Bricolage for the voice (names, amounts, headings); Instrument Sans for everything you read.

@@ -102,6 +102,9 @@ export default async function Home() {
             <a href="#payouts">Pay out</a>
             <a href="#developers">Developers</a>
           </nav>
+          <Link className="btn btn-paper btn-small home-money" href="/wallet">
+            Your money
+          </Link>
           <Link className="btn btn-primary btn-small" href={go}>
             {signedIn ? 'Open Swipe' : 'Set up'}
           </Link>

@@ -24,6 +24,32 @@ async function withPasskeyDevice(context: BrowserContext, page: Page) {
   })
 }
 
+/** The balance reads exactly this: rolling figures hold every digit, so what they say is their label. */
+async function balanceIs(where: Locator, amount: string) {
+  const figure = where.getByRole('img', { name: amount, exact: true })
+  await expect(figure).toBeVisible({ timeout: 30_000 })
+  // And what is seen is that amount: each digit's window shows one figure, turned to its value.
+  await expect
+    .poll(() =>
+      figure.evaluate((el) =>
+        [...el.children]
+          .map((cell) => {
+            const box = cell.getBoundingClientRect()
+            const seen = [...cell.querySelectorAll('.odo-reel > span')].filter((n) => {
+              const at = n.getBoundingClientRect()
+              const middle = at.top + at.height / 2
+              return middle > box.top && middle < box.bottom
+            })
+            return cell.matches('.odo-digit')
+              ? seen.map((n) => n.textContent).join('')
+              : cell.textContent
+          })
+          .join(''),
+      ),
+    )
+    .toBe(amount)
+}
+
 async function swipe(page: Page, within?: Locator) {
   const scope = within ?? page.locator('body')
   const thumb = scope.locator('.swipe-thumb').first()
@@ -219,7 +245,7 @@ test('charge takes a payment, checkout pays by swipe, tape updates live', async 
   await payPage.goto(bigLink as string)
   const shortOf = payPage.getByRole('heading', { name: /You need \$\d+\.\d\d more/ })
   // Its starter dollars are spent, so the account can't cover $7. It can see that before it swipes.
-  await expect(payPage.locator('.pay-balance')).toHaveText('Your balance$3.75', { timeout: 30_000 })
+  await balanceIs(payPage.locator('.pay-balance'), '3.75')
   await swipe(payPage)
   await expect(shortOf).toBeVisible({ timeout: 120_000 })
   // It has $3.75 left. Adding $10 leaves change, which it pays someone's bill with further on.
@@ -234,16 +260,14 @@ test('charge takes a payment, checkout pays by swipe, tape updates live', async 
   await expect(payPage.getByText('Your money is in. Swipe to pay.')).toBeVisible({
     timeout: 120_000,
   })
-  await expect(payPage.locator('.pay-balance')).toHaveText('Your balance$13.75', {
-    timeout: 30_000,
-  })
+  await balanceIs(payPage.locator('.pay-balance'), '13.75')
   await payPage.screenshot({ path: `${SHOTS}/checkout-balance-390.png`, fullPage: true })
   await swipe(payPage)
   await expect(payPage.locator('.paid-word')).toBeVisible({ timeout: 240_000 })
   await expect(payPage.getByText('$6.75 left in your account.')).toBeVisible({ timeout: 30_000 })
   await payPage.goto('/wallet')
   await expect(payPage.getByRole('heading', { name: 'Add money' })).toBeVisible()
-  await expect(payPage.locator('.wallet .rcard-denom')).toHaveText('$6.75', { timeout: 30_000 })
+  await balanceIs(payPage.locator('.wallet .rcard-denom'), '6.75')
   await payPage.screenshot({ path: `${SHOTS}/wallet-390.png`, fullPage: true })
 
   // ---- It sends some on: refused where nobody is, delivered where the shop is ----
@@ -263,7 +287,7 @@ test('charge takes a payment, checkout pays by swipe, tape updates live', async 
   await payPage.screenshot({ path: `${SHOTS}/wallet-send-390.png`, fullPage: true })
   await swipe(payPage)
   await expect(payPage.getByText('$1.00 sent.')).toBeVisible({ timeout: 120_000 })
-  await expect(payPage.locator('.wallet .rcard-denom')).toHaveText('$5.75', { timeout: 30_000 })
+  await balanceIs(payPage.locator('.wallet .rcard-denom'), '5.75')
   await deskPage.goto('/dashboard/payments')
   await deskPage.locator('.row').filter({ hasText: '$3.50' }).first().click()
   await expect(deskPage.getByText(/Paid in naira, ₦/)).toBeVisible()
