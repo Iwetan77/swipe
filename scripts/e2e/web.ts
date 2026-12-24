@@ -16,6 +16,17 @@ const API_URL = `http://localhost:${API_PORT}`
 
 const step = (s: string) => console.log(`\nweb: ${s}`)
 
+// An older server still holding the port would be tested in place of this one.
+if (
+  await fetch(WEB_URL).then(
+    () => true,
+    () => false,
+  )
+) {
+  console.error(`web: something is already running on port ${WEB_PORT}. Stop it first.`)
+  process.exit(1)
+}
+
 step('building the web app')
 const build = spawnSync('pnpm', ['--filter', '@swipe/web', 'build'], {
   stdio: 'inherit',
@@ -33,6 +44,8 @@ const web: ChildProcess = spawn(
   {
     env: { ...process.env, API_URL, PORT: String(WEB_PORT) },
     stdio: ['ignore', 'pipe', 'pipe'],
+    // Its own process group: pnpm starts Next, which starts the server, and all three must stop.
+    detached: true,
   },
 )
 web.stderr?.on('data', (c: Buffer) => process.stderr.write(`    [web] ${c}`))
@@ -54,7 +67,7 @@ try {
   })
   code = run.status ?? 1
 } finally {
-  web.kill('SIGTERM')
+  if (web.pid) process.kill(-web.pid, 'SIGTERM')
   api.stop()
 }
 console.log(code === 0 ? '\nweb: passed' : '\nweb: FAILED')
