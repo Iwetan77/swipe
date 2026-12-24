@@ -1,0 +1,133 @@
+/* Send money: on a person's own account and in the dashboard. */
+
+.sendm {
+  display: grid;
+  gap: 18px;
+}
+
+.sendm-who {
+  min-height: 22px;
+  color: var(--ink-2);
+  font-size: 15px;
+}
+
+.sendm-found {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  background: var(--gold-soft);
+  color: var(--ink);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.sendm-found svg {
+  flex: none;
+}
+
+.sendm-amount {
+  display: grid;
+  gap: 8px;
+}
+
+.sendm-amount-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 28px;
+}
+
+.sendm-amount label {
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.sendm-amount-top button,
+.sendm-short button {
+  min-height: 44px;
+  margin: -10px 0;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-decoration-color: var(--tang);
+  text-underline-offset: 4px;
+}
+
+.sendm-amount-box {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 72px;
+  padding: 0 18px;
+  border: var(--outline);
+  border-radius: var(--radius);
+  background: var(--white);
+  font-family: var(--display);
+  font-size: 40px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.sendm-amount-box:focus-within {
+  box-shadow: 0 0 0 4px var(--tang-soft);
+}
+
+.sendm-amount-box input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  caret-color: var(--tang-deep);
+}
+
+.sendm-short {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-2);
+}
+
+.sendm-done {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.sendm-done p {
+  color: var(--ink-2);
+}
+
+.sendm-done strong {
+  display: block;
+  color: var(--ink);
+  font-size: 18px;
+}
+
+.sendm-done a {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.sendm-tick {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 52px;
+  height: 52px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--green);
+  color: #fff;
+}

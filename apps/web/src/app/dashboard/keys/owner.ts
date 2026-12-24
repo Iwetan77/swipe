@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { SwipeApiError } from '@/lib/api'
-import { connectSaved, type Wallet } from '@/lib/wallet'
+import { connectAccount, type Wallet } from '@/lib/wallet'
 
 /**
  * The owner's passkey account in this browser. Keys are added, frozen and approved with it, so
@@ -11,9 +11,7 @@ import { connectSaved, type Wallet } from '@/lib/wallet'
 export function useOwnerWallet(account: string) {
   const [wallet, setWallet] = useState<Wallet | null | undefined>(undefined)
   useEffect(() => {
-    connectSaved()
-      .then((w) => setWallet(w && w.contractId === account ? w : null))
-      .catch(() => setWallet(null))
+    connectAccount(account).then(setWallet, () => setWallet(null))
   }, [account])
   return wallet
 }

@@ -3,6 +3,7 @@
 import { Keypair, type Operation, xdr } from '@stellar/stellar-sdk'
 import {
   contracts,
+  isSend,
   passkeyKit,
   recordDeployment,
   rulesScVal,
@@ -16,7 +17,7 @@ import {
   LocalStorageAdapter,
   type SmartAccountKit,
 } from 'smart-account-kit'
-import { api } from './api'
+import { api, SwipeApiError } from './api'
 
 /*
  * The visitor's passkey account, in their browser. The passkey lives on their device; the
@@ -34,7 +35,10 @@ interface Saved extends Wallet {
   born?: { hash: string; ledger: number | null; publicKey: number[] }
 }
 
+/** The person's own account in this browser: what they pay from. */
 const SAVED = 'swipe.wallet'
+/** Shops opened in this browser. Kept apart, so opening one never takes the person's own away. */
+const SHOPS = 'swipe.shops'
 let instance: SmartAccountKit | null = null
 
 export const kit = () => {
@@ -50,6 +54,22 @@ function saved(): Saved | null {
     return null
   }
 }
+
+function shops(): Saved[] {
+  try {
+    const list = JSON.parse(localStorage.getItem(SHOPS) ?? '[]') as Saved[]
+    return Array.isArray(list) ? list : []
+  } catch {
+    return []
+  }
+}
+
+/** Any account this browser holds the passkey of: the person's own, or a shop. */
+const find = (contractId: string) =>
+  // Shops opened before the two were kept apart sit where the person's own account goes.
+  [saved(), ...shops()].find((w) => w?.contractId === contractId) ?? null
+
+export const holdsAccount = (contractId: string) => find(contractId) !== null
 
 export function savedWallet(): Wallet | null {
   const w = saved()
@@ -94,8 +114,7 @@ const relay = (func: string, auth: string[]) =>
     json: { func, auth },
   })
 
-/** Make a passkey (the device asks for a fingerprint or face) and deploy its account. */
-export async function createWallet(name: string): Promise<Wallet> {
+async function create(name: string, keep: (w: Saved) => void): Promise<Wallet> {
   const k = kit()
   const created = await k.createWallet('Swipe', name, { autoSubmit: false })
   if (!created.relayerPayload) throw new Error('The account could not be prepared.')
@@ -106,8 +125,23 @@ export async function createWallet(name: string): Promise<Wallet> {
     born: { hash: sent.hash, ledger: sent.ledger, publicKey: Array.from(created.publicKey) },
   }
   // Kept before it is opened: if opening fails, the next try opens this account, not a new one.
-  localStorage.setItem(SAVED, JSON.stringify(wallet))
+  keep(wallet)
   return open(wallet)
+}
+
+/** Make the person's own account: a passkey (their fingerprint or face), and its contract. */
+export const createWallet = (name: string) =>
+  create(name, (w) => localStorage.setItem(SAVED, JSON.stringify(w)))
+
+/** Make a shop's account the same way, beside whatever accounts are here already. */
+export const createShopWallet = (name: string) =>
+  create(name, (w) => localStorage.setItem(SHOPS, JSON.stringify([...shops(), w])))
+
+/** Open one particular account with its passkey. Throws if this browser doesn't hold it. */
+export async function connectAccount(contractId: string): Promise<Wallet> {
+  const w = find(contractId)
+  if (!w) throw new Error('This account’s passkey is on another device.')
+  return open(w)
 }
 
 /** Reconnect the account this browser made before, if any. Throws if it is there but won't open. */
@@ -211,5 +245,41 @@ export async function signAndSend(
   call: { func: string; auth: string[]; latest_ledger: number },
 ): Promise<string> {
   const signed = await signPayment(wallet, call.auth, call.latest_ledger)
+  return (await relay(call.func, signed)).hash
+}
+
+/**
+ * Send dollars from an account, signed with its passkey. The prepared call is checked against
+ * what the person asked for before the passkey is touched. Returns the transaction hash.
+ */
+export async function sendDollars(
+  wallet: Wallet,
+  send: { to: string; amount: string },
+  say: (step: string) => void,
+): Promise<string> {
+  say('Preparing…')
+  const call = await api<{ func: string; auth: string[]; latest_ledger: number }>(
+    '/v1/sends/prepare',
+    { method: 'POST', json: { account: wallet.contractId, ...send } },
+  )
+  const [whole = '0', part = ''] = send.amount.split('.')
+  const terms = {
+    from: wallet.contractId,
+    to: send.to,
+    amount: BigInt(`${whole}${part.padEnd(7, '0')}`),
+  }
+  const func = xdr.HostFunction.fromXdr(call.func, 'base64')
+  const auth = call.auth.map((a) => xdr.SorobanAuthorizationEntry.fromXdr(a, 'base64'))
+  if (!isSend(func, auth, terms)) {
+    console.warn('the prepared send is not what was asked for', call)
+    throw new SwipeApiError(
+      422,
+      'mismatch',
+      'That didn’t match what you asked for. Nothing was sent.',
+    )
+  }
+  say('Confirm it’s you…')
+  const signed = await signPayment(wallet, call.auth, call.latest_ledger)
+  say('Sending…')
   return (await relay(call.func, signed)).hash
 }

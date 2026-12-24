@@ -181,9 +181,14 @@ export function Overview() {
             ? 'Swipe can issue invoices for this account. It cannot move your money.'
             : 'Swipe cannot issue invoices yet. Finish setting up.'}
         </p>
-        <Link href="/dashboard/add-money" className="btn btn-quiet btn-small">
-          <Icon name="plus" size={18} /> Add money
-        </Link>
+        <div className="ov-account-do">
+          <Link href="/dashboard/send" className="btn btn-primary btn-small">
+            <Icon name="arrow" size={18} /> Send money
+          </Link>
+          <Link href="/dashboard/add-money" className="btn btn-quiet btn-small">
+            <Icon name="plus" size={18} /> Add money
+          </Link>
+        </div>
         <a
           className="textlink"
           href={accountUrl(business.account)}

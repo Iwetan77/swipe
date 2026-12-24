@@ -444,6 +444,11 @@ export default async function Home() {
                 naira bank transfer, or USDC from a Stellar wallet. It arrives as dollars, and they
                 carry on paying.
               </Question>
+              <Question q="How do I take money out?">
+                Send it to any Stellar wallet that holds USDC, or to another Swipe account by its
+                link or code. It arrives in seconds. Cashing out to a Nigerian bank is a preview for
+                now.
+              </Question>
               <Question q="What does it cost?">
                 Nothing. Swipe pays every network fee, for you and for whoever pays you.
               </Question>

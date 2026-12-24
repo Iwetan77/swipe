@@ -9,7 +9,7 @@ import { SwipeMark } from '@/components/swipe-mark'
 import { api, SwipeApiError } from '@/lib/api'
 import { shortAddress } from '@/lib/format'
 import { useBusiness } from '@/lib/session'
-import { addInvoicingKey, createWallet } from '@/lib/wallet'
+import { addInvoicingKey, createShopWallet } from '@/lib/wallet'
 import './start.css'
 
 type Step = 'name' | 'account' | 'invoicing' | 'done'
@@ -37,7 +37,7 @@ export function Start() {
     try {
       setStep('account')
       setBusy('Use your fingerprint or face to make the business account…')
-      const wallet = await createWallet(name.trim())
+      const wallet = await createShopWallet(name.trim())
       setAccount(wallet.contractId)
 
       setBusy('Registering your business…')

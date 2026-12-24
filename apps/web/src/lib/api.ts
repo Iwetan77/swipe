@@ -78,10 +78,19 @@ export interface NairaPayment {
   expires_at: string
 }
 
+/** Who an address belongs to. */
+export interface Recipient {
+  account: string
+  kind: 'swipe' | 'stellar'
+  name: string | null
+}
+
 export interface Coin {
   id: string
   symbol: string
   chain: string
+  network: string
+  logo: string | null
   price: number
 }
 
@@ -99,7 +108,7 @@ export interface Topup {
   status: 'waiting' | 'arriving' | 'review' | 'crediting' | 'credited' | 'refunded' | 'expired'
   live: boolean
   amount: string
-  coin?: { symbol: string; chain: string }
+  coin?: { symbol: string; chain: string; network?: string; logo?: string | null }
   send?: string
   address?: string
   memo?: string | null

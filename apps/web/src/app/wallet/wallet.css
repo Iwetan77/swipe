@@ -58,3 +58,13 @@
   color: var(--ink-2);
   font-size: 15px;
 }
+
+.wallet-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.wallet-tabs button {
+  justify-content: center;
+  min-height: 44px;
+}

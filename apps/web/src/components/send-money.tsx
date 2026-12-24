@@ -1,0 +1,237 @@
+'use client'
+
+import { Icon } from '@swipe/ui'
+import { useEffect, useId, useState } from 'react'
+import { api, type Recipient, SwipeApiError } from '@/lib/api'
+import { dollars, shortAddress, txUrl } from '@/lib/format'
+import { AccountNotOpened, sendDollars, type Wallet } from '@/lib/wallet'
+import { Wallet as WalletIcon } from './icons'
+import { SwipeToPay } from './swipe'
+import './send-money.css'
+
+type Look = { address: string; who?: Recipient; problem?: string }
+
+const good = (amount: string) => /^\d{1,7}(\.\d{1,2})?$/.test(amount) && Number(amount) > 0
+
+/** An address on its own, or one inside a link from someone's Receive screen. */
+export function readAddress(typed: string): string {
+  const inLink = /[?&]to=([A-Z0-9]+)/.exec(typed)?.[1]
+  return inLink ?? typed.trim()
+}
+
+const nameOf = (r: Recipient) =>
+  r.name ?? `${r.kind === 'swipe' ? 'Swipe account' : 'Stellar wallet'} ${shortAddress(r.account)}`
+
+/**
+ * Send dollars out of an account: to a shop, a friend's Swipe account or any Stellar wallet. Who
+ * they are shows before anything is signed, because nobody can take this back.
+ */
+export function SendMoney({
+  account,
+  balance,
+  open,
+  to: startTo = '',
+  onSent,
+  onShort,
+}: {
+  account: string
+  /** What the account holds, as "12.5"; null while it loads. */
+  balance: string | null
+  /** Opens the account with the owner's passkey. */
+  open: () => Promise<Wallet>
+  to?: string
+  onSent?: () => void
+  /** Takes the person to where they can add money. */
+  onShort?: () => void
+}) {
+  const id = useId()
+  const [typed, setTyped] = useState(startTo)
+  const [amount, setAmount] = useState('')
+  const [look, setLook] = useState<Look | null>(null)
+  const [phase, setPhase] = useState<'idle' | 'busy' | 'done'>('idle')
+  const [step, setStep] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const [sent, setSent] = useState<{ amount: string; who: string; hash: string } | null>(null)
+  const address = readAddress(typed)
+
+  // Who is there, a moment after the typing stops.
+  useEffect(() => {
+    setLook(null)
+    if (address.length < 20) return
+    let gone = false
+    const t = setTimeout(() => {
+      api<Recipient>(`/v1/recipients/${encodeURIComponent(address)}`).then(
+        (who) =>
+          !gone &&
+          setLook(
+            who.account === account
+              ? { address, problem: 'That is your own account.' }
+              : { address, who },
+          ),
+        (err) =>
+          !gone &&
+          setLook({
+            address,
+            problem:
+              err instanceof SwipeApiError
+                ? err.message
+                : 'Could not check that address. Try again.',
+          }),
+      )
+    }, 300)
+    return () => {
+      gone = true
+      clearTimeout(t)
+    }
+  }, [address, account])
+
+  const who = look?.address === address ? look.who : undefined
+  const short = balance !== null && good(amount) && Number(amount) > Number(balance)
+
+  async function send() {
+    if (!who || !good(amount)) return
+    setError(null)
+    setPhase('busy')
+    setStep('Opening your account…')
+    try {
+      const wallet = await open()
+      const hash = await sendDollars(wallet, { to: address, amount }, setStep)
+      setPhase('done')
+      setSent({ amount, who: nameOf(who), hash })
+      onSent?.()
+    } catch (err) {
+      setPhase('idle')
+      setError(words(err))
+      onSent?.()
+    }
+  }
+
+  function again() {
+    setSent(null)
+    setPhase('idle')
+    setTyped('')
+    setAmount('')
+  }
+
+  if (sent)
+    return (
+      <div className="sendm">
+        <div className="sendm-done" role="status">
+          <span className="sendm-tick" aria-hidden="true">
+            <Icon name="check" size={26} />
+          </span>
+          <p>
+            <strong>${dollars(sent.amount)} sent.</strong> {sent.who} has it now.{' '}
+            <a href={txUrl(sent.hash)} target="_blank" rel="noreferrer">
+              Proof
+            </a>
+          </p>
+        </div>
+        <button type="button" className="btn btn-quiet btn-block" onClick={again}>
+          Send more
+        </button>
+      </div>
+    )
+
+  return (
+    <div className="sendm">
+      <div className="field">
+        <label htmlFor={`${id}-to`}>Who to?</label>
+        <input
+          id={`${id}-to`}
+          value={typed}
+          onChange={(e) => setTyped(e.target.value)}
+          placeholder="Paste their link or address"
+          autoComplete="off"
+          autoCapitalize="none"
+          spellCheck={false}
+          disabled={phase === 'busy'}
+          aria-describedby={`${id}-who`}
+        />
+        <p className="sendm-who" id={`${id}-who`} aria-live="polite">
+          {who ? (
+            <span className="sendm-found">
+              {who.kind === 'swipe' ? <Icon name="user" size={18} /> : <WalletIcon size={18} />}{' '}
+              {nameOf(who)}
+            </span>
+          ) : look?.problem ? (
+            <span className="error">{look.problem}</span>
+          ) : address.length >= 20 ? (
+            'Checking who that is…'
+          ) : (
+            'A Swipe account or any Stellar wallet that takes USDC.'
+          )}
+        </p>
+      </div>
+
+      <div className="sendm-amount">
+        <div className="sendm-amount-top">
+          <label htmlFor={`${id}-amount`}>How much?</label>
+          {balance !== null && Number(balance) >= 0.01 ? (
+            <button
+              type="button"
+              onClick={() => setAmount((Math.floor(Number(balance) * 100) / 100).toFixed(2))}
+              disabled={phase === 'busy'}
+            >
+              All of it
+            </button>
+          ) : null}
+        </div>
+        <div className="sendm-amount-box">
+          <span aria-hidden="true">$</span>
+          <input
+            id={`${id}-amount`}
+            inputMode="decimal"
+            value={amount}
+            onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ''))}
+            placeholder="0"
+            autoComplete="off"
+            disabled={phase === 'busy'}
+          />
+        </div>
+        {short ? (
+          <p className="sendm-short">
+            You have ${dollars(balance ?? '0')}.
+            {onShort ? (
+              <button type="button" onClick={onShort}>
+                Add money
+              </button>
+            ) : null}
+          </p>
+        ) : null}
+      </div>
+
+      <SwipeToPay
+        label={good(amount) ? `Swipe to send $${dollars(amount)}` : 'Swipe to send'}
+        hint="Let go to send"
+        verb="send this money"
+        busyLabel={step}
+        doneLabel="Sent"
+        phase={phase}
+        disabled={!who || !good(amount) || short}
+        onCommit={send}
+      />
+      {error ? (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      ) : (
+        <p className="hint">It can’t be taken back, so check who it’s going to. No fees.</p>
+      )}
+    </div>
+  )
+}
+
+function words(err: unknown): string {
+  if (err instanceof SwipeApiError)
+    // No answer is not a no: the money may have gone.
+    return err.status >= 500
+      ? 'We couldn’t confirm that. Check your balance before you try again.'
+      : err.message
+  if (err instanceof AccountNotOpened) return err.message
+  const e = err as Error
+  if (/NotAllowed|abort|cancel/i.test(`${e?.name} ${e?.message}`))
+    return 'The passkey was cancelled. Nothing was sent.'
+  console.warn('send failed', err)
+  return 'We couldn’t confirm that. Check your balance before you try again.'
+}
