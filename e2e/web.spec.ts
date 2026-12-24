@@ -579,14 +579,26 @@ test('charge takes a payment, checkout pays by swipe, tape updates live', async 
   await deskPage.goto('/dashboard/payouts')
   await expect(deskPage.getByText('No payouts yet')).toBeVisible()
   await deskPage.getByRole('link', { name: 'New payout' }).click()
-  await deskPage.getByLabel('Name (for you)').fill('Weekend helpers')
-  await deskPage
-    .getByLabel('Who to pay')
-    .fill(`address,amount,note\n${payee},0.25,Tunde (Saturday)\n${noTrust},0.10,New helper`)
+  await deskPage.getByLabel('What’s it for?').fill('Weekend helpers')
+  // One person typed in: the page says whose address it is before anyone is paid.
+  const tunde = deskPage.locator('.payee').first()
+  await tunde.getByLabel('Name').fill('Tunde (Saturday)')
+  await tunde.getByLabel('Address').fill(payee)
+  await tunde.getByLabel('Amount').fill('0.25')
+  await expect(tunde.locator('.payee-who')).toBeVisible()
+  // The rest from a file, which takes the empty strip's place.
+  await deskPage.locator('.ponew input[type="file"]').setInputFiles({
+    name: 'helpers.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from(`name,address,amount\nNew helper,${noTrust},0.10\n`),
+  })
+  await expect(deskPage.locator('.payee')).toHaveCount(2)
+  await expect(deskPage.locator('.payee').nth(1).getByLabel('Name')).toHaveValue('New helper')
+  await expect(deskPage.locator('.payee-note')).toContainText('no Stellar account')
   await expect(deskPage.locator('.ponew-total')).toContainText('2 people')
   await expect(deskPage.locator('.ponew-total strong')).toHaveText('$0.35')
   await deskPage.screenshot({ path: `${SHOTS}/payout-new-1440.png`, fullPage: true })
-  await deskPage.getByRole('button', { name: 'Check the list' }).click()
+  await deskPage.getByRole('button', { name: 'Check and pay' }).click()
   await expect(deskPage.locator('.podoc-status')).toHaveText('Not sent')
   await deskPage.screenshot({ path: `${SHOTS}/payout-draft-1440.png`, fullPage: true })
   // Made at the desk, signed on the phone that holds the passkey.
