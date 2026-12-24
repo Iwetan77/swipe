@@ -250,7 +250,9 @@ export function Checkout({ id, askedBy }: { id: string; askedBy?: AskedBy }) {
                 ))}
               </fieldset>
             ) : null}
-            {way === 'dollars' && hasWallet && balance !== null && view.asset === 'USDC' ? (
+            {/* Drawn before the amount is known: arriving late, it would push the swipe bar out
+                from under the finger. */}
+            {way === 'dollars' && hasWallet && view.asset === 'USDC' ? (
               <Link
                 className="pay-balance"
                 href="/wallet?do=withdraw"
@@ -261,9 +263,11 @@ export function Checkout({ id, askedBy }: { id: string; askedBy?: AskedBy }) {
                   Your balance
                   <small>Move it or add more</small>
                 </span>
-                <strong>
-                  $<Odometer value={dollars(balance)} />
-                </strong>
+                {balance !== null ? (
+                  <strong>
+                    $<Odometer value={dollars(balance)} />
+                  </strong>
+                ) : null}
                 <Icon name="chevron" size={16} />
               </Link>
             ) : null}
