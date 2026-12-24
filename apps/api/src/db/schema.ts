@@ -22,6 +22,8 @@ export const businesses = sqliteTable('businesses', {
   invoicingRuleId: integer('invoicing_rule_id'),
   webhookUrl: text('webhook_url'),
   webhookSecret: text('webhook_secret').notNull(),
+  /** The colour customers see where they pay, as #rrggbb; null for Swipe's own. */
+  brandColor: text('brand_color'),
   createdAt: integer('created_at').notNull(),
 })
 

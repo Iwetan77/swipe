@@ -160,7 +160,7 @@ export interface CheckoutView {
   paid_at: string | null
   paid_tx: string | null
   invoice_id: string
-  business: { name: string; account: string }
+  business: { name: string; account: string; brand_color: string | null }
   /** Back to the app that sent the customer: after paying (set once paid), or giving up. */
   success_url: string | null
   cancel_url: string | null
@@ -249,6 +249,8 @@ export interface Business {
   activated: boolean
   invoicing_key: string
   webhook_url: string | null
+  /** The colour customers see where they pay, as #rrggbb; null for Swipe's own. */
+  brand_color: string | null
 }
 
 /** One address that takes payments from any number of people. */
@@ -277,7 +279,7 @@ export interface PublicLink {
   asset: Intent['asset']
   ask_name: boolean
   active: boolean
-  business: { name: string }
+  business: { name: string; brand_color: string | null }
 }
 
 /** A secret key for one of the business's own apps. */

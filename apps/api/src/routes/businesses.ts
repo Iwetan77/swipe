@@ -24,6 +24,12 @@ const AppKey = z.object({ name: z.string().trim().min(1).max(60) })
 const Update = z.object({
   webhook_url: z.url().nullable().optional(),
   name: z.string().trim().min(1).max(80).optional(),
+  brand_color: z
+    .string()
+    .regex(/^#[0-9a-f]{6}$/i, 'Give the colour as #rrggbb.')
+    .toLowerCase()
+    .nullable()
+    .optional(),
 })
 
 export function businessRoutes(deps: Deps) {
@@ -140,6 +146,7 @@ export function businessRoutes(deps: Deps) {
       .set({
         ...(body.webhook_url !== undefined ? { webhookUrl: body.webhook_url } : {}),
         ...(body.name ? { name: body.name } : {}),
+        ...(body.brand_color !== undefined ? { brandColor: body.brand_color } : {}),
       })
       .where(eq(businesses.id, b.id))
     const [updated] = await deps.db.select().from(businesses).where(eq(businesses.id, b.id))
@@ -202,5 +209,6 @@ function businessJson(b: Env['Variables']['business']) {
     invoicing_rule_id: b.invoicingRuleId,
     invoicing_key: Keypair.fromSecret(b.invoicingSecret).publicKey(),
     webhook_url: b.webhookUrl,
+    brand_color: b.brandColor,
   }
 }

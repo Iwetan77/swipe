@@ -81,6 +81,8 @@ export interface Business {
   invoicing_rule_id: number | null
   invoicing_key: string
   webhook_url: string | null
+  /** The colour customers see where they pay, as `#rrggbb`; null for Swipe's own. */
+  brand_color: string | null
 }
 
 export interface Registration {
@@ -123,7 +125,7 @@ export interface CheckoutView {
   expires_at: string
   paid_at: string | null
   paid_tx: string | null
-  business: { name: string; account: string }
+  business: { name: string; account: string; brand_color: string | null }
   registry: string
   invoice_id: string
   /** Where to go once it's paid; null until then. */
@@ -376,7 +378,7 @@ export class Swipe {
 
   readonly business = {
     retrieve: () => this.call<Business>('GET', '/v1/business'),
-    update: (body: { name?: string; webhook_url?: string | null }) =>
+    update: (body: { name?: string; webhook_url?: string | null; brand_color?: string | null }) =>
       this.call<Business>('PATCH', '/v1/business', { body }),
     /** After adding the invoicing key's rule on-chain, tell Swipe its id. */
     activate: (ruleId: number) =>
