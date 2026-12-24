@@ -239,6 +239,25 @@ test('charge takes a payment, checkout pays by swipe, tape updates live', async 
   await expect(payPage.getByRole('heading', { name: 'Add money' })).toBeVisible()
   await expect(payPage.locator('.wallet .rcard-denom')).toHaveText('$6.75', { timeout: 30_000 })
   await payPage.screenshot({ path: `${SHOTS}/wallet-390.png`, fullPage: true })
+
+  // ---- It sends some on: refused where nobody is, delivered where the shop is ----
+  const shopAccount = await ownerPage.evaluate(
+    () => JSON.parse(localStorage.getItem('swipe.shops') as string)[0].contractId as string,
+  )
+  await payPage.getByRole('button', { name: 'Send', exact: true }).click()
+  const whoTo = payPage.getByLabel('Who to?')
+  await whoTo.fill('CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD2KM')
+  await expect(payPage.locator('.sendm-who')).toContainText('Money sent there is lost', {
+    timeout: 30_000,
+  })
+  await payPage.getByLabel('How much?').fill('1')
+  await expect(payPage.locator('.swipe')).toHaveAttribute('data-disabled', 'true')
+  await whoTo.fill(shopAccount)
+  await expect(payPage.locator('.sendm-found')).toContainText("Ada's Bakery", { timeout: 30_000 })
+  await payPage.screenshot({ path: `${SHOTS}/wallet-send-390.png`, fullPage: true })
+  await swipe(payPage)
+  await expect(payPage.getByText('$1.00 sent.')).toBeVisible({ timeout: 120_000 })
+  await expect(payPage.locator('.wallet .rcard-denom')).toHaveText('$5.75', { timeout: 30_000 })
   await deskPage.goto('/dashboard/payments')
   await deskPage.locator('.row').filter({ hasText: '$3.50' }).first().click()
   await expect(deskPage.getByText(/Paid in naira, ₦/)).toBeVisible()

@@ -28,6 +28,7 @@ const PROOFS: [kind: 'transactions' | 'rejections', key: string, claim: string][
     'A customer pays in naira (practice bank side), the shop gets USDC',
   ],
   ['transactions', 'moveTopup', 'Money added from another coin (practice coin side) lands as USDC'],
+  ['transactions', 'moveSend', 'An owner sends money to someone else, with no fee'],
   ['transactions', 'moveInvoicePaid', 'Someone else pays an invoice through a 24-hour link'],
   ['transactions', 'controlInsideLimit', 'A staff key pays inside its daily limit'],
   ['rejections', 'controlOverLimit', 'The same key goes over its limit'],

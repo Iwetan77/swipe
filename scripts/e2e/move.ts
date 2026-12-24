@@ -11,6 +11,7 @@
  *     final, Swipe pays the business the exact dollars on the chain, once;
  *   - money is added from another coin (practice on the coin side): the account gets the exact
  *     dollars, and the chain refuses to pay the same top-up twice;
+ *   - the owner sends money on, signed with their passkey, and only where someone is;
  *   - a naira cash-out runs through the off-ramp provider (the sandbox here: no money moves).
  */
 import '../lib/load-env.js'
@@ -22,6 +23,7 @@ import {
   createPasskeyAccount,
   creditOnce,
   ensureUsdc,
+  isSend,
   passkeyKit,
   preparePayout,
   signForAccount,
@@ -333,6 +335,38 @@ recordTx(
   'a top-up (practice coin side) credited to an account in USDC, once (Phase 6 gate)',
 )
 console.log(`  ${txUrl(adding.credit_tx)}`)
+
+// ---------------------------------------------------------------------------------------------
+step('the owner sends $0.30 to someone, signed with their passkey')
+const heldBySome = () => tokenBalance(contracts.usdc, payer.contractId, sponsor.publicKey())
+const [shopHad, theyHad] = [await held(), await heldBySome()]
+const terms = { from: biz.contractId, to: payer.contractId, amount: 3_000_000n }
+const prep = await call<{ func: string; auth: string[]; latest_ledger: number }>(
+  '/v1/sends/prepare',
+  { json: { account: terms.from, to: terms.to, amount: '0.30' } },
+)
+const sendFunc = xdr.HostFunction.fromXdr(prep.func, 'base64')
+const sendAuth = prep.auth.map((a) => xdr.SorobanAuthorizationEntry.fromXdr(a, 'base64'))
+check(isSend(sendFunc, sendAuth, terms), 'what comes back to sign is exactly that send')
+check(!isSend(sendFunc, sendAuth, { ...terms, amount: 3_000_001n }), 'and no other amount')
+const sendSigned = await signForAccount(bizKit, terms.from, sendAuth, prep.latest_ledger + 60)
+const carried = await call<{ hash: string }>('/v1/relay', {
+  json: { func: prep.func, auth: sendSigned.map((e) => e.toXdr('base64')) },
+})
+check((await heldBySome()) - theyHad === 3_000_000n, 'they hold $0.30 more')
+check(shopHad - (await held()) === 3_000_000n, 'the shop holds $0.30 less, and paid no fee')
+const nowhere = await fetch(`${api.url}/v1/sends/prepare`, {
+  method: 'POST',
+  headers: { 'content-type': 'application/json' },
+  body: JSON.stringify({
+    account: terms.from,
+    to: 'CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD2KM',
+    amount: '0.30',
+  }),
+})
+check(nowhere.status === 422, 'a send to an address where nobody is gets refused')
+recordTx('moveSend', carried.hash, 'the owner sends USDC to another account (Phase 6 gate)')
+console.log(`  ${txUrl(carried.hash)}`)
 
 // ---------------------------------------------------------------------------------------------
 step('a naira cash-out through the off-ramp provider')
