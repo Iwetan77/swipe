@@ -2,7 +2,7 @@
 
 import { Odometer } from '@swipe/ui'
 import Link from 'next/link'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { AddMoney } from '@/components/add-money'
 import { RechargeCard } from '@/components/card'
 import { CoinBurst } from '@/components/coin-burst'
@@ -42,10 +42,23 @@ export function WalletPage() {
     }
   }, [])
 
+  // Money landed, however it came: the balance rolls up to it and the coins go off together.
+  const held = useRef<bigint | null>(null)
+  const asked = useRef(0)
+  const heard = useRef(0)
   const look = useCallback(async () => {
     if (!account) return
-    const b = await api<{ amount: string }>(`/v1/accounts/${account}/balance`).catch(() => null)
-    if (b) setBalance(b.amount)
+    const turn = ++asked.current
+    const b = await api<{ amount: string; units: string }>(`/v1/accounts/${account}/balance`).catch(
+      () => null,
+    )
+    // An answer overtaken by a later one is old news.
+    if (!b || turn < heard.current) return
+    heard.current = turn
+    const had = held.current
+    held.current = BigInt(b.units)
+    setBalance(b.amount)
+    if (had !== null && held.current > had) setLanded(true)
   }, [account])
   useEffect(() => {
     void look()
@@ -53,12 +66,15 @@ export function WalletPage() {
     return () => clearInterval(t)
   }, [look])
 
-  const added = useCallback(() => {
-    setLanded(true)
+  useEffect(() => {
+    if (!landed) return
+    // On a small phone the balance may be off the top by now.
+    const card = document.querySelector('.wallet .rcard')
+    if (card && card.getBoundingClientRect().top < 0) card.scrollIntoView({ block: 'center' })
     // Ready for the next one: the burst goes off when this turns true.
-    setTimeout(() => setLanded(false), 3000)
-    void look()
-  }, [look])
+    const t = setTimeout(() => setLanded(false), 3000)
+    return () => clearTimeout(t)
+  }, [landed])
 
   async function make() {
     setBusy(true)
@@ -133,7 +149,7 @@ export function WalletPage() {
             </fieldset>
             <h2>{DO[tab]}</h2>
             {!account ? null : tab === 'add' ? (
-              <AddMoney account={account} onAdded={added} />
+              <AddMoney account={account} onAdded={look} />
             ) : tab === 'out' ? (
               <Withdraw
                 account={account}
