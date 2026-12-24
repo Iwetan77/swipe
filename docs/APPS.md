@@ -91,6 +91,13 @@ Ask instead: `await swipe.paymentIntents.retrieve(id)`.
 | `swipe.paymentIntents.retrieve(id)` from your server   | Yes                                                                                                        |
 | `Swipe.open` in the page, or arriving at `success_url` | No. Anyone can run code in their own browser or type an address. Use it to decide what to show, then check |
 
+## In your colour
+
+The checkout page wears the business's colour, with its name and the price on top and a small
+"Powered by Swipe" at the bottom. Pick it in Settings, or set it with the business's own key:
+`await swipe.business.update({ brand_color: '#1d4ed8' })`. Any colour works: Swipe picks ink or
+paper for the words on it, so they stay readable.
+
 ## Why a window and not a frame
 
 - The customer's Swipe account is a passkey, and a passkey belongs to one address. Browsers block
