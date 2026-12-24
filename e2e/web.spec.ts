@@ -108,7 +108,7 @@ test('charge takes a payment, checkout pays by swipe, tape updates live', async 
   const swiped = async () =>
     `${await payPage.locator('.swipe').getAttribute('data-phase')} ${await payPage.locator('.swipe-under').textContent()}`
   console.log(`[customer] after the swipe: ${await swiped()}`)
-  await expect(payPage.locator('.paid-word')).toBeVisible({ timeout: 240_000 })
+  await expect(payPage.locator('.pay-paid')).toBeVisible({ timeout: 240_000 })
   await payPage.waitForTimeout(1200)
   await payPage.screenshot({ path: `${SHOTS}/checkout-paid-390.png` })
   await clinked(payPage)
@@ -163,7 +163,7 @@ test('charge takes a payment, checkout pays by swipe, tape updates live', async 
   await expect(nairaPage.getByText('Naira received')).toBeVisible()
   // With naira on its way, this charge can't also be paid in dollars.
   await expect(nairaPage.getByRole('button', { name: 'Dollars', exact: true })).toBeDisabled()
-  await expect(nairaPage.locator('.paid-word')).toBeVisible({ timeout: 120_000 })
+  await expect(nairaPage.locator('.pay-paid')).toBeVisible({ timeout: 120_000 })
   await expect(ownerPage.locator('.foil-wrap[data-scraped]')).toBeVisible({ timeout: 60_000 })
   await nairaPhone.close()
 
@@ -194,11 +194,15 @@ test('charge takes a payment, checkout pays by swipe, tape updates live', async 
   await balanceIs(payPage.locator('.pay-balance'), '13.75')
   await payPage.screenshot({ path: `${SHOTS}/checkout-balance-390.png`, fullPage: true })
   await swipe(payPage)
-  await expect(payPage.locator('.paid-word')).toBeVisible({ timeout: 240_000 })
+  await expect(payPage.locator('.pay-paid')).toBeVisible({ timeout: 240_000 })
   await balanceIs(payPage.locator('.pay-left'), '6.75')
   // Paid, and curious: the way to the home page.
-  await payPage.getByRole('link', { name: 'Visit Swipe’s home page' }).click()
-  await expect(payPage).toHaveURL(/:\d+\/$/)
+  const [front] = await Promise.all([
+    payPage.waitForEvent('popup'),
+    payPage.getByRole('link', { name: 'Powered by Swipe' }).click(),
+  ])
+  await expect(front).toHaveURL(/:\d+\/$/)
+  await front.close()
   await payPage.goto('/wallet')
   await expect(payPage.getByRole('heading', { name: 'Add money' })).toBeVisible()
   await balanceIs(payPage.locator('.wallet .rcard-denom'), '6.75')
@@ -284,7 +288,7 @@ test('charge takes a payment, checkout pays by swipe, tape updates live', async 
   const wide = await customer.newPage()
   await wide.setViewportSize({ width: 1440, height: 900 })
   await wide.goto(link as string)
-  await expect(wide.locator('.paid-word')).toBeVisible()
+  await expect(wide.locator('.pay-paid')).toBeVisible()
   await wide.screenshot({ path: `${SHOTS}/checkout-paid-1440.png` })
   const ownerPhone = await owner.newPage()
   await ownerPhone.goto('/dashboard')
@@ -479,7 +483,7 @@ test('charge takes a payment, checkout pays by swipe, tape updates live', async 
     if (silent++ > 0) await route.continue()
   })
   await swipe(payPage)
-  await expect(payPage.locator('.paid-word')).toBeVisible({ timeout: 240_000 })
+  await expect(payPage.locator('.pay-paid')).toBeVisible({ timeout: 240_000 })
   expect(silent).toBeGreaterThan(1)
   await payPage.unroute(rpcUrl)
 

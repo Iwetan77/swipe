@@ -1,6 +1,6 @@
 import { type ChildProcess, spawn } from 'node:child_process'
 import { type Browser, expect, type Page, test } from '@playwright/test'
-import { SHOTS, swipe, withPasskeyDevice } from './helpers.js'
+import { balanceIs, SHOTS, swipe, withPasskeyDevice } from './helpers.js'
 
 /*
  * Taking payments inside someone else's site. The example shop runs on its own address with an
@@ -68,6 +68,13 @@ test('an app and a payment link take payments', async ({ browser }) => {
 
   const owner = await newOwner(browser)
 
+  // ---- The page its customers pay on takes its colour ----
+  await owner.goto('/dashboard/settings')
+  await owner.getByRole('button', { name: 'Blue' }).click()
+  await owner.getByRole('button', { name: 'Save' }).click()
+  await expect(owner.getByText('Saved. Customers see it from now on.')).toBeVisible()
+  await owner.screenshot({ path: `${SHOTS}/settings-colour-1280.png` })
+
   // ---- The owner gives their shop a key and hears about payments ----
   await owner.goto('/')
   await owner.getByRole('link', { name: 'Get paid inside your app' }).click()
@@ -103,6 +110,7 @@ test('an app and a payment link take payments', async ({ browser }) => {
     page.getByRole('heading', { name: 'Finish paying in the Swipe window' }),
   ).toBeVisible()
   await expect(first.getByText('Swipe to pay $2.25')).toBeVisible()
+  await expect(first.locator('.pay')).toHaveCSS('background-color', 'rgb(29, 78, 216)')
   await first.getByRole('button', { name: 'Cancel' }).click()
   await expect(page.locator('#said')).toHaveText('No problem. Nothing was taken.')
   await expect(page.getByRole('heading', { name: /Finish paying/ })).toHaveCount(0)
@@ -163,7 +171,7 @@ test('an app and a payment link take payments', async ({ browser }) => {
   await small.getByRole('button', { name: 'Continue to pay $1.75' }).click()
   await expect(small.getByText('Swipe to pay $1.75')).toBeVisible()
   await swipe(small)
-  await expect(small.locator('.paid-word')).toBeVisible({ timeout: 240_000 })
+  await expect(small.locator('.pay-paid')).toBeVisible({ timeout: 240_000 })
 
   // It turns up on the open page by itself.
   await expect(owner.locator('.link-row')).toContainText('Ama', { timeout: 60_000 })
@@ -176,6 +184,32 @@ test('an app and a payment link take payments', async ({ browser }) => {
   await owner.goto('/developers')
   await expect(owner.locator('.dev-key')).toContainText('· used')
   await owner.screenshot({ path: `${SHOTS}/developers-390.png`, fullPage: true })
+
+  // ---- Someone new adds money first, without leaving the payment ----
+  const fresh = await browser.newContext(PHONE)
+  const kofi = await fresh.newPage()
+  await withPasskeyDevice(fresh, kofi)
+  await kofi.goto(url as string)
+  await kofi.getByLabel('Your name').fill('Kofi')
+  await kofi.getByRole('button', { name: 'Continue to pay $1.75' }).click()
+  await kofi.getByRole('button', { name: /^Add money/ }).click()
+  await expect(kofi.getByRole('heading', { name: 'Add money' })).toBeVisible({ timeout: 120_000 })
+  // It asks for what this payment needs.
+  await expect(kofi.getByLabel('How much?')).toHaveValue('1.75')
+  await kofi.getByRole('button', { name: '$5', exact: true }).click()
+  await kofi
+    .getByRole('button', { name: /Bitcoin/ })
+    .first()
+    .click()
+  await kofi.screenshot({ path: `${SHOTS}/checkout-add-money-390.png`, fullPage: true })
+  await kofi.getByRole('button', { name: 'Add with BTC' }).click()
+  await kofi.getByRole('button', { name: 'I’ve sent it' }).click({ timeout: 60_000 })
+  await expect(kofi.getByText('Your money is in. Swipe to pay.')).toBeVisible({ timeout: 120_000 })
+  await balanceIs(kofi.locator('.pay-balance'), '5.00')
+  await swipe(kofi)
+  await expect(kofi.locator('.pay-paid')).toBeVisible({ timeout: 240_000 })
+  await balanceIs(kofi.locator('.pay-left'), '3.25')
+  await fresh.close()
 
   // ---- Off means off ----
   await owner.goto('/dashboard/links')
