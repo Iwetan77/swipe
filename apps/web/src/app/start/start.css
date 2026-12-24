@@ -74,13 +74,13 @@
 }
 
 .steps li[data-state="done"] .step-mark {
-  border: 2px solid var(--ink);
+  border: 2px solid var(--edge);
   background: var(--green-bright);
   color: var(--ink);
 }
 
 .steps li[data-state="active"] .step-mark {
-  border: 2px solid var(--ink);
+  border: 2px solid var(--edge);
   background: var(--tang);
   color: var(--ink);
 }

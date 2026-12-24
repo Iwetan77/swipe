@@ -44,13 +44,13 @@
 
 .keys-tile:active {
   transform: translateY(3px);
-  box-shadow: 0 0 0 var(--ink);
+  box-shadow: 0 0 0 var(--lip-ink);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .keys-tile:hover {
     transform: translateY(-2px);
-    box-shadow: 0 5px 0 var(--ink);
+    box-shadow: 0 5px 0 var(--lip-ink);
   }
 }
 
@@ -60,7 +60,7 @@
   place-items: center;
   width: 42px;
   height: 42px;
-  border: 2px solid var(--ink);
+  border: 2px solid var(--edge);
   border-radius: 13px;
   background: var(--tang-soft);
   color: var(--ink);
@@ -117,7 +117,7 @@
 .keys-you .row-icon {
   background: var(--ink);
   color: var(--gold);
-  border-color: var(--ink);
+  border-color: var(--edge);
 }
 
 .keys-meter {
@@ -273,7 +273,7 @@
 }
 
 .keys-freezeall .swipe[data-tone="ink"] .swipe-thumb {
-  border-color: var(--ink);
+  border-color: var(--edge);
 }
 
 /* How keys work: three plain promises. */
@@ -436,7 +436,7 @@
   gap: 6px;
   justify-self: start;
   padding: 5px 12px;
-  border: 2px solid var(--ink);
+  border: 2px solid var(--edge);
   border-radius: 99px;
   background: var(--green-soft);
   color: var(--green);
@@ -607,7 +607,7 @@
 
 .keydetail-payees li {
   padding: 5px 10px;
-  border: 2px solid var(--ink);
+  border: 2px solid var(--edge);
   border-radius: 99px;
   background: var(--white);
   font-size: 13.5px;

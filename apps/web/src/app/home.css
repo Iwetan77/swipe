@@ -416,7 +416,7 @@
   padding: 32px;
   border: var(--outline);
   border-radius: 32px;
-  box-shadow: 0 7px 0 var(--ink);
+  box-shadow: 0 7px 0 var(--lip-ink);
   overflow: hidden;
 }
 
@@ -504,7 +504,7 @@
   flex: none;
   width: 54px;
   height: 54px;
-  border: 2px solid var(--ink);
+  border: 2px solid var(--edge);
   border-radius: 16px;
   background: var(--gold);
 }
@@ -556,7 +556,7 @@
   border: var(--outline);
   border-radius: var(--radius-card);
   background: var(--white);
-  box-shadow: 0 7px 0 var(--ink);
+  box-shadow: 0 7px 0 var(--lip-ink);
   transition: background-color 200ms var(--ease-out);
 }
 
@@ -584,7 +584,7 @@
   flex: none;
   width: 44px;
   height: 44px;
-  border: 2px solid var(--ink);
+  border: 2px solid var(--edge);
   border-radius: 14px;
   background: var(--gold);
 }
@@ -594,7 +594,7 @@
   flex: none;
   min-height: 44px;
   padding: 0 14px;
-  border: 2px solid var(--ink);
+  border: 2px solid var(--edge);
   border-radius: 12px;
   background: var(--white);
   font-size: 14px;
@@ -608,7 +608,7 @@
 .kdemo-freeze:active,
 .kdemo-approve:active:not([disabled]) {
   transform: translateY(2px);
-  box-shadow: 0 1px 0 var(--ink);
+  box-shadow: 0 1px 0 var(--lip-ink);
 }
 
 .kdemo-left {
@@ -628,7 +628,7 @@
 .kdemo-meter {
   display: block;
   height: 14px;
-  border: 2px solid var(--ink);
+  border: 2px solid var(--edge);
   border-radius: 99px;
   background: var(--cream);
   overflow: hidden;
@@ -695,7 +695,7 @@
 
 .kdemo-buy:active {
   transform: translateY(4px);
-  box-shadow: 0 1px 0 var(--ink);
+  box-shadow: 0 1px 0 var(--lip-ink);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -825,7 +825,7 @@
   border: var(--outline);
   border-radius: 28px;
   background: var(--white);
-  box-shadow: 0 7px 0 var(--ink);
+  box-shadow: 0 7px 0 var(--lip-ink);
 }
 
 .sheet-top {
@@ -900,12 +900,20 @@
   color: #8c2a02;
 }
 
+[data-look="dark"] .sheet-chip {
+  color: var(--green);
+}
+
+[data-look="dark"] .sheet li[data-ok="false"] .sheet-chip {
+  color: var(--tang-deep);
+}
+
 .sheet-total {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   padding-top: 16px;
-  border-top: 2.5px solid var(--ink);
+  border-top: 2.5px solid var(--edge);
   font-weight: 700;
 }
 
@@ -923,7 +931,7 @@
 
 .more div {
   padding: 16px 0;
-  border-top: 2px dashed var(--ink);
+  border-top: 2px dashed var(--edge);
 }
 
 .more dt {
@@ -1096,7 +1104,7 @@
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   padding: 12px 0;
-  border-top: 2px dashed var(--ink);
+  border-top: 2px dashed var(--edge);
   text-decoration: none;
 }
 

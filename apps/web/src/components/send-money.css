@@ -17,7 +17,7 @@
   align-items: center;
   gap: 8px;
   padding: 6px 12px;
-  border: 2px solid var(--ink);
+  border: 2px solid var(--edge);
   border-radius: 12px;
   background: var(--gold-soft);
   color: var(--ink);
@@ -154,7 +154,7 @@
   flex: none;
   width: 52px;
   height: 52px;
-  border: 2px solid var(--ink);
+  border: 2px solid var(--edge);
   border-radius: 50%;
   background: var(--green);
   color: #fff;

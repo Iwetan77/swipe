@@ -64,7 +64,7 @@
   flex: none;
   width: 48px;
   height: 48px;
-  border: 2px solid var(--ink);
+  border: 2px solid var(--edge);
   border-radius: 14px;
   background: var(--gold);
   color: #16120e;
@@ -167,7 +167,7 @@
 
 .out-preview {
   padding: 12px 14px;
-  border: 2px dashed var(--ink);
+  border: 2px dashed var(--edge);
   border-radius: 14px;
   background: var(--gold-soft);
   font-size: 15px;

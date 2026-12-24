@@ -137,7 +137,7 @@
   display: grid;
   gap: 4px;
   padding: 14px 16px;
-  border: 2.5px solid var(--ink);
+  border: 2.5px solid var(--edge);
   border-radius: var(--radius);
   background: var(--gold-soft);
   box-shadow: var(--lip-sm);
@@ -371,7 +371,7 @@
 
 @media (hover: hover) and (pointer: fine) {
   .pay-balance:hover {
-    border-color: var(--ink);
+    border-color: var(--edge);
   }
 }
 

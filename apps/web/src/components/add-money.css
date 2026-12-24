@@ -74,7 +74,7 @@
 
 .addm-quick button {
   min-height: 44px;
-  border: 2px solid var(--ink);
+  border: 2px solid var(--edge);
   border-radius: 12px;
   background: var(--white);
   color: var(--ink);
@@ -97,7 +97,7 @@
 }
 
 .addm-search:focus-visible {
-  border-color: var(--ink);
+  border-color: var(--edge);
   outline: none;
   box-shadow: 0 0 0 4px var(--tang-soft);
 }
@@ -128,7 +128,7 @@
 }
 
 .addm-coins li [aria-pressed="true"] {
-  border-color: var(--ink);
+  border-color: var(--edge);
   background: var(--gold);
 }
 
@@ -197,7 +197,7 @@
   align-items: center;
   gap: 10px;
   padding: 10px 14px;
-  border: 2px solid var(--ink);
+  border: 2px solid var(--edge);
   border-radius: 14px;
   background: var(--gold-soft);
   font-size: 15px;
@@ -252,7 +252,7 @@
   flex: none;
   width: 52px;
   height: 52px;
-  border: 2px solid var(--ink);
+  border: 2px solid var(--edge);
   border-radius: 50%;
   background: var(--green);
   color: #fff;
@@ -267,7 +267,7 @@
 @media (hover: hover) and (pointer: fine) {
   .addm-coins li button:hover,
   .addm-quick button:hover {
-    border-color: var(--ink);
+    border-color: var(--edge);
     background: var(--gold-soft);
   }
 

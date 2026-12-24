@@ -16,7 +16,7 @@
 }
 
 .coinl-letter {
-  border: 2px solid var(--ink);
+  border: 2px solid var(--edge);
   background: var(--gold);
   color: var(--ink);
   font-family: var(--display);
