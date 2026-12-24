@@ -1,5 +1,6 @@
 'use client'
 
+import { Icon } from '@swipe/ui'
 import { useRef, useState } from 'react'
 
 /** The samples as they work on this site: `api` is the Swipe API it runs on. */
@@ -10,6 +11,7 @@ const samples = (api: string) => {
   return [
     {
       name: 'Take a payment',
+      file: 'packages/sdk/src/client.ts',
       code: `import { Swipe } from '@swipe/sdk'
 
 const swipe = new Swipe({
@@ -37,6 +39,7 @@ payment.checkout_url`,
     },
     {
       name: 'Charge AI agents',
+      file: 'packages/sdk/src/protect.ts',
       code: `// One line puts a price on a route. An agent that calls it
 // gets a 402, pays $0.05 in USDC, and gets the answer.
 app.use('/report', swipe.protect('GET /report', '$0.05'))
@@ -57,6 +60,7 @@ WWW-Authenticate: Payment
     },
     {
       name: 'Pay as an agent',
+      file: 'packages/cli/src/pay.ts',
       code: `${local ? '' : `export SWIPE_API_URL=${api}\n\n`}# The key pays from the business account, inside its limits
 SWIPE_KEY=S... pnpm swipe pay ${shop}
 
@@ -75,6 +79,7 @@ over the limit for this period.`,
     },
     {
       name: 'Connect an MCP client',
+      file: 'packages/mcp/src/index.ts',
       code: `{
   "mcpServers": {
     "swipe": {
@@ -173,6 +178,15 @@ export function CodeTabs({ api }: { api: string }) {
           </pre>
         </div>
       </div>
+      <a
+        className="textlink codes-file"
+        href={`https://github.com/Iwetan77/swipe/blob/main/${sample.file}`}
+        target="_blank"
+        rel="noreferrer"
+      >
+        Read the code behind this: <span className="mono">{sample.file}</span>
+        <Icon name="external" size={16} />
+      </a>
     </div>
   )
 }
