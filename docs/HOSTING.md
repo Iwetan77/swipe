@@ -43,6 +43,7 @@ shown to anyone names the server the API runs on. Only Vercel's settings know it
    | Value                                                             | What to put                      |
    | ----------------------------------------------------------------- | -------------------------------- |
    | `SWIPE_SPONSOR_SECRET`, `PROXY_SECRET`                            | from step 1                      |
+   | `SWIPE_HELPERS` (optional)                                        | sent at once; 1 XLM each, 4      |
    | `WEB_URL`                                                         | `ADDRESS`                        |
    | `KEEP_AWAKE_URL`                                                  | the service's own Render address |
    | `BACKUP_ENDPOINT`, `BACKUP_BUCKET`, `BACKUP_KEY_ID`, `BACKUP_KEY` | from step 2                      |

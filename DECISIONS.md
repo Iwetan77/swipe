@@ -299,3 +299,12 @@ and no Solana library is needed.
 **Decision.** As the spec says; plain `pnpm -r` instead of Turbo.
 **Why.** Fewer moving parts for judges. Zero-setup database.
 **Cost.** No build caching; the repo is small enough not to need it.
+
+### 2026-12-24: Helper accounts, so people don't wait for each other
+
+**Decision.** Swipe opens a few helper accounts from its own (`SWIPE_HELPERS`, 4 by default) and
+spreads the transactions it sends between them. Swipe's account pays every fee with a fee bump.
+Work on any one account takes turns.
+**Why.** Stellar takes one transaction per account per ledger, so two shops charging in the same
+five seconds used to collide and one failed.
+**Cost.** Each helper keeps 1 XLM.
