@@ -10,6 +10,16 @@ snapshot:
   interval: 6h
   retention: 48h
 
+# Changes are still copied within seconds; only the tidying up in the bucket is slower than the
+# defaults, which list the bucket about 11,000 times a day. Backblaze's free plan allows 2,500, and
+# past that a restarted server can't fetch its database. These come to about 600.
+levels:
+  - interval: 10m
+  - interval: 1h
+  - interval: 6h
+l0-retention: 15m
+l0-retention-check-interval: 10m
+
 dbs:
   - path: ${DATABASE_PATH}
     replica:
