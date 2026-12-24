@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { clink } from '@/lib/clink'
 import { Coin } from './coin'
 
 const COUNT = 24
@@ -14,10 +15,10 @@ interface Piece {
 }
 
 /**
- * Money landing: coins jump out of the ticket, scatter and fall off the screen. It goes off when
+ * Money landing: coins jump out of the ticket, scatter, clink and fall off the screen. It goes off when
  * `paid` turns true while someone is watching, and never for a payment that was already there when
  * the page opened. It takes no clicks, says nothing to a screen reader (the ticket already does),
- * and stays still for anyone who asked for less motion.
+ * and keeps to the sound alone for anyone who asked for less motion.
  */
 export function CoinBurst({ paid, from }: { paid: boolean; from: string }) {
   const [pieces, setPieces] = useState<Piece[]>([])
@@ -27,7 +28,9 @@ export function CoinBurst({ paid, from }: { paid: boolean; from: string }) {
   useEffect(() => {
     const landed = paid && !was.current
     was.current = paid
-    if (!landed || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    if (!landed) return
+    clink(AFTER_MS)
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
     setPieces(Array.from({ length: COUNT }, (_, id) => ({ id, size: 24 + ((id * 17) % 5) * 9 })))
   }, [paid])
 
