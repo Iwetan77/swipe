@@ -20,6 +20,243 @@
   font-size: 20px;
 }
 
+.dlook {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 360px);
+  align-items: center;
+  justify-content: space-between;
+  gap: 40px 72px;
+  margin-bottom: 72px;
+  padding: 56px;
+  border-radius: 36px;
+  background: var(--night);
+  color: var(--on-night);
+  --focus: var(--gold);
+}
+
+.dlook-say {
+  display: grid;
+  gap: 28px;
+  min-width: 0;
+}
+
+.home .dlook h2 {
+  font-size: clamp(36px, 4.6vw, 62px);
+  line-height: 0.96;
+}
+
+.dlook-say > p {
+  max-width: 44ch;
+  margin-top: -12px;
+  color: var(--on-night-2);
+  font-size: 18px;
+}
+
+.dlook fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.dlook legend {
+  margin-bottom: 10px;
+  padding: 0;
+  font-weight: 650;
+}
+
+.dlook-colours > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.dlook-colours button {
+  width: 44px;
+  height: 44px;
+  border: 2px solid color-mix(in srgb, var(--on-night) 45%, transparent);
+  border-radius: 50%;
+}
+
+.dlook-colours [aria-pressed="true"] {
+  border-color: var(--night);
+  box-shadow: 0 0 0 3px var(--on-night);
+}
+
+.dlook-colours input {
+  width: 118px;
+  height: 44px;
+  padding: 0 14px;
+  border: 2px solid color-mix(in srgb, var(--on-night) 45%, transparent);
+  border-radius: 14px;
+  background: none;
+  color: var(--on-night);
+  font-family: var(--mono);
+  font-size: 16px;
+}
+
+.dlook-rest {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px 36px;
+}
+
+.dlook .seg {
+  border-color: color-mix(in srgb, var(--on-night) 45%, transparent);
+  background: none;
+}
+
+.dlook .seg button {
+  color: var(--on-night-2);
+}
+
+.dlook .seg [aria-pressed="true"] {
+  background: var(--on-night);
+  color: var(--night);
+}
+
+.dlook .dev-code {
+  border: 2px solid color-mix(in srgb, var(--on-night) 45%, transparent);
+  border-radius: 18px;
+}
+
+.dlook .dev-code pre {
+  white-space: pre-wrap;
+}
+
+/* The checkout page, small. Its colours are the look being tried, never this page's. */
+.dshow {
+  --act: var(--act-day);
+  --on-act: var(--on-act-day);
+  --sheet: #fffdf9;
+  --words: #16120e;
+  --quiet: #5a4d41;
+
+  overflow: hidden;
+  border-radius: 28px;
+  background: var(--brand);
+  color: var(--on-brand);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--on-night) 22%, transparent);
+  font-size: 14px;
+  transition: background-color 220ms var(--ease-out);
+}
+
+.dshow[data-theme="dark"] {
+  --act: var(--act-night);
+  --on-act: var(--on-act-night);
+  --sheet: #2a211a;
+  --words: #fff3e2;
+  --quiet: #cdbca7;
+}
+
+.dshow-top {
+  display: grid;
+  gap: 3px;
+  padding: 22px 22px 26px;
+}
+
+.dshow-leave {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 16px;
+  font-weight: 600;
+}
+
+.dshow-top strong {
+  font-weight: 650;
+  font-size: 50px;
+  line-height: 1.05;
+  letter-spacing: -0.045em;
+}
+
+.dshow-sheet {
+  display: grid;
+  gap: 16px;
+  padding: 20px 20px 18px;
+  border-radius: calc(var(--round) * 1.7) calc(var(--round) * 1.7) 0 0;
+  background: var(--sheet);
+  color: var(--words);
+  transition:
+    background-color 220ms var(--ease-out),
+    border-radius 220ms var(--ease-out);
+}
+
+.dshow-way {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 3px;
+  border: 1px solid color-mix(in srgb, var(--words) 24%, transparent);
+  border-radius: var(--round);
+  text-align: center;
+}
+
+.dshow-way > * {
+  padding: 9px 0;
+}
+
+.dshow-way b {
+  border-radius: max(0px, var(--round) - 4px);
+  background: var(--words);
+  color: var(--sheet);
+}
+
+.dshow-swipe {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 5px;
+  border-radius: calc(var(--round) * 1.25);
+  background: color-mix(in srgb, var(--act) 20%, var(--sheet));
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.dshow-swipe i {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: var(--round);
+  background: var(--act);
+  color: var(--on-act);
+}
+
+.dshow-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px solid color-mix(in srgb, var(--words) 13%, transparent);
+  color: var(--quiet);
+  font-size: 13px;
+}
+
+.dshow-row b {
+  display: block;
+  color: var(--words);
+  font-size: 14px;
+}
+
+.dshow-by {
+  --ink: var(--words);
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  margin-top: 14px;
+  color: var(--quiet);
+  font-size: 13px;
+}
+
+.dshow-by .mark {
+  --mark-size: 17px;
+
+  color: var(--words);
+}
+
 .dev-steps {
   display: grid;
   margin: 0;
@@ -180,6 +417,18 @@
 }
 
 @media (max-width: 860px) {
+  .dlook {
+    grid-template-columns: minmax(0, 1fr);
+    margin-bottom: 44px;
+    padding: 32px 22px;
+    border-radius: 28px;
+  }
+
+  .dshow {
+    width: min(100%, 360px);
+    margin: 0 auto;
+  }
+
   .dev-top {
     padding: 36px 0 44px;
   }

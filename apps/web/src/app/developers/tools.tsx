@@ -7,6 +7,8 @@ import { CopyValue } from '@/components/copy'
 import { type AppKey, api, type Business, SwipeApiError } from '@/lib/api'
 import { ago } from '@/lib/format'
 import { useBusiness } from '@/lib/session'
+import { FIRST_LOOK, type Look, lookCode, TryLook } from './look'
+import { Snippet } from './snippet'
 
 const said = (err: unknown) =>
   err instanceof SwipeApiError ? err.message : 'That didn’t work. Try again.'
@@ -14,28 +16,32 @@ const said = (err: unknown) =>
 /** The three steps, with the visitor's own keys and webhook in them once they're signed in. */
 export function Developers({ apiUrl }: { apiUrl: string }) {
   const business = useBusiness()
+  const [look, setLook] = useState(FIRST_LOOK)
   return (
-    <ol className="dev-steps">
-      <Step
-        title="Get a key"
-        text="Your server uses it to create payments. It can’t move your money, but keep it off web pages and out of apps people download."
-      >
-        {business ? <Keys /> : <SignIn loading={business === undefined} />}
-      </Step>
-      <Step
-        title="Add the button"
-        text="Checkout opens in a window over your page and closes once they’ve paid. It wears the look you give it, with a small “Powered by Swipe” at the bottom. Where a browser allows no window, the page goes to checkout and comes back."
-      >
-        <Code apiUrl={apiUrl} />
-      </Step>
-      <Step
-        title="Know when you’re paid"
-        text="Swipe calls your server when a payment lands, and keeps trying until it answers. Mark the order paid then: what the page hears is only a hint to look."
-      >
-        <Snippet name="On your server" code={HOOK} />
-        {business ? <Webhook business={business} /> : null}
-      </Step>
-    </ol>
+    <>
+      <TryLook look={look} onChange={setLook} />
+      <ol className="dev-steps">
+        <Step
+          title="Get a key"
+          text="Your server uses it to create payments. It can’t move your money, but keep it off web pages and out of apps people download."
+        >
+          {business ? <Keys /> : <SignIn loading={business === undefined} />}
+        </Step>
+        <Step
+          title="Add the button"
+          text="Checkout opens in a window over your page and closes once they’ve paid. Where a browser allows no window, the page goes to checkout and comes back."
+        >
+          <Code apiUrl={apiUrl} look={look} />
+        </Step>
+        <Step
+          title="Know when you’re paid"
+          text="Swipe calls your server when a payment lands, and keeps trying until it answers. Mark the order paid then: what the page hears is only a hint to look."
+        >
+          <Snippet name="On your server" code={HOOK} />
+          {business ? <Webhook business={business} /> : null}
+        </Step>
+      </ol>
+    </>
   )
 }
 
@@ -281,7 +287,7 @@ function Webhook({ business }: { business: Business }) {
   )
 }
 
-function Code({ apiUrl }: { apiUrl: string }) {
+function Code({ apiUrl, look }: { apiUrl: string; look: Look }) {
   const [site, setSite] = useState(apiUrl)
   // The page's own address is where swipe.js is served, which on a laptop isn't the API's.
   useEffect(() => setSite(window.location.origin), [])
@@ -311,7 +317,7 @@ const res = await fetch('${apiUrl}/v1/payment_intents', {
     description: 'Two meat pies',
     success_url: 'https://yoursite.com/thanks',
     metadata: { order: order.id },
-    appearance: { color: '#1d4ed8', theme: 'light', radius: 12 }, // your look, not ours
+    ${lookCode(look)},
   }),
 })
 const { checkout_url } = await res.json()`
@@ -338,31 +344,3 @@ const event = JSON.parse(body)
 if (event.type === 'payment_intent.paid') {
   await markPaid(event.data.metadata.order)
 }`
-
-/** Code to paste, with one press to copy it. */
-function Snippet({ name, code }: { name: string; code: string }) {
-  const [done, setDone] = useState(false)
-  return (
-    <figure className="dev-code">
-      <figcaption>
-        {name}
-        <button
-          type="button"
-          aria-label={`Copy the code: ${name.toLowerCase()}`}
-          onClick={async () => {
-            await navigator.clipboard.writeText(code)
-            setDone(true)
-            setTimeout(() => setDone(false), 1600)
-          }}
-        >
-          <Icon name={done ? 'check' : 'copy'} size={16} />
-          <span aria-live="polite">{done ? 'Copied' : 'Copy'}</span>
-        </button>
-      </figcaption>
-      {/* biome-ignore lint/a11y/noNoninteractiveTabindex: a long line scrolls, so the keyboard needs to reach it */}
-      <pre tabIndex={0}>
-        <code>{code}</code>
-      </pre>
-    </figure>
-  )
-}
