@@ -57,6 +57,43 @@ describe('reads from a shared RPC', () => {
     expect(s.asked()).toBe(1)
   })
 
+  it('asks again when no answer comes, or one stops halfway', async () => {
+    const never = (signal?: AbortSignal | null) =>
+      new Promise<never>((_, no) => {
+        signal?.addEventListener('abort', () => no(signal.reason))
+      })
+    let asked = 0
+    const get = retryReads(
+      async (_, init) => {
+        asked++
+        if (asked === 1) return never(init?.signal)
+        if (asked === 2)
+          return { ok: true, status: 200, text: () => never(init?.signal) } as unknown as Response
+        return new Response(good)
+      },
+      async () => {},
+      () => 20,
+    )
+    expect(await (await get('u', read)).text()).toBe(good)
+    expect(asked).toBe(3)
+  })
+
+  it('leaves a sent transaction to take as long as it takes', async () => {
+    let given: AbortSignal | null | undefined
+    const get = retryReads(
+      async (_, init) => {
+        given = init?.signal
+        await new Promise((r) => setTimeout(r, 40))
+        return new Response(good)
+      },
+      async () => {},
+      () => 5,
+    )
+    const send = { method: 'POST', body: '{"method":"sendTransaction"}' }
+    expect(await (await get('u', send)).text()).toBe(good)
+    expect(given).toBeUndefined()
+  })
+
   it('stops when whoever asked has given up', async () => {
     const s = scripted(new Error('aborted'))
     const signal = AbortSignal.abort()
