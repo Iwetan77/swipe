@@ -4,6 +4,8 @@
   display: inline-flex;
   align-items: flex-end;
   font-variant-numeric: tabular-nums;
+  /* Even-width figures set as tight as the headline would touch. */
+  letter-spacing: -0.015em;
 }
 
 /* Digit windows and separators share one height, so the amount sits on one baseline. */
@@ -12,7 +14,18 @@
   display: inline-block;
   height: 1em;
   line-height: 1;
-  overflow: hidden;
+  /* The window hides the reel above and below, never the sides: tightly set figures are wider
+     than their boxes, and would lose their edges. */
+  overflow-x: visible;
+  overflow-y: clip;
+}
+
+@supports not (overflow: clip) {
+  .odo-digit,
+  .odo-sep {
+    overflow: hidden;
+    letter-spacing: 0;
+  }
 }
 
 /* The reel moves a tenth of its height per step, settling with the app's spring. */
