@@ -2,8 +2,10 @@
 
 import { Icon } from '@swipe/ui'
 import { useCallback, useEffect, useState } from 'react'
+import { Moon, Sun } from '@/components/icons'
 import { PageHead, useShopBusiness } from '@/components/shell'
 import { accountUrl, shortAddress } from '@/lib/format'
+import { type Look, lookNow, setLook } from '@/lib/look'
 
 type NetworkName = 'testnet' | 'mainnet'
 
@@ -77,7 +79,7 @@ export function Settings() {
 
   return (
     <div className="settings">
-      <PageHead title="Settings" sub="Your business, and the network your payments run on." />
+      <PageHead title="Settings" sub="Your business, and how Swipe looks and runs." />
 
       <section className="panel" aria-labelledby="settings-business">
         <h2 id="settings-business">Business</h2>
@@ -106,6 +108,8 @@ export function Settings() {
           </div>
         </dl>
       </section>
+
+      <LookPicker />
 
       <section className="settings-net" aria-labelledby="settings-network">
         <h2 id="settings-network" className="settings-section">
@@ -198,5 +202,36 @@ export function Settings() {
         ) : null}
       </section>
     </div>
+  )
+}
+
+/** Light or dark, for this phone or computer. It changes the moment it's pressed. */
+function LookPicker() {
+  const [look, set] = useState<Look | null>(null)
+  useEffect(() => set(lookNow()), [])
+  return (
+    <section className="panel settings-look" aria-labelledby="settings-look">
+      <div>
+        <h2 id="settings-look">Look</h2>
+        <p className="settings-quiet">Saved on this device.</p>
+      </div>
+      {/* biome-ignore lint/a11y/useSemanticElements: two buttons in a row, not a form */}
+      <div className="seg" role="group" aria-labelledby="settings-look">
+        {(['light', 'dark'] as const).map((l) => (
+          <button
+            key={l}
+            type="button"
+            aria-pressed={look === l}
+            onClick={() => {
+              setLook(l)
+              set(l)
+            }}
+          >
+            {l === 'light' ? <Sun /> : <Moon />}
+            {l === 'light' ? 'Light' : 'Dark'}
+          </button>
+        ))}
+      </div>
+    </section>
   )
 }

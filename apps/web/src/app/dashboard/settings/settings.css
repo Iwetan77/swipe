@@ -51,7 +51,7 @@
 .settings-dot {
   width: 22px;
   height: 22px;
-  border: 2.5px solid var(--ink);
+  border: 2.5px solid var(--edge);
   border-radius: 50%;
   background: var(--white);
 }
@@ -96,4 +96,34 @@
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
+}
+
+/* Light or dark. */
+.settings-look {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px 20px;
+}
+
+.settings-look .settings-quiet {
+  margin: 2px 0 0;
+}
+
+.settings-look .seg {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.settings-look .seg button {
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  font-size: 15px;
+}
+
+@media (max-width: 460px) {
+  .settings-look {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
