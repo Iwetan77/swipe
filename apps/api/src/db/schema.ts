@@ -303,3 +303,26 @@ export const nairaPayments = sqliteTable('naira_payments', {
   createdAt: integer('created_at').notNull(),
   updatedAt: integer('updated_at').notNull(),
 })
+
+export const topups = sqliteTable('topups', {
+  id: text('id').primaryKey(),
+  account: text('account').notNull(),
+  method: text('method', { enum: ['crypto', 'naira'] }).notNull(),
+  provider: text('provider', { enum: ['near', 'daya', 'practice'] }).notNull(),
+  live: integer('live', { mode: 'boolean' }).notNull(),
+  /** Where the money goes in: the coin's one-time address, or the bank side's account id. */
+  ref: text('ref').notNull(),
+  memo: text('memo'),
+  /** What the person was shown, as JSON: the coin and amount, or the bank account and naira. */
+  details: text('details').notNull(),
+  /** USDC base units: expected at first, then what arrived. Only the second is ever credited. */
+  units: text('units').notNull(),
+  /** crediting: the money is final and Swipe is passing it on. credited: it is in the account. */
+  status: text('status', {
+    enum: ['waiting', 'arriving', 'review', 'crediting', 'credited', 'refunded', 'expired'],
+  }).notNull(),
+  creditTx: text('credit_tx'),
+  expiresAt: integer('expires_at').notNull(),
+  createdAt: integer('created_at').notNull(),
+  updatedAt: integer('updated_at').notNull(),
+})

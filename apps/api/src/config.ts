@@ -24,6 +24,12 @@ export const config = {
   /** This server's public address, if it should keep itself awake on a host that sleeps. */
   keepAwakeUrl: (process.env.KEEP_AWAKE_URL ?? '').replace(/\/$/, ''),
   sponsorSecret: process.env.SWIPE_SPONSOR_SECRET ?? '',
+  /** NEAR Intents (1Click): turns coins from other chains into USDC on Stellar. Mainnet only. */
+  near: {
+    apiKey: process.env.NEAR_INTENTS_API_KEY ?? '',
+    /** Swipe's NEAR Intents account, where a swap that fails is refunded. Needed to turn it on. */
+    refundAccount: process.env.NEAR_INTENTS_REFUND_ACCOUNT ?? '',
+  },
   /** Daya off-ramp. With all of url, key, customer and chain set, cash-outs go to Daya. */
   daya: {
     url: process.env.DAYA_API_URL ?? '',

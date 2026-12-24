@@ -18,6 +18,7 @@ import { payoutRoutes } from './routes/payouts.js'
 import { productRoutes } from './routes/products.js'
 import { relayRoutes } from './routes/relay.js'
 import { summaryRoutes } from './routes/summary.js'
+import { pickTopups, topupRoutes } from './routes/topups.js'
 import { type Facilitator, liveFacilitator, x402Routes } from './routes/x402.js'
 
 /** Live listeners per business, for the dashboard's tape (Server-Sent Events). */
@@ -75,6 +76,8 @@ export function createApp(
   app.route('/', dayaWebhookRoutes(deps))
   const naira = deps.naira === undefined ? pickNaira(deps.now) : deps.naira
   app.route('/', nairaRoutes(deps, naira))
+  const topups = deps.topups === undefined ? pickTopups(deps.now) : deps.topups
+  app.route('/', topupRoutes(deps, topups, naira))
   app.route('/', cctpRoutes(deps))
   app.route('/', summaryRoutes(deps))
   app.route('/', keyRoutes(deps))

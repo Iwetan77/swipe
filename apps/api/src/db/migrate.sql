@@ -218,3 +218,25 @@ CREATE TABLE IF NOT EXISTS naira_payments (
 );
 CREATE INDEX IF NOT EXISTS naira_payments_intent ON naira_payments (intent_id);
 CREATE INDEX IF NOT EXISTS naira_payments_status ON naira_payments (status);
+
+-- Money a person is adding to a Swipe account: a one-time address for a coin, or a one-time bank
+-- account for naira. Once it is final, Swipe credits the account in USDC (credit_tx), at most once.
+CREATE TABLE IF NOT EXISTS topups (
+  id TEXT PRIMARY KEY,
+  account TEXT NOT NULL,
+  method TEXT NOT NULL,
+  provider TEXT NOT NULL,
+  live INTEGER NOT NULL,
+  ref TEXT NOT NULL,
+  memo TEXT,
+  details TEXT NOT NULL,
+  units TEXT NOT NULL,
+  status TEXT NOT NULL,
+  credit_tx TEXT,
+  expires_at INTEGER NOT NULL,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL,
+  UNIQUE (provider, method, ref)
+);
+CREATE INDEX IF NOT EXISTS topups_account ON topups (account);
+CREATE INDEX IF NOT EXISTS topups_status ON topups (status);

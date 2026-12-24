@@ -8,6 +8,8 @@ import { warnIfDayaMismatch } from './daya-client.js'
 import { openDb } from './db/index.js'
 import { startNairaWorker } from './naira/worker.js'
 import { pickNaira } from './routes/naira.js'
+import { pickTopups } from './routes/topups.js'
+import { startTopupWorker } from './topup/worker.js'
 import { startUpkeep } from './upkeep.js'
 import { startCctpWatcher } from './watcher/cctp.js'
 import { startWatcher } from './watcher/index.js'
@@ -25,6 +27,7 @@ export function main() {
     publish: publisher(listeners),
     now: Date.now,
     naira: pickNaira(Date.now),
+    topups: pickTopups(Date.now),
     health: () => ({ network: network.name, ...watcher.state() }),
   }
   const watcher = startWatcher(deps, { intervalMs: config.watchIntervalMs })
@@ -32,6 +35,7 @@ export function main() {
   const worker = startWebhookWorker(deps)
   warnIfDayaMismatch()
   const naira = startNairaWorker(deps, deps.naira ?? null)
+  const topups = startTopupWorker(deps, deps.topups ?? null, deps.naira ?? null)
   // CCTP into Stellar is wired for testnet only, for now.
   const cctp =
     !isMainnet && config.cctpIntervalMs > 0
@@ -45,6 +49,7 @@ export function main() {
     watcher.stop()
     worker.stop()
     naira.stop()
+    topups.stop()
     cctp?.stop()
     upkeep?.stop()
     server.close()
