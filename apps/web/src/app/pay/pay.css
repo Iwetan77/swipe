@@ -307,6 +307,14 @@
     background: color-mix(in srgb, var(--act) 88%, var(--on-act));
   }
 
+  .pay :is(.addm-quick button, .addm-coins li button):not([aria-pressed="true"]):hover {
+    background: color-mix(in srgb, var(--act) 8%, var(--white));
+  }
+
+  .pay :is(.addm-quick, .addm-coins li) [aria-pressed="true"]:hover {
+    background: var(--act);
+  }
+
   .pay-powered:hover {
     color: var(--ink);
   }
