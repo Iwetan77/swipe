@@ -12,7 +12,7 @@ import { Qr } from '@/components/qr'
 import { SwipeToPay } from '@/components/swipe'
 import { SwipeMark } from '@/components/swipe-mark'
 import { api, type CheckoutView, type NairaPayment, SwipeApiError } from '@/lib/api'
-import { dollars, isTestnet, shortAddress, txUrl } from '@/lib/format'
+import { dollars, grouped, isTestnet, shortAddress, txUrl } from '@/lib/format'
 import { connectSaved, createWallet, savedWallet, signPayment, type Wallet } from '@/lib/wallet'
 import { AskSomeone, InvoiceDetails } from './invoice-parts'
 import { nairaSent, PayNaira } from './pay-naira'
@@ -301,7 +301,7 @@ export function Checkout({ id, askedBy }: { id: string; askedBy?: AskedBy }) {
                     <p>
                       Send exactly{' '}
                       <strong>
-                        {view.amount} {view.asset}
+                        {grouped(view.amount)} {view.asset}
                       </strong>{' '}
                       to this address. The address carries the invoice number, so the payment finds
                       this card by itself.
@@ -311,7 +311,7 @@ export function Checkout({ id, askedBy }: { id: string; askedBy?: AskedBy }) {
                     <CopyValue
                       label="Amount"
                       value={view.amount}
-                      display={`${view.amount} ${view.asset}`}
+                      display={`${grouped(view.amount)} ${view.asset}`}
                     />
                     <p className="hint">
                       {view.asset} issued by <span className="mono">{shortAddress(issuer)}</span>
