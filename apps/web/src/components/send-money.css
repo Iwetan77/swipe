@@ -29,6 +29,33 @@
   flex: none;
 }
 
+.sendm-how {
+  display: grid;
+  gap: 12px;
+  margin: 6px 0 0;
+  padding: 14px;
+  border: 2px dashed var(--hair);
+  border-radius: 14px;
+  color: var(--ink-2);
+  font-size: 15px;
+  list-style: none;
+}
+
+.sendm-how li {
+  display: flex;
+  gap: 12px;
+}
+
+.sendm-how svg {
+  flex: none;
+  margin-top: 1px;
+  color: var(--ink);
+}
+
+.sendm-how strong {
+  color: var(--ink);
+}
+
 .sendm-amount {
   display: grid;
   gap: 8px;

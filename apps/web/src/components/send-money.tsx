@@ -7,7 +7,7 @@ import { NotLooking } from '@/lib/focus'
 import { dollars, shortAddress, txUrl } from '@/lib/format'
 import { AccountNotOpened, sendDollars, type Wallet } from '@/lib/wallet'
 import { AmountField, goodAmount, isShort } from './amount-field'
-import { Wallet as WalletIcon } from './icons'
+import { Qr, Wallet as WalletIcon } from './icons'
 import { SwipeToPay } from './swipe'
 import './send-money.css'
 
@@ -106,6 +106,13 @@ export function SendMoney({
     }
   }
 
+  /** Not every browser lets a page read what was copied; then the box is ready to paste into. */
+  async function paste() {
+    const copied = await navigator.clipboard?.readText?.().catch(() => '')
+    if (copied) setTyped(copied.trim())
+    else document.getElementById(`${id}-to`)?.focus()
+  }
+
   function again() {
     setSent(null)
     setPhase('idle')
@@ -136,7 +143,14 @@ export function SendMoney({
   return (
     <div className="sendm">
       <div className="field">
-        <label htmlFor={`${id}-to`}>Who to?</label>
+        <div className="sendm-amount-top">
+          <label htmlFor={`${id}-to`}>Who to?</label>
+          {typed ? null : (
+            <button type="button" onClick={paste} disabled={phase === 'busy'}>
+              Paste
+            </button>
+          )}
+        </div>
         <input
           id={`${id}-to`}
           value={typed}
@@ -159,9 +173,34 @@ export function SendMoney({
           ) : address.length >= 20 ? (
             'Checking who that is…'
           ) : (
-            'A Swipe account or any Stellar wallet that takes USDC.'
+            'Their name shows here before you send.'
           )}
         </p>
+        {address ? null : (
+          <ul className="sendm-how">
+            <li>
+              <Qr size={20} />
+              <span>
+                <strong>They’re with you?</strong> They open My wallet, then Receive. Scan that code
+                with your camera.
+              </span>
+            </li>
+            <li>
+              <Icon name="external" size={20} />
+              <span>
+                <strong>Somewhere else?</strong> Ask them to share their link from Receive, and
+                paste it here.
+              </span>
+            </li>
+            <li>
+              <WalletIcon size={20} />
+              <span>
+                <strong>Not on Swipe?</strong> Paste the address of any Stellar wallet that takes
+                USDC.
+              </span>
+            </li>
+          </ul>
+        )}
       </div>
 
       <AmountField

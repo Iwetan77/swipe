@@ -69,6 +69,11 @@ export const Bank = (p: P) => (
     <path d="M3.5 9.5L12 4l8.5 5.5zM5.5 9.5v8M10 9.5v8M14 9.5v8M18.5 9.5v8M3.5 20h17M4.5 17.5h15" />
   </Svg>
 )
+export const Qr = (p: P) => (
+  <Svg {...p}>
+    <path d="M4.5 4.5h5v5h-5zM14.5 4.5h5v5h-5zM4.5 14.5h5v5h-5zM14.5 14.5h2v2M19.5 14.5v5h-5M12 5v3M12 12h.01M5 12h3M16 12h3.5" />
+  </Svg>
+)
 export const Plus = (p: P) => (
   <Svg {...p}>
     <path d="M12 5v14M5 12h14" />
