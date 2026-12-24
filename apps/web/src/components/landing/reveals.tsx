@@ -8,54 +8,85 @@ const STEP_MS = 80
 const DONE_MS = 2600
 
 /**
- * Sets off the landing page's entrances as each part is scrolled to, once. The page is drawn whole
- * by the server; only what is still below the screen is held back, and only once this script runs.
- * So nothing flashes, and nothing stays hidden without the script or for a visitor who asked for
- * less motion.
+ * Sets off the landing page's entrances as each part is scrolled to, whichever way the page is
+ * going: up from below on the way down, down from above on the way back. A part is put back to
+ * its start only once it has left the screen. The page is drawn whole by the server, and only
+ * what is off the screen is held back, once this script runs. So nothing flashes, and nothing
+ * stays hidden without the script or for a visitor who asked for less motion.
  */
 export function Reveals() {
   useEffect(() => {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    const timers: number[] = []
+    const parts = [...document.querySelectorAll<HTMLElement>('.home [data-reveal]')]
+    const timers = new Map<HTMLElement, number>()
+    const settle = (el: HTMLElement) => {
+      clearTimeout(timers.get(el))
+      el.removeAttribute('data-seen')
+      el.style.removeProperty('--d')
+    }
+    const above = (el: HTMLElement) => {
+      const at = el.getBoundingClientRect()
+      return at.top + at.bottom < innerHeight
+    }
+    // Held a little further out on the side it left by, so holding it can't bring it back in.
+    const hold = (el: HTMLElement) => {
+      settle(el)
+      el.style.setProperty('--from', above(el) ? '-1' : '1')
+      el.setAttribute('data-wait', '')
+    }
     const show = (els: HTMLElement[]) => {
-      els.forEach((el, i) => {
-        el.style.setProperty('--d', `${i * STEP_MS}ms`)
+      const waiting = els.filter((el) => el.hasAttribute('data-wait'))
+      const down = waiting.filter((el) => !above(el))
+      // Coming back up, the lowest is met first.
+      const up = waiting.filter(above).reverse()
+      for (const [group, from] of [
+        [down, 1],
+        [up, -1],
+      ] as const)
+        group.forEach((el, i) => {
+          el.style.setProperty('--from', String(from))
+          el.style.setProperty('--d', `${i * STEP_MS}ms`)
+        })
+      // The start position is drawn on the right side before anything sets off.
+      void document.body.offsetHeight
+      for (const el of waiting) {
         el.removeAttribute('data-wait')
         el.setAttribute('data-seen', '')
-        timers.push(
-          window.setTimeout(() => {
-            el.removeAttribute('data-seen')
-            el.style.removeProperty('--d')
-          }, DONE_MS),
+        timers.set(
+          el,
+          window.setTimeout(() => settle(el), DONE_MS),
         )
-      })
+      }
     }
-    const watch = (rootMargin: string) =>
+    const arriving = (rootMargin: string) =>
       new IntersectionObserver(
-        (entries, io) => {
-          const now = entries.filter((e) => e.isIntersecting).map((e) => e.target as HTMLElement)
-          for (const el of now) io.unobserve(el)
-          show(now)
-        },
+        (entries) =>
+          show(entries.filter((e) => e.isIntersecting).map((e) => e.target as HTMLElement)),
         { rootMargin },
       )
-    // A little way up the screen, so the entrance is seen. The footer can't scroll that far.
-    const inPage = watch('0px 0px -14% 0px')
-    const inFoot = watch('0px')
-    const held: HTMLElement[] = []
-    for (const el of document.querySelectorAll<HTMLElement>('.home [data-reveal]')) {
-      if (el.getBoundingClientRect().top < innerHeight) continue
-      el.setAttribute('data-wait', '')
-      held.push(el)
+    // A little way into the screen, so the entrance is seen. The footer can't scroll that far.
+    const inPage = arriving('-8% 0px -14% 0px')
+    const inFoot = arriving('0px')
+    const gone = new IntersectionObserver((entries) => {
+      for (const e of entries) if (!e.isIntersecting) hold(e.target as HTMLElement)
+    })
+    for (const el of parts) {
+      if (el.getBoundingClientRect().top >= innerHeight) hold(el)
+      gone.observe(el)
       ;(el.closest('footer') ? inFoot : inPage).observe(el)
     }
+    // Reached with the keyboard, a part shows at once, wherever it is on the screen.
+    const reached = (e: FocusEvent) => {
+      const el = (e.target as HTMLElement).closest<HTMLElement>('[data-wait]')
+      if (el) show([el])
+    }
+    document.addEventListener('focusin', reached)
     return () => {
-      inPage.disconnect()
-      inFoot.disconnect()
-      for (const t of timers) clearTimeout(t)
-      for (const el of held) {
+      document.removeEventListener('focusin', reached)
+      for (const io of [inPage, inFoot, gone]) io.disconnect()
+      for (const el of parts) {
+        settle(el)
         el.removeAttribute('data-wait')
-        el.removeAttribute('data-seen')
       }
     }
   }, [])
