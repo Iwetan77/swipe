@@ -205,12 +205,26 @@ function refusal(result: xdr.TransactionResult | undefined): string | undefined 
   return r?.type === 'txFeeBumpInnerFailed' ? r.innerResultPair.result.result.type : r?.type
 }
 
+/** Sent, but not seen in a ledger in time. It may still land: ask again with `txState`. */
+export class Unconfirmed extends Error {
+  constructor(readonly hash: string) {
+    super(`transaction ${hash} not found after 30s`)
+    this.name = 'Unconfirmed'
+  }
+}
+
+/** Where a transaction stands. `unknown`: not in any ledger the RPC remembers. */
+export async function txState(hash: string): Promise<'success' | 'failed' | 'unknown'> {
+  const { status } = await server().getTransaction(hash)
+  return status === 'SUCCESS' ? 'success' : status === 'FAILED' ? 'failed' : 'unknown'
+}
+
 /** Wait until a transaction is in a closed ledger. Throws ChainRejected if it failed there. */
 export async function waitFor(hash: string): Promise<{ ledger: number }> {
   const res = await server().pollTransaction(hash, { attempts: 30, sleepStrategy: () => 1000 })
   if (res.status === 'SUCCESS') return { ledger: res.ledger }
   if (res.status === 'FAILED') throw new ChainRejected(`failed on chain`, hash)
-  throw new Error(`transaction ${hash} not found after 30s`)
+  throw new Unconfirmed(hash)
 }
 
 /** The wasm hash (hex) a deployed contract runs, 'sac' for an asset contract, or null if none. */

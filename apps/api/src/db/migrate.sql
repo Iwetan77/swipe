@@ -240,3 +240,21 @@ CREATE TABLE IF NOT EXISTS topups (
 );
 CREATE INDEX IF NOT EXISTS topups_account ON topups (account);
 CREATE INDEX IF NOT EXISTS topups_status ON topups (status);
+
+-- Money a person is taking out of a Swipe account, to a bank or another network. The dollars leave
+-- in one transfer to Swipe's account (tx); pay_to carries this withdrawal's number.
+CREATE TABLE IF NOT EXISTS withdrawals (
+  id TEXT PRIMARY KEY,
+  account TEXT NOT NULL,
+  method TEXT NOT NULL,
+  live INTEGER NOT NULL,
+  pay_to TEXT NOT NULL UNIQUE,
+  details TEXT NOT NULL,
+  units TEXT NOT NULL,
+  status TEXT NOT NULL,
+  tx TEXT,
+  expires_at INTEGER NOT NULL,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS withdrawals_account ON withdrawals (account);

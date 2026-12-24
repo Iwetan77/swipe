@@ -20,6 +20,7 @@ import { relayRoutes } from './routes/relay.js'
 import { sendRoutes } from './routes/sends.js'
 import { summaryRoutes } from './routes/summary.js'
 import { pickTopups, topupRoutes } from './routes/topups.js'
+import { pickWithdraw, withdrawalRoutes } from './routes/withdrawals.js'
 import { type Facilitator, liveFacilitator, x402Routes } from './routes/x402.js'
 
 /** Live listeners per business, for the dashboard's tape (Server-Sent Events). */
@@ -80,6 +81,10 @@ export function createApp(
   const topups = deps.topups === undefined ? pickTopups(deps.now) : deps.topups
   app.route('/', topupRoutes(deps, topups, naira))
   app.route('/', sendRoutes(deps))
+  app.route(
+    '/',
+    withdrawalRoutes(deps, deps.withdraw === undefined ? pickWithdraw(deps.now) : deps.withdraw),
+  )
   app.route('/', cctpRoutes(deps))
   app.route('/', summaryRoutes(deps))
   app.route('/', keyRoutes(deps))

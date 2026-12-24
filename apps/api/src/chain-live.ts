@@ -30,6 +30,7 @@ import {
   solanaHead,
   submitSponsored,
   tokenBalance,
+  txState,
   wouldAccept,
 } from '@swipe/chain'
 import type { ChainPort } from './chain-port.js'
@@ -38,6 +39,7 @@ import { sponsorKeypair } from './config.js'
 /** The ChainPort that talks to Stellar. */
 export const liveChain: ChainPort = {
   contractWasm,
+  txState,
   sendTestDollars: (to, units) => sendTestDollars(sponsorKeypair(), to, units),
 
   async settleInvoice(terms) {

@@ -326,3 +326,22 @@ export const topups = sqliteTable('topups', {
   createdAt: integer('created_at').notNull(),
   updatedAt: integer('updated_at').notNull(),
 })
+
+export const withdrawals = sqliteTable('withdrawals', {
+  id: text('id').primaryKey(),
+  account: text('account').notNull(),
+  method: text('method', { enum: ['crypto', 'bank'] }).notNull(),
+  live: integer('live', { mode: 'boolean' }).notNull(),
+  /** Swipe's account with this withdrawal's number inside it. */
+  payTo: text('pay_to').notNull(),
+  /** What the person was shown, as JSON: the coin and address, or the bank and naira. */
+  details: text('details').notNull(),
+  units: text('units').notNull(),
+  /** waiting: not signed. sending: on its way to the chain. sent: the dollars have left the
+   * account. done: delivered. failed: the dollars never left. */
+  status: text('status', { enum: ['waiting', 'sending', 'sent', 'done', 'failed'] }).notNull(),
+  tx: text('tx'),
+  expiresAt: integer('expires_at').notNull(),
+  createdAt: integer('created_at').notNull(),
+  updatedAt: integer('updated_at').notNull(),
+})

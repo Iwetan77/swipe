@@ -24,6 +24,7 @@ export function fakeChain(overrides: Partial<ChainPort> = {}) {
     classicRecipient: async () => ({ exists: true, takesUsdc: true, needsMemo: false }),
     usdcOf: async () => 25_000_000n,
     contractWasm: async () => null,
+    txState: async () => 'unknown',
     sendTestDollars: recorded('sendTestDollars', { hash: 'h-faucet' }),
     readSpendKey: async () => null,
     readKeyRule: async () => null,

@@ -36,6 +36,8 @@ export interface ChainPort {
     func: xdr.HostFunction,
     auth: xdr.SorobanAuthorizationEntry[],
   ): Promise<{ hash: string; route: string; ledger?: number }>
+  /** Where a transaction stands on the chain. */
+  txState(hash: string): Promise<'success' | 'failed' | 'unknown'>
   /** Pay an open invoice from Swipe's own balance. Safe to repeat: it can be paid only once. */
   settleInvoice(terms: {
     merchant: string
