@@ -1,0 +1,187 @@
+import { type ChildProcess, spawn } from 'node:child_process'
+import { type Browser, expect, type Page, test } from '@playwright/test'
+import { SHOTS, swipe, withPasskeyDevice } from './helpers.js'
+
+/*
+ * Taking payments inside someone else's site. The example shop runs on its own address with an
+ * app key and a webhook, both set up on the Developers page.
+ */
+
+const SHOP = 'http://localhost:4100'
+const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 }
+
+let shop: ChildProcess | null = null
+const heard: string[] = []
+test.afterAll(() => {
+  shop?.kill('SIGTERM')
+})
+
+async function openShop(env: Record<string, string>) {
+  shop = spawn(process.execPath, ['--import', 'tsx', 'examples/shop/server.ts'], {
+    env: { ...process.env, ...env },
+    stdio: ['ignore', 'pipe', 'inherit'],
+  })
+  shop.stdout?.on('data', (c: Buffer) => heard.push(c.toString()))
+  await expect
+    .poll(
+      () =>
+        fetch(SHOP)
+          .then((r) => r.ok)
+          .catch(() => false),
+      { timeout: 30_000 },
+    )
+    .toBe(true)
+}
+
+/** Says where a page got stuck, if it did. */
+function tell(page: Page, who: string) {
+  page.on('console', (m) => {
+    if (m.type() === 'error') console.log(`[${who}] ${m.text()}`)
+  })
+  page.on('pageerror', (e) => console.log(`[${who}] page error: ${e.message}`))
+}
+
+async function newOwner(browser: Browser) {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } })
+  const page = await context.newPage()
+  tell(page, 'owner')
+  await withPasskeyDevice(context, page)
+  await page.goto('/start')
+  await page.getByLabel('Business name').fill('Corner Goods')
+  await page.getByRole('button', { name: 'Make my business account' }).click()
+  await expect(page.getByRole('heading', { name: /ready to take payments/ })).toBeVisible({
+    timeout: 240_000,
+  })
+  return page
+}
+
+test('an app and a payment link take payments', async ({ browser }) => {
+  // ---- Anyone can read the Developers page; a key takes an account ----
+  const visitor = await browser.newContext({ viewport: { width: 1440, height: 900 } })
+  const reading = await visitor.newPage()
+  await reading.goto('/')
+  await reading.getByRole('link', { name: 'Get paid inside your app' }).click()
+  await expect(reading.getByRole('link', { name: 'Make an account or sign in' })).toBeVisible()
+  await expect(reading.getByText('/swipe.js" async>')).toBeVisible()
+  await reading.screenshot({ path: `${SHOTS}/developers-1440.png`, fullPage: true })
+  await visitor.close()
+
+  const owner = await newOwner(browser)
+
+  // ---- The owner gives their shop a key and hears about payments ----
+  await owner.goto('/')
+  await owner.getByRole('link', { name: 'Get paid inside your app' }).click()
+  await owner.getByLabel('What will use it?').fill('My website')
+  await owner.getByRole('button', { name: 'Make a key' }).click()
+  const apiKey = await owner.locator('.dev-fresh .copy').getAttribute('data-value')
+  await owner.getByLabel('Webhook address').fill(`${SHOP}/webhooks/swipe`)
+  await owner.getByRole('button', { name: 'Save' }).click()
+  await expect(owner.getByRole('button', { name: 'Saved' })).toBeVisible()
+  await owner.getByRole('button', { name: 'Show the signing secret' }).click()
+  const secret = await owner
+    .locator('.copy')
+    .filter({ hasText: 'Signing secret' })
+    .getAttribute('data-value')
+  await owner.screenshot({ path: `${SHOTS}/developers-1280.png`, fullPage: true })
+  await openShop({
+    SWIPE_API_KEY: apiKey ?? '',
+    SWIPE_WEBHOOK_SECRET: secret ?? '',
+    SWIPE_URL: process.env.WEB_URL ?? '',
+    SWIPE_API_URL: process.env.API_URL ?? '',
+  })
+
+  // ---- A customer pays in a window over the shop, and never leaves it ----
+  const customer = await browser.newContext({ viewport: { width: 1280, height: 900 } })
+  const page = await customer.newPage()
+  tell(page, 'shop')
+  await page.goto(SHOP)
+  const [first] = await Promise.all([
+    page.waitForEvent('popup'),
+    page.getByRole('button', { name: 'Buy the mug' }).click(),
+  ])
+  await expect(
+    page.getByRole('heading', { name: 'Finish paying in the Swipe window' }),
+  ).toBeVisible()
+  await expect(first.getByText('Swipe to pay $2.25')).toBeVisible()
+  await first.getByRole('button', { name: 'Cancel' }).click()
+  await expect(page.locator('#said')).toHaveText('No problem. Nothing was taken.')
+  await expect(page.getByRole('heading', { name: /Finish paying/ })).toHaveCount(0)
+
+  const [pay] = await Promise.all([
+    page.waitForEvent('popup'),
+    page.getByRole('button', { name: 'Buy the tote' }).click(),
+  ])
+  tell(pay, 'checkout')
+  await withPasskeyDevice(customer, pay)
+  await expect(pay.getByText('Swipe to pay $1.50')).toBeVisible()
+  await page.screenshot({ path: `${SHOTS}/app-shop-1280.png` })
+  await pay.screenshot({ path: `${SHOTS}/app-window.png` })
+  await swipe(pay)
+  await expect(pay.getByRole('button', { name: 'Back to Corner Goods' })).toBeVisible({
+    timeout: 240_000,
+  })
+  await pay.screenshot({ path: `${SHOTS}/app-window-paid.png` })
+  await pay.waitForEvent('close')
+  await expect(page.locator('#said')).toHaveText('Thank you! Your canvas tote is on its way.')
+  await expect.poll(() => heard.join('')).toContain('paid by webhook')
+
+  // ---- A browser that allows no window goes to checkout and comes back ----
+  const phone = await browser.newContext(PHONE)
+  const small = await phone.newPage()
+  tell(small, 'phone')
+  await withPasskeyDevice(phone, small)
+  await small.addInitScript(() => {
+    window.open = () => null
+  })
+  await small.goto(SHOP)
+  await small.getByRole('button', { name: 'Buy the tote' }).click()
+  await expect(small.getByText('Swipe to pay $1.50')).toBeVisible()
+  await expect(small.getByRole('link', { name: 'Go back' })).toHaveAttribute('href', `${SHOP}/`)
+  await small.screenshot({ path: `${SHOTS}/app-redirect-390.png` })
+  await swipe(small)
+  await expect(small.locator('#said')).toHaveText('Thank you! Your canvas tote is on its way.', {
+    timeout: 240_000,
+  })
+  expect(small.url()).toMatch(/order=[0-9a-f]{8}&payment_intent=pi_/)
+
+  // ---- A payment link: made once, opened by a customer who says who they are ----
+  await owner.goto('/dashboard/links')
+  await owner.getByRole('link', { name: 'Make a link' }).click()
+  await owner.getByLabel('What’s it for?').fill('Pottery class')
+  await owner.getByLabel('How much?').fill('1.75')
+  await owner.getByLabel('Note for the customer (optional)').fill('Saturday, 10am. Clay included.')
+  await owner.screenshot({ path: `${SHOTS}/link-new-1280.png`, fullPage: true })
+  await owner.getByRole('button', { name: 'Make the link' }).click()
+  await expect(owner.getByRole('heading', { name: 'Pottery class' })).toBeVisible()
+  const url = await owner.locator('.copy[data-value]').getAttribute('data-value')
+  expect(url).toMatch(/\/l\/pottery-class-[a-z0-9]{6}$/)
+
+  await small.goto(url as string)
+  await expect(small).toHaveTitle('Pay Corner Goods · Swipe')
+  await small.getByLabel('Your name').fill('Ama')
+  await small.screenshot({ path: `${SHOTS}/link-390.png` })
+  await small.getByRole('button', { name: 'Continue to pay $1.75' }).click()
+  await expect(small.getByText('Swipe to pay $1.75')).toBeVisible()
+  await swipe(small)
+  await expect(small.locator('.paid-word')).toBeVisible({ timeout: 240_000 })
+
+  // It turns up on the open page by itself.
+  await expect(owner.locator('.link-row')).toContainText('Ama', { timeout: 60_000 })
+  await expect(owner.locator('.link-row .row-amount')).toHaveText('+$1.75')
+  await owner.screenshot({ path: `${SHOTS}/link-1280.png`, fullPage: true })
+  await owner.setViewportSize(PHONE.viewport)
+  await owner.goto('/dashboard/links')
+  await expect(owner.locator('.link-row')).toContainText('1 payment')
+  await owner.screenshot({ path: `${SHOTS}/links-390.png` })
+  await owner.goto('/developers')
+  await expect(owner.locator('.dev-key')).toContainText('· used')
+  await owner.screenshot({ path: `${SHOTS}/developers-390.png`, fullPage: true })
+
+  // ---- Off means off ----
+  await owner.goto('/dashboard/links')
+  await owner.locator('.link-row').click()
+  await owner.getByRole('button', { name: 'Turn it off' }).click()
+  await expect(owner.getByRole('heading', { name: 'This link is off' })).toBeVisible()
+  await small.goto(url as string)
+  await expect(small.getByText('isn’t taking payments here any more')).toBeVisible()
+})
