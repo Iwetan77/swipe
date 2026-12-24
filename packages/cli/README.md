@@ -11,6 +11,7 @@ export SWIPE_API_URL=https://justswipe.vercel.app
 ```bash
 export SWIPE_API_KEY=sk_...
 pnpm swipe charge 4.50 --for "Two meat pies" --wait   # a QR code, then PAID and the transaction
+pnpm swipe link "Logo design" --amount 350
 pnpm swipe invoice --to "Kola Foods" --due 2027-01-15 --line "Bread, 6, 0.50"
 pnpm swipe payout staff.csv                           # drafts it; the owner signs in the dashboard
 pnpm swipe today

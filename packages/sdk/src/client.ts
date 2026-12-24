@@ -31,8 +31,36 @@ export interface PaymentIntent {
   paid_tx: string | null
   paid_via: 'registry' | 'transfer' | null
   payer: string | null
+  success_url: string | null
+  cancel_url: string | null
+  /** Your own labels, as you sent them. */
+  metadata: Record<string, string>
+  /** On one payment (not in lists): the payment link it came through. */
+  link?: { id: string; title: string; payer_name: string | null } | null
   /** On one payment (not in lists): the naira the customer sent, when they paid that way. */
   naira?: { status: string; live: boolean; ngn: string; rate: string } | null
+}
+
+/** One address that takes payments from any number of people. */
+export interface PaymentLink {
+  id: string
+  object: 'payment_link'
+  title: string
+  note: string | null
+  /** Null when the customer types it. */
+  amount: string | null
+  asset: 'USDC' | 'EURC'
+  ask_name: boolean
+  active: boolean
+  url: string
+  paid_count: number
+  paid_amount: string
+  created_at: string
+}
+
+/** A payment link with who paid through it, newest first. */
+export type PaymentLinkDetail = PaymentLink & {
+  payments: { id: string; payer_name: string | null; amount: string; paid_at: string }[]
 }
 
 export interface Product {
@@ -98,6 +126,9 @@ export interface CheckoutView {
   business: { name: string; account: string }
   registry: string
   invoice_id: string
+  /** Where to go once it's paid; null until then. */
+  success_url: string | null
+  cancel_url: string | null
 }
 
 export class SwipeError extends Error {
@@ -397,9 +428,18 @@ export class Swipe {
   readonly paymentIntents = {
     /** Either `items` (priced by the server) or `amount`. An idempotency key is required. */
     create: (
-      body:
-        | { items: { product_id: string; quantity: number }[]; description?: string }
-        | { amount: string; asset?: 'USDC' | 'EURC'; description?: string },
+      body: (
+        | { items: { product_id: string; quantity: number }[] }
+        | { amount: string; asset?: 'USDC' | 'EURC' }
+      ) & {
+        description?: string
+        /** Where checkout sends the customer once paid; `payment_intent=pi_...` is added. */
+        success_url?: string
+        /** Where "Go back" on checkout leads. */
+        cancel_url?: string
+        /** Your own labels, like an order number. They come back here and in webhooks. */
+        metadata?: Record<string, string>
+      },
       opts: { idempotencyKey: string },
     ) =>
       this.call<PaymentIntent>('POST', '/v1/payment_intents', {
@@ -427,6 +467,26 @@ export class Swipe {
         await new Promise((r) => setTimeout(r, everyMs))
       }
     },
+  }
+
+  /** Links that take payments from any number of people, with no code on your side. */
+  readonly links = {
+    create: (
+      body: {
+        title: string
+        /** Leave it out and the customer types how much. */
+        amount?: string
+        asset?: 'USDC' | 'EURC'
+        note?: string
+        ask_name?: boolean
+      },
+      opts: { idempotencyKey: string },
+    ) => this.call<PaymentLink>('POST', '/v1/links', { body, idempotencyKey: opts.idempotencyKey }),
+    retrieve: (id: string) => this.call<PaymentLinkDetail>('GET', `/v1/links/${id}`),
+    list: () => this.call<{ data: PaymentLink[] }>('GET', '/v1/links'),
+    /** Turn a link off, or on again. */
+    update: (id: string, body: { active: boolean }) =>
+      this.call<PaymentLink>('PATCH', `/v1/links/${id}`, { body }),
   }
 
   readonly invoices = {

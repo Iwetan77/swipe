@@ -179,3 +179,31 @@ describe('formatting', () => {
     ).toEqual(['a    bb', 'ccc  d'])
   })
 })
+
+describe('swipe link', () => {
+  const link = {
+    id: 'link_1',
+    title: 'Logo design',
+    amount: '350',
+    asset: 'USDC',
+    active: true,
+    url: 'http://web.test/l/logo-design-k3v9xm',
+    paid_count: 2,
+    paid_amount: '700',
+  }
+
+  it('makes a link and prints only its address', async () => {
+    const r = await run('link', ['Logo design', '--amount', '350', '--id', 'logo'], {
+      'POST /v1/links': link,
+    })
+    expect(r.out).toEqual([link.url])
+    expect(r.log).toContain('Logo design: $350.00 each')
+    expect(r.sent[0]).toMatchObject({ body: { title: 'Logo design', amount: '350' }, key: 'logo' })
+  })
+
+  it('lists what each has brought in, and asks what a new one is for', async () => {
+    const r = await run('links', [], { 'GET /v1/links': { data: [link] } })
+    expect(r.out.join('\n')).toContain('2 paid, $700.00')
+    await expect(run('link', [], {})).rejects.toThrow(UsageError)
+  })
+})

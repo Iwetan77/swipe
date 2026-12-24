@@ -71,6 +71,14 @@ const bill = await swipe<{ number: string; amount: string }>(
   ...['invoice', '--to', 'Bisi', '--due', due, '--line', 'Cake, 2, 0.75'],
 )
 check(bill.amount === '1.5', `  ${bill.number} for $1.50`)
+const cake = await swipe<{ id: string; url: string; paid_count: number }>(
+  ...['link', 'Birthday cake', '--amount', '30', '--id', 'demo-check-cake'],
+)
+const links = await swipe<{ id: string }[]>('links')
+check(
+  /\/l\/birthday-cake-/.test(cake.url) && links.some((l) => l.id === cake.id),
+  `  a payment link at ${cake.url}`,
+)
 const csv = join(mkdtempSync(join(tmpdir(), 'swipe-check-')), 'staff.csv')
 const helper = Keypair.random().publicKey()
 writeFileSync(csv, `address,amount,note\n${helper},0.25,Helper\n`)

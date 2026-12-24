@@ -36,6 +36,9 @@ export const BUSINESS_HELP = `  charge <amount>     Make a payment link and show
         --wait stays until the customer has paid. The same --id never charges twice.
   charges             The latest charges. [--status paid|requires_payment|expired|canceled]
   cancel <charge>     Close a charge so its link can't be paid.
+  link <what for>     A payment link anyone can pay, as often as you like. [--amount <price>] (left
+        out, they choose) [--note <text>] [--asset USDC|EURC] [--id <your id>]
+  links               Payment links, and what each has brought in.
   invoice             Bill someone. --to <name> --due <YYYY-MM-DD> --line "Bread, 6, 0.50"
         [--line ...] [--email <address>] [--memo <text>] [--asset USDC|EURC] [--id <your id>]
   invoices            Invoices and where each one stands.
@@ -167,6 +170,13 @@ const OPTIONS: Record<string, NonNullable<Parameters<typeof parseArgs>[0]>['opti
     asset: { type: 'string' },
     id: { type: 'string' },
   },
+  link: {
+    amount: { type: 'string' },
+    note: { type: 'string' },
+    asset: { type: 'string' },
+    id: { type: 'string' },
+  },
+  links: {},
   invoices: {},
   payout: { name: { type: 'string' }, asset: { type: 'string' } },
   payouts: {},
@@ -273,6 +283,35 @@ export async function business(swipe: Swipe, cmd: string, argv: string[], io: Io
           `${inv.number} for ${inv.customer.name}: ${money(inv.amount, inv.asset)}, due ${inv.due_date}`,
         )
       show(inv, () => [inv.checkout_url])
+      return 0
+    }
+    case 'link': {
+      if (!first)
+        throw new UsageError('What is it for? For example: swipe link "Logo design" --amount 350')
+      const l = await swipe.links.create(
+        { title: first, amount: str('amount'), note: str('note'), asset: asset(values.asset) },
+        { idempotencyKey: str('id') ?? randomUUID() },
+      )
+      if (!values.json)
+        io.log(
+          `${l.title}: ${l.amount ? `${money(l.amount, l.asset)} each` : 'they choose how much'}`,
+        )
+      show(l, () => [l.url])
+      return 0
+    }
+    case 'links': {
+      const r = await swipe.links.list()
+      list(
+        r.data,
+        r.data.map((l) => [
+          l.title,
+          l.amount ? money(l.amount, l.asset) : 'any amount',
+          l.active ? 'on' : 'off',
+          `${l.paid_count} paid, ${money(l.paid_amount, l.asset)}`,
+          l.url,
+        ]),
+        'No payment links yet.',
+      )
       return 0
     }
     case 'invoices': {
