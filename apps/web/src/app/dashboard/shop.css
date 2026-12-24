@@ -181,11 +181,6 @@
     box-shadow: 0 1px 0 var(--ink);
   }
 
-  .shop-settings[aria-current="page"] {
-    background: var(--ink);
-    color: var(--tang);
-  }
-
   .shop-main {
     padding: 20px 16px calc(112px + env(safe-area-inset-bottom));
   }

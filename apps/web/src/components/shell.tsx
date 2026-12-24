@@ -98,13 +98,13 @@ export function Shell({ children }: { children: React.ReactNode }) {
         <Link href="/" className="shop-brand" aria-label="Swipe home">
           <SwipeMark />
         </Link>
+        {/* The same button opens settings and closes them, back to Today. */}
         <Link
-          href="/dashboard/settings"
+          href={settingsOn ? '/dashboard' : '/dashboard/settings'}
           className="shop-settings"
-          aria-label="Settings"
-          aria-current={settingsOn ? 'page' : undefined}
+          aria-label={settingsOn ? 'Close settings' : 'Settings'}
         >
-          <Icon name="settings" size={22} />
+          <Icon name={settingsOn ? 'close' : 'settings'} size={22} />
         </Link>
       </header>
 
