@@ -109,7 +109,7 @@ transaction that failed.
 Transactions:
 
 - A passkey account holding zero XLM pays an invoice. [`95dd70eb9b11…`](https://stellar.expert/explorer/testnet/tx/95dd70eb9b11d3c567dbf8d06375075695924da799d3c0dae0aa42f67c43f85a)
-- A customer swipes to pay a charge in the browser. [`6a0d884da2e2…`](https://stellar.expert/explorer/testnet/tx/6a0d884da2e2ccec5b1e7ddeda50acc9aa1a0732c9c18a58786d80f0ac14c175)
+- A customer swipes to pay a charge in the browser. [`241cd69860e0…`](https://stellar.expert/explorer/testnet/tx/241cd69860e0aea4478c6267c4b0c12f813edf0ee4da2dee1ae96571ca3eabf7)
 - Any wallet pays by plain transfer, and it settles. [`68694b55eeaf…`](https://stellar.expert/explorer/testnet/tx/68694b55eeafb6497319813f33420feb87a303d7a3cac985b936d26574e4bd79)
 - A customer pays in naira (practice bank side), the shop gets USDC. [`3b2d81f59c0b…`](https://stellar.expert/explorer/testnet/tx/3b2d81f59c0b3130cbd6b5ac160f413720e0175b0a8075787e63d062c63bda70)
 - Money added from another coin (practice coin side) lands as USDC. [`52f6fbaad061…`](https://stellar.expert/explorer/testnet/tx/52f6fbaad061cfd1c2799fd3492a3eb95a4c3b9dd1eef34ea1d3d1d922299672)
@@ -120,7 +120,7 @@ Transactions:
 - A key pays someone who is not on its list. **Refused**: payee not on the allowlist. [`373f81a11659…`](https://stellar.expert/explorer/testnet/tx/373f81a116599ff65ee356ff8d62c45135d00a9dc3364e7e8ed7d1d723776c10)
 - The owner freezes the key. [`536a7d057020…`](https://stellar.expert/explorer/testnet/tx/536a7d057020848a7201b2adc1cdd0c2ab6b4c1091dc84196270ade1848180f3)
 - The frozen key's next payment. **Refused**: key is frozen. [`93d6d65ca1be…`](https://stellar.expert/explorer/testnet/tx/93d6d65ca1be46187727464cf4539eab32debd498f10ac4935a16d8afaadf870)
-- An expired key's payment. **Refused**: key has expired or does not cover this payment. [`9e7152a4f357…`](https://stellar.expert/explorer/testnet/tx/9e7152a4f357f2ea99c6169975f9fa875c0abdad3e77b47da052d1df2e9de742)
+- An expired key's payment. **Refused**: key has expired or does not cover this payment. [`f1a2975f5192…`](https://stellar.expert/explorer/testnet/tx/f1a2975f5192236b8f89fe6df4568e6229cdd09b85e182527a8d705636daebcd)
 - An agent pays for an API route over x402. [`4c9feb14b06b…`](https://stellar.expert/explorer/testnet/tx/4c9feb14b06b5debecff9a59da4db32c61f84df78b4d1792d2986fc701381a05)
 - An AI client pays through Swipe's MCP server. [`5f85d58187cf…`](https://stellar.expert/explorer/testnet/tx/5f85d58187cf6fe07a9825fb072baeb2da95f82cdd124569583dadae99e63046)
 - An agent pays over MPP. [`986a5ff8f722…`](https://stellar.expert/explorer/testnet/tx/986a5ff8f722444999c67b3bc0d6f1619d22b5b0bdc9e25cec3de3cd6f4ad9e9)

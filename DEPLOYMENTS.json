@@ -69,9 +69,9 @@
       "at": "2026-12-24T15:02:37.462Z"
     },
     "webCheckoutPay": {
-      "hash": "6a0d884da2e2ccec5b1e7ddeda50acc9aa1a0732c9c18a58786d80f0ac14c175",
+      "hash": "241cd69860e0aea4478c6267c4b0c12f813edf0ee4da2dee1ae96571ca3eabf7",
       "what": "browser passkey account pays a charge by swipe (Phase 4 web gate)",
-      "at": "2026-12-24T15:05:53.207Z"
+      "at": "2026-12-24T15:14:43.941Z"
     },
     "controlInsideLimit": {
       "hash": "7fcc7475faeecb49b3bcb88950f8c796c722303a24e881556a1b40bf3d4ef44a",
@@ -109,9 +109,9 @@
       "at": "2026-12-24T15:08:04.201Z"
     },
     "webPayoutBatch": {
-      "hash": "f6ae48fe3704e03e7623b247066f57ed5d9979126d30dc76fefb987956af6688",
+      "hash": "999f544f9854f3fb156ab19ccef416056ee8cda4a840050a6f0a7f346b6068d5",
       "what": "owner pays a two-line batch by swipe: one paid, one refused (Phase 6 web gate)",
-      "at": "2026-12-24T15:10:08.073Z"
+      "at": "2026-12-24T15:18:56.655Z"
     },
     "moveInvoicePaid": {
       "hash": "6e967ae6cac063d905d10a4c7e22bf80f1ba56850b9e2dda831dc19ebb30f0f5",
@@ -197,8 +197,8 @@
     "controlExpired": {
       "what": "an expired card key's payment",
       "reason": "key has expired or does not cover this payment",
-      "hash": "9e7152a4f357f2ea99c6169975f9fa875c0abdad3e77b47da052d1df2e9de742",
-      "at": "2026-12-24T14:38:50.462Z"
+      "hash": "f1a2975f5192236b8f89fe6df4568e6229cdd09b85e182527a8d705636daebcd",
+      "at": "2026-12-24T15:11:44.926Z"
     },
     "agentOverLimit": {
       "what": "an agent key past its $0.25 daily limit tries a $0.05 x402 route (through MCP)",
