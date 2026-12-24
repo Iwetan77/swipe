@@ -6,6 +6,7 @@ import { Moon, Sun } from '@/components/icons'
 import { PageHead, useShopBusiness } from '@/components/shell'
 import { accountUrl, shortAddress } from '@/lib/format'
 import { type Look, lookNow, setLook } from '@/lib/look'
+import { CheckoutColour } from './checkout-colour'
 
 type NetworkName = 'testnet' | 'mainnet'
 
@@ -109,6 +110,7 @@ export function Settings() {
         </dl>
       </section>
 
+      <CheckoutColour />
       <LookPicker />
 
       <section className="settings-net" aria-labelledby="settings-network">
