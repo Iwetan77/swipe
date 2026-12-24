@@ -357,15 +357,8 @@ textarea {
   padding-right: 72px;
 }
 
-.rcard-tab {
-  flex: none;
-  padding: 2px 9px;
-  border-radius: 8px;
-  background: var(--ink);
-  color: var(--cream);
-  font-weight: 700;
-  font-size: 12px;
-  letter-spacing: 0.08em;
+.rcard-top {
+  --coinl-on: var(--tang);
 }
 
 .rcard-issuer {
@@ -615,10 +608,30 @@ textarea {
   text-align: center;
 }
 
-.swipe-busy {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
+/* While it works: the words sit beside the thumb, never under it, and the thumb is a coin
+   turning over. */
+.swipe[data-phase="busy"] .swipe-under {
+  justify-items: start;
+  padding: 0 84px 0 20px;
+  font-size: 16px;
+  line-height: 1.2;
+  text-align: left;
+  text-wrap: balance;
+}
+
+/* The thumb is parked at the end, so nothing of the cover is left to see. */
+.swipe[data-phase="busy"] .swipe-foil {
+  visibility: hidden;
+}
+
+.swipe-coin {
+  animation: coin-turn 1.1s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+@keyframes coin-turn {
+  50% {
+    transform: scaleX(0.12);
+  }
 }
 
 /* The ink cover over the track: it pulls back behind the thumb, uncovering tangerine. */
@@ -726,6 +739,9 @@ textarea {
 }
 
 .dots {
+  /* Round in any row, however tight. */
+  flex: none;
+  display: inline-block;
   width: 18px;
   height: 18px;
   border-radius: 50%;
@@ -1135,6 +1151,9 @@ textarea {
   }
   .foil-wrap[data-scraped] .paid-word,
   .swipe-foil::after {
+    animation: none;
+  }
+  .swipe-coin {
     animation: none;
   }
   .dots {

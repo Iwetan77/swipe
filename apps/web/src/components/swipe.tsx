@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { Coin } from './coin'
 import { ArrowRight, Check } from './icons'
 
 /*
@@ -158,10 +159,7 @@ export function SwipeToPay(props: {
     >
       <div className="swipe-under" aria-live="polite">
         {phase === 'busy' ? (
-          <span className="swipe-busy">
-            <span className="dots" aria-hidden="true" />
-            {props.busyLabel}
-          </span>
+          <span>{props.busyLabel}</span>
         ) : phase === 'done' ? (
           <span>{props.doneLabel}</span>
         ) : (
@@ -180,7 +178,13 @@ export function SwipeToPay(props: {
         aria-label={`${props.label}. Press Enter to ${props.verb ?? 'pay'}.`}
         aria-disabled={!live}
       >
-        {phase === 'done' ? <Check size={24} /> : <ArrowRight size={24} />}
+        {phase === 'done' ? (
+          <Check size={24} />
+        ) : phase === 'busy' ? (
+          <Coin className="swipe-coin" size={40} />
+        ) : (
+          <ArrowRight size={24} />
+        )}
       </button>
     </div>
   )

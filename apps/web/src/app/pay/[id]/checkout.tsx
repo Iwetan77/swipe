@@ -72,11 +72,11 @@ export function Checkout({ id, askedBy }: { id: string; askedBy?: AskedBy }) {
     let paying: string | null = null
     try {
       let fresh = false
-      setStep('Opening your Swipe account…')
+      setStep('Opening your account…')
       // If it is there but won't open, say so. A new account would leave the old one's money behind.
       let wallet: Wallet | null = await connectSaved()
       if (!wallet) {
-        setStep('Use your fingerprint or face to make your account…')
+        setStep('Making your account…')
         wallet = await createWallet('Swipe account')
         fresh = true
         setHasWallet(wallet.contractId)
@@ -95,7 +95,7 @@ export function Checkout({ id, askedBy }: { id: string; askedBy?: AskedBy }) {
         prepared = await prepare(wallet)
       }
 
-      setStep('Approve with your fingerprint or face…')
+      setStep('Confirm it’s you…')
       const auth = await signPayment(wallet, prepared.auth, prepared.latest_ledger)
 
       setStep('Sending…')
@@ -103,7 +103,7 @@ export function Checkout({ id, askedBy }: { id: string; askedBy?: AskedBy }) {
         method: 'POST',
         json: { func: prepared.func, auth },
       })
-      setStep('Waiting for the network to confirm…')
+      setStep('Almost there…')
       // The watcher marks it paid from the chain; the poll above picks that up.
     } catch (err) {
       setPhase('idle')
@@ -137,7 +137,7 @@ export function Checkout({ id, askedBy }: { id: string; askedBy?: AskedBy }) {
   }
 
   async function testDollars(wallet: Wallet) {
-    setStep('Adding $5 to your new account…')
+    setStep('Adding $5 to your account…')
     try {
       await api('/v1/faucet', { method: 'POST', json: { account: wallet.contractId } })
     } catch (err) {
