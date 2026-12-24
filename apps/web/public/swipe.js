@@ -51,29 +51,33 @@
       const d = win.document
       d.title = 'Swipe'
       d.body.style.cssText =
-        'margin:0;display:grid;place-items:center;min-height:100vh;background:#fff1de;color:#16120e;font:600 17px system-ui,sans-serif'
-      d.body.textContent = 'Opening checkout…'
+        'margin:0;display:grid;place-items:center;min-height:100vh;background:#fff;color:#1a1a1a;font:600 17px system-ui,sans-serif'
+      d.body.textContent = 'Opening checkout\u2026'
     } catch {}
     return win
   }
 
-  /** Covers your page while checkout is open. In a shadow root, so neither side's styles leak. */
+  /**
+   * Covers your page while checkout is open. Plain black on white in your page's own font, so it
+   * sits well on any site. In a shadow root, so neither side's styles leak.
+   */
   function cover(onShow, onCancel) {
     const host = document.createElement('div')
     const root = host.attachShadow({ mode: 'open' })
     const sheet = new CSSStyleSheet()
     sheet.replaceSync(`
       dialog { box-sizing: border-box; width: min(340px, calc(100vw - 32px)); padding: 24px;
-        border: 2.5px solid #16120e; border-radius: 22px; background: #fffdf9; color: #16120e;
-        box-shadow: 0 6px 0 #16120e; font: 500 16px/1.4 system-ui, sans-serif; text-align: center }
+        border: 0; border-radius: 16px; background: #fff; color: #1a1a1a;
+        box-shadow: 0 16px 48px rgb(0 0 0 / .28); font-size: 16px; font-weight: 500;
+        line-height: 1.4; text-align: center }
       dialog::backdrop { background: rgb(22 18 14 / .55) }
       h2 { margin: 0 0 6px; font-size: 21px; line-height: 1.15; letter-spacing: -.02em }
-      p { margin: 0 0 18px; color: #5d5248 }
-      button { box-sizing: border-box; width: 100%; min-height: 48px; border-radius: 14px;
-        font: 700 16px system-ui, sans-serif; cursor: pointer }
-      button:focus-visible { outline: 3px solid #16120e; outline-offset: 2px }
-      .show { border: 2.5px solid #16120e; background: #ff5b14; color: #16120e }
-      .stop { margin-top: 6px; border: 0; background: none; color: #5d5248 }
+      p { margin: 0 0 18px; color: #595959 }
+      button { box-sizing: border-box; width: 100%; min-height: 48px; border-radius: 10px;
+        font: inherit; font-weight: 650; cursor: pointer }
+      button:focus-visible { outline: 3px solid #1a1a1a; outline-offset: 2px }
+      .show { border: 0; background: #1a1a1a; color: #fff }
+      .stop { margin-top: 6px; border: 0; background: none; color: #595959 }
     `)
     root.adoptedStyleSheets = [sheet]
     const dialog = document.createElement('dialog')
@@ -89,7 +93,7 @@
       return el
     }
     add('h2', 'Finish paying in the Swipe window').id = 'swipe-h'
-    add('p', 'This page carries on by itself when you’re done.')
+    add('p', 'This page carries on by itself when you\u2019re done.')
     add('button', 'Show the window', 'show', onShow)
     add('button', 'Cancel', 'stop', onCancel)
     dialog.setAttribute('aria-labelledby', 'swipe-h')
