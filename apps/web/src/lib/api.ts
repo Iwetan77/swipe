@@ -52,6 +52,10 @@ export interface Intent {
   paid_tx: string | null
   paid_via: string | null
   payer: string | null
+  /** Labels the business's own app attached, like its order number. */
+  metadata: Record<string, string>
+  /** Set when it came through a payment link. Only on one payment, not in lists. */
+  link?: { id: string; title: string; payer_name: string | null } | null
   /** Set when the customer paid (or is paying) in naira. Only on one payment, not in lists. */
   naira?: { status: NairaPayment['status']; live: boolean; ngn: string; rate: string } | null
 }
@@ -157,6 +161,9 @@ export interface CheckoutView {
   paid_tx: string | null
   invoice_id: string
   business: { name: string; account: string }
+  /** Back to the app that sent the customer: after paying (set once paid), or giving up. */
+  success_url: string | null
+  cancel_url: string | null
   /** Whether this one can be paid in naira. */
   naira: boolean
   /** Set when this payment is an invoice. */
@@ -241,6 +248,45 @@ export interface Business {
   account: string
   activated: boolean
   invoicing_key: string
+  webhook_url: string | null
+}
+
+/** One address that takes payments from any number of people. */
+export interface PaymentLink {
+  id: string
+  title: string
+  note: string | null
+  /** Null when the customer types it. */
+  amount: string | null
+  asset: Intent['asset']
+  ask_name: boolean
+  active: boolean
+  url: string
+  paid_count: number
+  paid_amount: string
+  created_at: string
+  /** Only on one link, not in lists. */
+  payments?: { id: string; payer_name: string | null; amount: string; paid_at: string }[]
+}
+
+/** A payment link as its customer sees it. */
+export interface PublicLink {
+  title: string
+  note: string | null
+  amount: string | null
+  asset: Intent['asset']
+  ask_name: boolean
+  active: boolean
+  business: { name: string }
+}
+
+/** A secret key for one of the business's own apps. */
+export interface AppKey {
+  id: string
+  name: string
+  hint: string
+  created_at: string
+  used_at: string | null
 }
 
 /** The business's day at a glance, in its own time zone. Totals are base units. */

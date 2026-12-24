@@ -33,7 +33,7 @@ const browserRpc: Record<NetworkName, string | undefined> = {
 
 /**
  * A server process (API, scripts, the web server) runs on one network: STELLAR_NETWORK. A
- * browser can switch: a payment link names its network (`/pay/:id?network=mainnet`, `/p/:link?network=…`; a link
+ * browser can switch: a payment link names its network (`/pay/:id?network=mainnet`, `/p/:link`, `/l/:link`; a link
  * without one is testnet), and the dashboard uses the network chosen in Settings. Choosing
  * mainnet in a browser that has no mainnet RPC configured falls back to the default.
  */
@@ -44,7 +44,7 @@ export const networkName: NetworkName = (() => {
     document?: { cookie: string }
   }
   if (!page.location || !page.document) return defaultNetwork
-  const onPayLink = /^\/(pay|p)\//.test(page.location.pathname)
+  const onPayLink = /^\/(pay|p|l)\//.test(page.location.pathname)
   const chosen = onPayLink
     ? (asName(new URLSearchParams(page.location.search).get('network')) ?? 'testnet')
     : asName(page.document.cookie.match(new RegExp(`(?:^|;\\s*)${NETWORK_COOKIE}=([a-z]+)`))?.[1])

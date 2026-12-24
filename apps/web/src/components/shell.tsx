@@ -11,13 +11,19 @@ import { SwipeMark } from './swipe-mark'
 const TABS: { href: string; label: string; icon: IconName }[] = [
   { href: '/dashboard', label: 'Today', icon: 'home' },
   { href: '/dashboard/payments', label: 'Payments', icon: 'list' },
+  { href: '/dashboard/links', label: 'Links', icon: 'link' },
   { href: '/dashboard/invoices', label: 'Invoices', icon: 'invoice' },
   { href: '/dashboard/payouts', label: 'Payouts', icon: 'payout' },
   { href: '/dashboard/keys', label: 'Keys', icon: 'key' },
 ]
 
 /** Money in and out: on a phone these share the dock's Payments tab. */
-const MONEY = ['/dashboard/payments', '/dashboard/invoices', '/dashboard/payouts']
+const MONEY = [
+  { href: '/dashboard/payments', label: 'Charges' },
+  { href: '/dashboard/links', label: 'Links' },
+  { href: '/dashboard/invoices', label: 'Invoices' },
+  { href: '/dashboard/payouts', label: 'Payouts' },
+]
 
 /** The dock carries Today, Payments (all money) and Keys; Charge sits between them. */
 const tabFor = (href: string) => TABS.find((t) => t.href === href) as (typeof TABS)[number]
@@ -26,7 +32,7 @@ const current = (path: string, href: string) =>
   href === '/dashboard' ? path === href : path.startsWith(href)
 
 const currentOnDock = (path: string, href: string) =>
-  href === '/dashboard/payments' ? MONEY.some((m) => path.startsWith(m)) : current(path, href)
+  href === '/dashboard/payments' ? MONEY.some((m) => path.startsWith(m.href)) : current(path, href)
 
 const BusinessContext = createContext<Business | null>(null)
 
@@ -134,24 +140,15 @@ export function MoneyNav() {
   const path = usePathname()
   return (
     <nav className="seg money-nav" aria-label="Money">
-      <Link
-        href="/dashboard/payments"
-        aria-current={path.startsWith('/dashboard/payments') ? 'page' : undefined}
-      >
-        Charges
-      </Link>
-      <Link
-        href="/dashboard/invoices"
-        aria-current={path.startsWith('/dashboard/invoices') ? 'page' : undefined}
-      >
-        Invoices
-      </Link>
-      <Link
-        href="/dashboard/payouts"
-        aria-current={path.startsWith('/dashboard/payouts') ? 'page' : undefined}
-      >
-        Payouts
-      </Link>
+      {MONEY.map((m) => (
+        <Link
+          key={m.href}
+          href={m.href}
+          aria-current={path.startsWith(m.href) ? 'page' : undefined}
+        >
+          {m.label}
+        </Link>
+      ))}
     </nav>
   )
 }

@@ -1,0 +1,12 @@
+/* A payment link, before its checkout. */
+
+.plink {
+  display: grid;
+  gap: 18px;
+}
+
+.plink-note {
+  color: var(--ink-2);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

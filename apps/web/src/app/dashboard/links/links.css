@@ -1,0 +1,46 @@
+/* ---------- Payment links ---------- */
+
+.link-row .row-amount {
+  color: var(--green);
+}
+
+.link-row[data-off] .row-icon {
+  background: var(--ground);
+  color: var(--ink-2);
+}
+
+.link-row[data-off] .row-title {
+  color: var(--ink-2);
+}
+
+.linkdoc-note {
+  margin-top: 6px;
+  max-width: 60ch;
+  color: var(--ink-2);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* A whole line you can press, with the box in the brand's orange. */
+.linknew-ask {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 52px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.linknew-ask input {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  accent-color: var(--tang);
+}
+
+.linknew-ask small {
+  display: block;
+  color: var(--ink-2);
+  font-size: 14px;
+  font-weight: 500;
+}

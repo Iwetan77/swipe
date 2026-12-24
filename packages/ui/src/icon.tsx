@@ -13,6 +13,11 @@ const swipeGlyphs = {
     'M8.5 12.5h7',
     'M8.5 16h4.5',
   ],
+  // Two links of a chain, joined on the diagonal.
+  link: [
+    'M10 14a4 4 0 0 0 5.66 0l3.17-3.17a4 4 0 0 0-5.66-5.66l-1.42 1.42',
+    'M14 10a4 4 0 0 0-5.66 0l-3.17 3.17a4 4 0 0 0 5.66 5.66l1.42-1.42',
+  ],
   // The download arrow turned round: a file going up.
   upload: ['M12 15.5V4', 'M7 8.5l5-5 5 5', 'M4.5 20h15'],
   // One line in, three out: money fanning out to several people.
