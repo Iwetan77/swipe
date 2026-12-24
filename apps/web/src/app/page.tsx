@@ -6,6 +6,7 @@ import { Foil, PaidStamp, RechargeCard } from '@/components/card'
 import { Coin } from '@/components/coin'
 import { Fingerprint, Wallet } from '@/components/icons'
 import { CodeTabs } from '@/components/landing/code-tabs'
+import { Headline, Reveals } from '@/components/landing/reveals'
 import { StartSwipe } from '@/components/landing/start-swipe'
 import { TryKey } from '@/components/landing/try-key'
 import { TrySwipe } from '@/components/landing/try-swipe'
@@ -15,7 +16,9 @@ import { proof } from '@/lib/proof'
 import { chosenNetwork, PUBLIC_API_URL, sessionCookieName } from '@/lib/server'
 import './home.css'
 
-const REPO = 'https://github.com/Iwetan77/swipe'
+/** Links into the code go to the part they talk about, never to the front of the repository. */
+const CODE = 'https://github.com/Iwetan77/swipe'
+const SITE = 'https://justswipe.vercel.app'
 const EXPLORER = 'https://stellar.expert/explorer/testnet'
 
 export const metadata: Metadata = {
@@ -67,7 +70,7 @@ function Phone({ label, children }: { label: string; children: React.ReactNode }
 
 function Question({ q, children }: { q: string; children: React.ReactNode }) {
   return (
-    <details className="qa">
+    <details className="qa" data-reveal="rise">
       <summary>
         {q}
         <Icon name="plus" size={22} />
@@ -84,6 +87,7 @@ export default async function Home() {
 
   return (
     <div className="home">
+      <Reveals />
       <a className="home-skip" href="#main">
         Skip to the page
       </a>
@@ -142,14 +146,14 @@ export default async function Home() {
         <section className="counter on-card" id="charge">
           <div className="home-wrap">
             <div className="sec-head">
-              <h2>Your phone is the whole counter.</h2>
-              <p>
+              <Headline>Your phone is the whole counter.</Headline>
+              <p data-reveal="rise">
                 Paid shows only when Stellar confirms the money, matched to that one ticket. A
                 screenshot can’t fool it.
               </p>
             </div>
             <ol className="phones">
-              <li>
+              <li data-reveal="phone">
                 <h3>Type the amount</h3>
                 <Phone label="Swipe’s Charge screen: $12.50 typed on the keypad">
                   <RechargeCard
@@ -171,7 +175,7 @@ export default async function Home() {
                   </span>
                 </Phone>
               </li>
-              <li>
+              <li data-reveal="phone">
                 <h3>Show the code</h3>
                 <Phone label="The $12.50 ticket, waiting for payment, with a QR code">
                   <RechargeCard
@@ -184,12 +188,12 @@ export default async function Home() {
                     <Foil scraped={false} label="Waiting for payment">
                       {null}
                     </Foil>
-                    <Qr value={REPO} label="" size={200} />
+                    <Qr value={SITE} label="" size={200} />
                     <p className="charge-hint">Show this to your customer, or send the link.</p>
                   </RechargeCard>
                 </Phone>
               </li>
-              <li>
+              <li data-reveal="phone">
                 <h3>Watch it turn to Paid</h3>
                 <Phone label="The same ticket, stamped Paid">
                   <RechargeCard
@@ -217,9 +221,9 @@ export default async function Home() {
 
         <section className="payers">
           <div className="home-wrap">
-            <h2>Dollars or naira. Nothing to install.</h2>
+            <Headline>Dollars or naira. Nothing to install.</Headline>
             <div className="payers-grid">
-              <article className="payer payer-new">
+              <article className="payer payer-new" data-reveal="stick">
                 <Fingerprint className="payer-print" strokeWidth={1.1} />
                 <h3>New to all this</h3>
                 <p>
@@ -227,7 +231,7 @@ export default async function Home() {
                   spot, with nothing to install and nothing to write down. Then they swipe.
                 </p>
               </article>
-              <article className="payer payer-wallet">
+              <article className="payer payer-wallet" data-reveal="stick">
                 <div className="payer-slip">
                   <span className="payer-icon">
                     <Wallet size={26} />
@@ -243,7 +247,7 @@ export default async function Home() {
                   wallet, and it lands on the right sale.
                 </p>
               </article>
-              <article className="payer payer-naira">
+              <article className="payer payer-naira" data-reveal="stick">
                 <p className="payer-sum">
                   <span>Send exactly</span>
                   ₦19,475
@@ -261,12 +265,12 @@ export default async function Home() {
         <section className="keys-band" id="keys">
           <div className="home-wrap keys-in">
             <div className="sec-copy">
-              <h2>Give out a key, not your account.</h2>
-              <p>
+              <Headline>Give out a key, not your account.</Headline>
+              <p data-reveal="rise">
                 Staff, a card or an AI agent each spend with their own key. You set what it can
                 spend; a contract on Stellar holds it to that, even if the key leaks.
               </p>
-              <p>
+              <p data-reveal="rise">
                 Try to overspend with this one. Anything above its threshold comes to you, and you
                 approve that one payment.
               </p>
@@ -279,13 +283,15 @@ export default async function Home() {
                 See a real refusal on Stellar <Icon name="external" size={16} />
               </a>
             </div>
-            <TryKey />
+            <div data-reveal="stick">
+              <TryKey />
+            </div>
           </div>
         </section>
 
         <section className="payouts" id="payouts">
           <div className="home-wrap payouts-in">
-            <div className="sheets">
+            <div className="sheets" data-reveal="papers">
               <div className="csv mono" aria-hidden="true">
                 name,amount
                 <br />
@@ -321,8 +327,8 @@ export default async function Home() {
               </div>
             </div>
             <div className="sec-copy">
-              <h2>Pay everyone with one swipe.</h2>
-              <p>
+              <Headline>Pay everyone with one swipe.</Headline>
+              <p data-reveal="rise">
                 Drop in a CSV of names and amounts, check it, and approve once. Each line is paid or
                 refused on its own, and a refused line’s money stays with you.
               </p>
@@ -346,30 +352,37 @@ export default async function Home() {
         <section className="devs on-card" id="developers">
           <div className="home-wrap devs-in">
             <div className="sec-head">
-              <h2>Built for code and AI agents too.</h2>
-              <p>
+              <Headline>Built for code and AI agents too.</Headline>
+              <p data-reveal="rise">
                 An API with a TypeScript SDK, signed webhooks, a command line and an MCP server.
                 Agents pay per request with x402 or MPP, inside the key you gave them.
               </p>
-              <a className="textlink" href={REPO} target="_blank" rel="noreferrer">
-                Read the code on GitHub <Icon name="external" size={16} />
+              <a
+                className="textlink"
+                href={`${CODE}/tree/main/packages/sdk`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Start with the SDK <Icon name="external" size={16} />
               </a>
             </div>
-            <CodeTabs api={PUBLIC_API_URL} />
+            <div data-reveal="code">
+              <CodeTabs api={PUBLIC_API_URL} />
+            </div>
           </div>
         </section>
 
         <section className="proof" id="proof">
           <div className="home-wrap proof-in">
             <div className="sec-copy">
-              <h2>Check the receipts yourself.</h2>
-              <p>
+              <Headline>Check the receipts yourself.</Headline>
+              <p data-reveal="rise">
                 These are Swipe’s own runs on Stellar. Open any line to see the transaction,
                 refusals included.
               </p>
               <ul className="contracts">
                 {CONTRACTS.map(([id, name, what]) => (
-                  <li key={id}>
+                  <li key={id} data-reveal="rise">
                     <a
                       href={`${EXPLORER}/contract/${proof.contracts[id]}`}
                       target="_blank"
@@ -413,9 +426,9 @@ export default async function Home() {
           </div>
         </section>
 
-        <section className="faq">
+        <section className="faq" id="faq">
           <div className="home-wrap faq-in">
-            <h2>Questions people ask</h2>
+            <Headline>Questions people ask</Headline>
             <div>
               <Question q="Has it been audited?">
                 Not yet. The account software it builds on, and Swipe’s own contracts, haven’t had
@@ -445,9 +458,11 @@ export default async function Home() {
           <Coin className="close-coin close-coin-a" size={150} />
           <Coin className="close-coin close-coin-b" size={92} />
           <Coin className="close-coin close-coin-c" size={116} />
-          <div className="home-wrap close-in">
-            <h2>Take your first payment today.</h2>
-            <p>Name your business and use your fingerprint. It takes about a minute.</p>
+          <div className="home-wrap close-in" data-reveal="drop">
+            <Headline>Take your first payment today.</Headline>
+            <p data-reveal="rise">
+              Name your business and use your fingerprint. It takes about a minute.
+            </p>
             <StartSwipe href={go} label={signedIn ? 'Swipe to open' : 'Swipe to set up'} />
           </div>
         </section>
@@ -455,15 +470,29 @@ export default async function Home() {
 
       <footer className="home-foot on-card">
         <div className="home-wrap">
-          <SwipeMark />
-          <nav aria-label="Footer">
-            <Link href="/start">Set up</Link>
-            <Link href="/dashboard">Dashboard</Link>
-            <a href={REPO}>GitHub</a>
-            <a href={`${REPO}/blob/main/docs/CONTRACTS.md`}>Contracts</a>
-            <a href={`${REPO}/blob/main/docs/KEYS.md`}>Keys and agents</a>
+          <nav className="foot-cols" aria-label="Footer">
+            <div data-reveal="rise">
+              <h3>Run a shop</h3>
+              <Link href="/start">Open your shop</Link>
+              <Link href="/charge">Take a payment</Link>
+              <Link href="/dashboard">See today’s takings</Link>
+            </div>
+            <div data-reveal="rise">
+              <h3>Build with it</h3>
+              <a href={`${CODE}/tree/main/packages/sdk`}>TypeScript SDK</a>
+              <a href={`${CODE}/tree/main/packages/cli`}>Command line</a>
+              <a href={`${CODE}/tree/main/packages/mcp`}>MCP server for agents</a>
+            </div>
+            <div data-reveal="rise">
+              <h3>Know how it works</h3>
+              <a href="#proof">Real receipts</a>
+              <a href={`${CODE}/blob/main/docs/CONTRACTS.md`}>The contracts, in plain words</a>
+              <a href={`${CODE}/blob/main/docs/KEYS.md`}>What a key can and can’t do</a>
+            </div>
           </nav>
-          <p>Open source, Apache-2.0</p>
+          <div className="foot-mark" data-reveal="swoosh">
+            <SwipeMark />
+          </div>
         </div>
       </footer>
     </div>

@@ -1016,6 +1016,15 @@
   font-family: var(--mono);
 }
 
+.codes-file {
+  flex-wrap: wrap;
+  margin-top: 20px;
+}
+
+.codes-file .mono {
+  font-size: 15px;
+}
+
 .codes-back {
   display: grid;
   align-content: start;
@@ -1338,39 +1347,243 @@
   rotate: 18deg;
 }
 
+/* ---------- Foot ---------- */
+
 .home-foot {
-  padding: 36px 0;
+  padding: 96px 0 0;
+  overflow: clip;
 }
 
-.home-foot .home-wrap {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 16px 40px;
+.foot-cols {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  justify-content: space-between;
+  gap: 48px 64px;
 }
 
-.home-foot nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 24px;
+.foot-cols > div {
+  display: grid;
+  align-content: start;
+  justify-items: start;
 }
 
-.home-foot nav a {
+.foot-cols h3 {
+  margin-bottom: 12px;
+  font-size: 26px;
+  line-height: 1.1;
+}
+
+.foot-cols a {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
+  color: var(--on-night-2);
+  font-size: 17px;
   font-weight: 600;
   text-decoration: none;
 }
 
-.home-foot nav a:hover {
+.foot-cols a:hover {
+  color: var(--cream);
   text-decoration: underline;
+  text-decoration-color: var(--tang);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
 }
 
-.home-foot p {
-  margin-left: auto;
-  color: var(--on-night-2);
-  font-size: 15px;
+/* The name as large as the page allows, signed off with the swipe itself. */
+.foot-mark {
+  display: grid;
+  justify-items: center;
+  margin-top: 88px;
+  padding-bottom: 40px;
+}
+
+.foot-mark .mark {
+  --mark-size: min(33vw, 460px);
+}
+
+/* ---------- Coming into view ---------- */
+
+.w,
+.w > span {
+  display: inline-block;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .home {
+    --settle: cubic-bezier(0.22, 1, 0.36, 1);
+    /* A sticker pressed on: just past flat, then back. */
+    --press: cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  /* Headlines: each word rises from behind the line it sits on. */
+  [data-reveal="words"]:is([data-wait], [data-seen]) .w {
+    clip-path: inset(-0.2em -0.15em -0.14em);
+  }
+  [data-reveal="words"][data-wait] .w > span {
+    translate: 0 125%;
+  }
+  [data-reveal="words"][data-seen] .w > span {
+    transition: translate 760ms var(--settle) calc(var(--d) + var(--i) * 55ms);
+  }
+
+  [data-reveal="rise"][data-wait] {
+    opacity: 0;
+    translate: 0 32px;
+  }
+  [data-reveal="rise"][data-seen] {
+    transition:
+      opacity 420ms ease-out var(--d),
+      translate 700ms var(--settle) var(--d);
+  }
+
+  /* Cards go on like stickers, each at its own angle. */
+  [data-reveal="stick"][data-wait] {
+    opacity: 0;
+    transform: translateY(46px) rotate(-5deg) scale(0.92);
+  }
+  [data-reveal="stick"]:nth-child(even)[data-wait] {
+    transform: translateY(46px) rotate(5deg) scale(0.92);
+  }
+  [data-reveal="stick"][data-seen] {
+    transition:
+      opacity 200ms ease-out calc(var(--d) * 1.6),
+      transform 640ms var(--press) calc(var(--d) * 1.6);
+  }
+  /* The fingerprint is drawn as if someone were pressing it. */
+  [data-reveal="stick"]:is([data-wait], [data-seen]) .payer-print path {
+    stroke-dasharray: 48;
+  }
+  [data-reveal="stick"][data-wait] .payer-print path {
+    stroke-dashoffset: 48;
+  }
+  [data-reveal="stick"][data-seen] .payer-print path {
+    transition: stroke-dashoffset 1400ms var(--settle) 260ms;
+  }
+
+  /* Phones come up from behind the counter. */
+  [data-reveal="phone"][data-wait] .phone {
+    transform: translateY(78%);
+  }
+  [data-reveal="phone"][data-seen] .phone {
+    transition: transform 1000ms var(--settle) calc(var(--d) * 1.8);
+  }
+  [data-reveal="phone"][data-wait] h3 {
+    opacity: 0;
+  }
+  [data-reveal="phone"][data-seen] h3 {
+    transition: opacity 500ms ease-out calc(var(--d) * 1.8 + 240ms);
+  }
+
+  /* The list slides in, the pay sheet lands over it, and each line gets its stamp. */
+  [data-reveal="papers"][data-wait] .csv {
+    opacity: 0;
+    transform: translateX(-70%) rotate(-12deg);
+  }
+  [data-reveal="papers"][data-wait] .sheet {
+    opacity: 0;
+    transform: translateY(80px) rotate(4deg);
+  }
+  [data-reveal="papers"][data-wait] .sheet-chip {
+    opacity: 0;
+    transform: scale(1.7) rotate(-10deg);
+  }
+  [data-reveal="papers"][data-seen] .csv {
+    transition:
+      opacity 240ms ease-out,
+      transform 800ms var(--settle);
+  }
+  [data-reveal="papers"][data-seen] .sheet {
+    transition:
+      opacity 240ms ease-out 160ms,
+      transform 760ms var(--settle) 160ms;
+  }
+  [data-reveal="papers"][data-seen] .sheet-chip {
+    transition:
+      opacity 90ms linear var(--at),
+      transform 300ms var(--settle) var(--at);
+  }
+  .sheet li:nth-child(1) .sheet-chip {
+    --at: 760ms;
+  }
+  .sheet li:nth-child(2) .sheet-chip {
+    --at: 960ms;
+  }
+  .sheet li:nth-child(3) .sheet-chip {
+    --at: 1160ms;
+  }
+  .sheet li:nth-child(4) .sheet-chip {
+    --at: 1480ms;
+  }
+
+  /* The sample is written top to bottom, then its answer comes back. */
+  [data-reveal="code"][data-wait] .codes-sheet {
+    opacity: 0;
+    transform: translateY(56px);
+  }
+  [data-reveal="code"][data-wait] .codes-sheet > pre code {
+    display: block;
+    clip-path: inset(0 0 100% 0);
+  }
+  [data-reveal="code"][data-wait] .codes-back {
+    opacity: 0;
+    transform: translateX(48px) rotate(3deg);
+  }
+  [data-reveal="code"][data-seen] .codes-sheet {
+    transition:
+      opacity 240ms ease-out,
+      transform 720ms var(--settle);
+  }
+  [data-reveal="code"][data-seen] .codes-sheet > pre code {
+    display: block;
+    clip-path: inset(0 0 0 0);
+    transition: clip-path 1000ms linear 260ms;
+  }
+  [data-reveal="code"][data-seen] .codes-back {
+    transition:
+      opacity 200ms ease-out 1000ms,
+      transform 620ms var(--press) 1000ms;
+  }
+
+  .close:has([data-reveal="drop"][data-wait]) .close-coin {
+    opacity: 0;
+    transform: translateY(-320px) rotate(-210deg);
+  }
+  .close:has([data-reveal="drop"][data-seen]) .close-coin {
+    transition:
+      opacity 160ms ease-out var(--at),
+      transform 900ms var(--press) var(--at);
+  }
+  .close-coin-a {
+    --at: 420ms;
+  }
+  .close-coin-b {
+    --at: 120ms;
+  }
+  .close-coin-c {
+    --at: 270ms;
+  }
+
+  /* The last thing on the page is the swipe. */
+  [data-reveal="swoosh"][data-wait] .mark-word {
+    transform: translateY(40%);
+    opacity: 0;
+  }
+  [data-reveal="swoosh"][data-seen] .mark-word {
+    transition:
+      opacity 300ms ease-out,
+      transform 900ms var(--settle);
+  }
+  [data-reveal="swoosh"]:is([data-wait], [data-seen]) .mark-swoosh {
+    clip-path: inset(-20% 0 -20% 0);
+  }
+  [data-reveal="swoosh"][data-wait] .mark-swoosh {
+    clip-path: inset(-20% 100% -20% 0);
+  }
+  [data-reveal="swoosh"][data-seen] .mark-swoosh {
+    transition: clip-path 820ms var(--settle) 520ms;
+  }
 }
 
 /* ---------- Smaller screens ---------- */
@@ -1617,8 +1830,22 @@
     height: 96px;
   }
 
-  .home-foot p {
-    margin-left: 0;
+  .home-foot {
+    padding-top: 72px;
+  }
+
+  .foot-cols {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 36px;
+  }
+
+  .foot-mark {
+    margin-top: 64px;
+    padding-bottom: 28px;
+  }
+
+  .foot-mark .mark {
+    --mark-size: 33vw;
   }
 }
 
