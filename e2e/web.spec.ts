@@ -505,8 +505,21 @@ test('charge takes a payment, checkout pays by swipe, tape updates live', async 
   await kola.screenshot({ path: `${SHOTS}/invoice-ask-390.png` })
 
   // The relative opens that link on their own phone (with a Swipe account) and swipes.
+  // Their balance is slow to arrive; the swipe bar must not move when it does.
+  const slowBalance = '**/v1/accounts/*/balance'
+  await payPage.route(slowBalance, async (route) => {
+    await new Promise((r) => setTimeout(r, 2500))
+    await route.continue()
+  })
   await payPage.goto(askLink as string)
   await expect(payPage.getByText('Kola asked you to pay this')).toBeVisible()
+  await expect(payPage.locator('.swipe[data-ready]')).toBeVisible()
+  await expect(payPage.locator('.pay-balance strong')).toHaveCount(0)
+  const barTop = () => payPage.locator('.swipe').evaluate((el) => (el as HTMLElement).offsetTop)
+  const barBefore = await barTop()
+  await expect(payPage.locator('.pay-balance strong')).toBeVisible()
+  expect(await barTop()).toBe(barBefore)
+  await payPage.unroute(slowBalance)
   await expect(payPage.getByText('Uncle, could you cover the bread?')).toBeVisible()
   await payPage.screenshot({ path: `${SHOTS}/invoice-pay-for-someone-390.png` })
   await swipe(payPage)
