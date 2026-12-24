@@ -266,6 +266,13 @@
   font-weight: 600;
 }
 
+.pagehead-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
 /* ---------- Today ---------- */
 
 .ov {
