@@ -6,6 +6,8 @@ import { useRef, useState } from 'react'
 /** The samples as they work on this site: `api` is the Swipe API it runs on. */
 const samples = (api: string) => {
   const local = api.includes('localhost')
+  // The site itself serves swipe.js; on a laptop that isn't the API's address.
+  const site = local ? 'http://localhost:3000' : api
   // `pnpm demo` runs a shop that sells to agents; the hosted site has none, so it names an example.
   const shop = local ? 'http://localhost:8790/prices' : 'https://shop.example/prices'
   return [
@@ -36,6 +38,31 @@ payment.checkout_url`,
     "description": "Two meat pies"
   }
 }`,
+    },
+    {
+      name: 'Pay inside your app',
+      file: 'examples/shop/index.html',
+      code: `<script src="${site}/swipe.js" async></script>
+
+<script>
+  // Checkout opens over your page, and closes when they've paid
+  pay.onclick = async () => {
+    const { status } = await Swipe.open(async () => {
+      const res = await fetch('/checkout', { method: 'POST' })
+      return (await res.json()).checkout_url
+    })
+    if (status === 'paid') showThanks()
+  }
+</script>`,
+      after: 'What your page gets back',
+      back: `{
+  "status": "paid",
+  "payment_intent": "pi_…",
+  "success_url": null
+}
+
+Your server hears it from
+Swipe's signed webhook.`,
     },
     {
       name: 'Charge AI agents',
