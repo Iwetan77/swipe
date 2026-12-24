@@ -218,7 +218,8 @@ test('charge takes a payment, checkout pays by swipe, tape updates live', async 
   const bigLink = await ownerPage.locator('.copy[data-value]').first().getAttribute('data-value')
   await payPage.goto(bigLink as string)
   const shortOf = payPage.getByRole('heading', { name: /You need \$\d+\.\d\d more/ })
-  // Its starter dollars are spent, so the account can't cover $7.
+  // Its starter dollars are spent, so the account can't cover $7. It can see that before it swipes.
+  await expect(payPage.locator('.pay-balance')).toHaveText('Your balance$3.75', { timeout: 30_000 })
   await swipe(payPage)
   await expect(shortOf).toBeVisible({ timeout: 120_000 })
   // It has $3.75 left. Adding $10 leaves change, which it pays someone's bill with further on.
@@ -233,8 +234,13 @@ test('charge takes a payment, checkout pays by swipe, tape updates live', async 
   await expect(payPage.getByText('Your money is in. Swipe to pay.')).toBeVisible({
     timeout: 120_000,
   })
+  await expect(payPage.locator('.pay-balance')).toHaveText('Your balance$13.75', {
+    timeout: 30_000,
+  })
+  await payPage.screenshot({ path: `${SHOTS}/checkout-balance-390.png`, fullPage: true })
   await swipe(payPage)
   await expect(payPage.locator('.paid-word')).toBeVisible({ timeout: 240_000 })
+  await expect(payPage.getByText('$6.75 left in your account.')).toBeVisible({ timeout: 30_000 })
   await payPage.goto('/wallet')
   await expect(payPage.getByRole('heading', { name: 'Add money' })).toBeVisible()
   await expect(payPage.locator('.wallet .rcard-denom')).toHaveText('$6.75', { timeout: 30_000 })

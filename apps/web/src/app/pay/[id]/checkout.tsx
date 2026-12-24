@@ -32,6 +32,8 @@ export function Checkout({ id, askedBy }: { id: string; askedBy?: AskedBy }) {
   const [hasWallet, setHasWallet] = useState<string | null>(null)
   const [way, setWay] = useState<'dollars' | 'naira'>('dollars')
   const [naira, setNaira] = useState<NairaPayment | null>(null)
+  /** Dollars in the account this phone pays from, as "12.5"; null until known. */
+  const [balance, setBalance] = useState<string | null>(null)
   const [toppedUp, setToppedUp] = useState(false)
   /** The account is short: which one, and by how many dollars. */
   const [short, setShort] = useState<{ account: string; by: string } | null>(null)
@@ -63,6 +65,20 @@ export function Checkout({ id, askedBy }: { id: string; askedBy?: AskedBy }) {
   useEffect(() => {
     if (view?.status === 'paid') setPhase('done')
   }, [view?.status])
+
+  // What the account holds: before paying, after adding money, and what is left once it's paid.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: these are the moments it changes
+  useEffect(() => {
+    if (!hasWallet) return
+    let gone = false
+    api<{ amount: string }>(`/v1/accounts/${hasWallet}/balance`).then(
+      (b) => !gone && setBalance(b.amount),
+      () => {},
+    )
+    return () => {
+      gone = true
+    }
+  }, [hasWallet, toppedUp, short, view?.status])
 
   async function pay() {
     if (!view || watching.current) return
@@ -228,6 +244,12 @@ export function Checkout({ id, askedBy }: { id: string; askedBy?: AskedBy }) {
                 ))}
               </fieldset>
             ) : null}
+            {way === 'dollars' && hasWallet && balance !== null && view.asset === 'USDC' ? (
+              <p className="pay-balance">
+                <span>Your balance</span>
+                <strong>${dollars(balance)}</strong>
+              </p>
+            ) : null}
             {short && way === 'dollars' ? (
               <section className="pay-short" aria-labelledby="short-h">
                 <h2 id="short-h">You need ${dollars(short.by)} more</h2>
@@ -312,8 +334,9 @@ export function Checkout({ id, askedBy }: { id: string; askedBy?: AskedBy }) {
       ) : null}
       {paid && hasWallet ? (
         <p className="pay-said">
+          {balance !== null ? `$${dollars(balance)} left in your account. ` : ''}
           <Link className="textlink" href="/wallet">
-            See your Swipe account
+            See your account
           </Link>
         </p>
       ) : null}

@@ -7,6 +7,13 @@ export function dollars(amount: string): string {
   return `${Number(whole).toLocaleString('en-US')}.${cents}`
 }
 
+/** "142857.1" -> "142,857.1": commas to read by, every digit kept. */
+export function grouped(amount: string): string {
+  const [whole = '0', frac] = amount.split('.')
+  const w = whole.replace(/\B(?=(\d{3})+$)/g, ',')
+  return frac === undefined ? w : `${w}.${frac}`
+}
+
 /** A readable serial for a registry invoice id: groups of four digits. */
 export function serial(invoiceId: string): string {
   return invoiceId

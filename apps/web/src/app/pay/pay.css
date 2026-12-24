@@ -338,3 +338,24 @@
   line-height: 1.05;
   letter-spacing: -0.03em;
 }
+
+.pay-balance {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border: 2px solid var(--hair);
+  border-radius: 14px;
+  color: var(--ink-2);
+  font-weight: 600;
+}
+
+.pay-balance strong {
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}

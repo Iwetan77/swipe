@@ -3,7 +3,7 @@
 import { Icon } from '@swipe/ui'
 import { useCallback, useEffect, useId, useMemo, useState } from 'react'
 import { api, type Coin, type Coins, SwipeApiError, type Topup } from '@/lib/api'
-import { clock, dollars, isTestnet } from '@/lib/format'
+import { clock, dollars, grouped, isTestnet } from '@/lib/format'
 import { CoinLogo } from './coin-logo'
 import { CopyValue } from './copy'
 import { Check } from './icons'
@@ -342,7 +342,9 @@ function Following({
               size={36}
             />
           ) : null}
-          {t.method === 'naira' ? `₦${dollars(t.ngn ?? '0')}` : `${t.send} ${t.coin?.symbol}`}
+          {t.method === 'naira'
+            ? `₦${dollars(t.ngn ?? '0')}`
+            : `${grouped(t.send ?? '')} ${t.coin?.symbol}`}
         </strong>
         <span>to add about ${dollars(t.amount)}</span>
       </p>
@@ -364,7 +366,11 @@ function Following({
           <Qr value={t.address ?? ''} label="QR code of the address to send to" size={176} />
           <CopyValue label={`${t.coin?.chain} address`} value={t.address ?? ''} />
           {t.memo ? <CopyValue label="Memo (needed)" value={t.memo} /> : null}
-          <CopyValue label="Amount" value={t.send ?? ''} display={`${t.send} ${t.coin?.symbol}`} />
+          <CopyValue
+            label="Amount"
+            value={t.send ?? ''}
+            display={`${grouped(t.send ?? '')} ${t.coin?.symbol}`}
+          />
         </>
       )}
       {t.live ? (
