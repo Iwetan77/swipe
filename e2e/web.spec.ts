@@ -221,6 +221,8 @@ test('charge takes a payment, checkout pays by swipe, tape updates live', async 
   // Its starter dollars are spent, so the account can't cover $7.
   await swipe(payPage)
   await expect(shortOf).toBeVisible({ timeout: 120_000 })
+  // It has $3.75 left. Adding $10 leaves change, which it pays someone's bill with further on.
+  await payPage.getByRole('button', { name: '$10', exact: true }).click()
   await payPage
     .getByRole('button', { name: /Bitcoin/ })
     .first()
@@ -235,6 +237,7 @@ test('charge takes a payment, checkout pays by swipe, tape updates live', async 
   await expect(payPage.locator('.paid-word')).toBeVisible({ timeout: 240_000 })
   await payPage.goto('/wallet')
   await expect(payPage.getByRole('heading', { name: 'Add money' })).toBeVisible()
+  await expect(payPage.locator('.wallet .rcard-denom')).toHaveText('$6.75', { timeout: 30_000 })
   await payPage.screenshot({ path: `${SHOTS}/wallet-390.png`, fullPage: true })
   await deskPage.goto('/dashboard/payments')
   await deskPage.locator('.row').filter({ hasText: '$3.50' }).first().click()
