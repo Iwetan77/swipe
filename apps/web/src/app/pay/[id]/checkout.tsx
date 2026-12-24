@@ -3,6 +3,7 @@
 import { assets } from '@swipe/chain/browser'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Foil, PaidStamp, RechargeCard } from '@/components/card'
+import { CoinBurst } from '@/components/coin-burst'
 import { CopyValue } from '@/components/copy'
 import { External, Wallet as WalletIcon } from '@/components/icons'
 import { Qr } from '@/components/qr'
@@ -157,6 +158,7 @@ export function Checkout({ id, askedBy }: { id: string; askedBy?: AskedBy }) {
 
   return (
     <Shell>
+      <CoinBurst paid={paid} from=".pay .rcard-stub" />
       {askedBy && !paid ? (
         <aside className="pay-asked" aria-label="Who asked">
           <span className="pay-asked-who">{askedBy.name} asked you to pay this</span>

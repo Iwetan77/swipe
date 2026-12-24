@@ -4,6 +4,7 @@ import { Icon } from '@swipe/ui'
 import Link from 'next/link'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Foil, PaidStamp, RechargeCard } from '@/components/card'
+import { CoinBurst } from '@/components/coin-burst'
 import { CopyValue } from '@/components/copy'
 import { Qr } from '@/components/qr'
 import { SwipeMark } from '@/components/swipe-mark'
@@ -199,6 +200,7 @@ export function Charge() {
     return (
       <div className="charge on-card">
         {top}
+        <CoinBurst paid={paid} from=".charge .foil-wrap" />
         <main className="charge-main" data-stage={stage}>
           <RechargeCard
             issuer={business.name}

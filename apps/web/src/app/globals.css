@@ -1146,3 +1146,25 @@ textarea {
     animation: none;
   }
 }
+
+/* ---------- Money landing ---------- */
+
+.coin-burst {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  overflow: clip;
+  pointer-events: none;
+}
+
+.coin-burst span {
+  position: absolute;
+  top: 0;
+  left: 0;
+  /* Out of sight until its own throw begins. */
+  transform: translate(-200px, -200px);
+}
+
+.coin-burst svg {
+  display: block;
+}
