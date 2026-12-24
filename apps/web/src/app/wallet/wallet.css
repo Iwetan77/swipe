@@ -1,5 +1,6 @@
 .wallet {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: 20px;
   width: min(100%, 460px);
@@ -20,6 +21,7 @@
 
 .wallet-add {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   padding: 20px;
   border: var(--outline);

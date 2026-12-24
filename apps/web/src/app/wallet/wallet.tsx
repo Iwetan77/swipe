@@ -104,7 +104,7 @@ export function WalletPage() {
           <CoinBurst paid={landed} from=".wallet .rcard" />
           <h1 className="vh">Your money</h1>
           <RechargeCard
-            issuer="Your Swipe account"
+            issuer="Your account"
             amount={balance ?? '0'}
             asset="USDC"
             invoiceId={null}
