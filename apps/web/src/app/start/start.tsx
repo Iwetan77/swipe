@@ -212,7 +212,7 @@ function stepState(current: Step, step: Step) {
 function message(err: unknown) {
   if (err instanceof SwipeApiError) return err.message
   const m = err instanceof Error ? err.message : String(err)
-  if (/NotAllowed|abort|cancel/i.test(m))
+  if (/NotAllowed|abort|cancel/i.test(`${(err as Error)?.name} ${m}`))
     return 'The passkey request was cancelled. Try again when ready.'
   // Libraries talk about addresses and indexers. A person gets words they can use.
   if (!m || m.length > 140 || /[CG][A-Z2-7]{55}|XDR|RPC/.test(m)) {

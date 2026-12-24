@@ -18,6 +18,7 @@ import {
   type SmartAccountKit,
 } from 'smart-account-kit'
 import { api, SwipeApiError } from './api'
+import { patientPasskeys } from './focus'
 
 /*
  * The visitor's passkey account, in their browser. The passkey lives on their device; the
@@ -42,6 +43,7 @@ const SHOPS = 'swipe.shops'
 let instance: SmartAccountKit | null = null
 
 export const kit = () => {
+  patientPasskeys()
   instance ??= passkeyKit(undefined, new LocalStorageAdapter())
   return instance
 }

@@ -24,7 +24,8 @@ export function problemText(err: unknown): string {
   const said = (err as { message?: unknown } | null)?.message
   const m = typeof said === 'string' ? said : typeof err === 'string' ? err : ''
   if (!m) return 'The chain did not take this change. Nothing changed; try again.'
-  if (/NotAllowedError|cancel|abort/i.test(m)) return 'The passkey was cancelled. Nothing changed.'
+  if (/NotAllowed|cancel|abort/i.test(`${(err as Error)?.name} ${m}`))
+    return 'The passkey was cancelled. Nothing changed.'
   return m.length > 160 ? 'The chain refused this change. Nothing changed.' : m
 }
 

@@ -3,6 +3,7 @@
 import { Icon } from '@swipe/ui'
 import { useEffect, useId, useState } from 'react'
 import { api, type Recipient, SwipeApiError } from '@/lib/api'
+import { NotLooking } from '@/lib/focus'
 import { dollars, shortAddress, txUrl } from '@/lib/format'
 import { AccountNotOpened, sendDollars, type Wallet } from '@/lib/wallet'
 import { Wallet as WalletIcon } from './icons'
@@ -228,7 +229,7 @@ function words(err: unknown): string {
     return err.status >= 500
       ? 'We couldn’t confirm that. Check your balance before you try again.'
       : err.message
-  if (err instanceof AccountNotOpened) return err.message
+  if (err instanceof AccountNotOpened || err instanceof NotLooking) return err.message
   const e = err as Error
   if (/NotAllowed|abort|cancel/i.test(`${e?.name} ${e?.message}`))
     return 'The passkey was cancelled. Nothing was sent.'
