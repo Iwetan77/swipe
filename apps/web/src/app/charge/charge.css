@@ -32,7 +32,8 @@
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  padding: 0 6px;
+  /* The 2px sets it on the same line as "Charge". */
+  padding: 0 6px 2px;
   color: var(--on-night-2);
   font-family: var(--display);
   font-weight: 700;
