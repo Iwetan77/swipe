@@ -1,14 +1,17 @@
 import { ChannelsClient } from '@openzeppelin/relayer-plugin-channels'
 import {
   Account,
+  type FeeBumpTransaction,
   type Keypair,
   Operation,
   rpc,
+  type Transaction,
   TransactionBuilder,
   type xdr,
 } from '@stellar/stellar-sdk'
 import { network } from './network.js'
 import { server } from './rpc.js'
+import { inTurn, leastBusy, signFor } from './turns.js'
 
 export { server }
 
@@ -113,64 +116,93 @@ async function viaChannels(
   return { hash: res.hash, route: 'channels', ledger: done.ledger }
 }
 
-async function viaSponsor(
+const viaSponsor = (
   func: xdr.HostFunction,
   auth: xdr.SorobanAuthorizationEntry[],
   sponsor: Keypair,
-): Promise<Submitted> {
-  const s = server()
-  const source = await s.getAccount(sponsor.publicKey())
-  const tx = new TransactionBuilder(source, {
-    fee: '1000000',
-    networkPassphrase: network.passphrase,
-  })
-    .addOperation(Operation.invokeHostFunction({ func, auth }))
-    .setTimeout(60)
-    .build()
-  // Simulate with the signed auth in place, so resources include the signature checks.
-  const sim = await simulate(tx)
-  if (rpc.Api.isSimulationError(sim)) throw new ChainRejected(sim.error)
-  const prepared = rpc.assembleTransaction(tx, sim).build()
-  prepared.sign(sponsor)
-  return send(prepared, 'sponsor')
-}
+) =>
+  // With the signed auth in place, the simulation counts the signature checks.
+  sendFrom(sponsor, () => Operation.invokeHostFunction({ func, auth }))
 
 /**
- * Call a contract with a classic account as the transaction source; that account's signature
- * also authorizes the call (e.g. a business account creating an invoice, or the sponsor moving
- * its own USDC). Returns the hash; throws ChainRejected if the contract refuses.
+ * Call a contract with a classic account as the one acting; that account's signature also
+ * authorizes the call (e.g. a business account creating an invoice, or the sponsor moving its own
+ * USDC). Returns the hash; throws ChainRejected if the contract refuses.
  */
-export async function invokeAs(
+export const invokeAs = (
   signer: Keypair,
   contract: string,
   method: string,
   args: xdr.ScVal[],
-): Promise<Submitted> {
-  const s = server()
-  const source = await s.getAccount(signer.publicKey())
-  const tx = new TransactionBuilder(source, {
-    fee: '1000000',
-    networkPassphrase: network.passphrase,
+): Promise<Submitted> =>
+  sendFrom(signer, () =>
+    Operation.invokeContractFunction({
+      contract,
+      function: method,
+      args,
+      source: signer.publicKey(),
+    }),
+  )
+
+/** The most Swipe offers for a place in the next ledger, in stroops. */
+const INCLUSION_FEE = '1000000'
+
+/** The transaction never entered the network: its number was taken, or it arrived too late. */
+class NeverIn extends Error {}
+
+/** Build, simulate, sign and send one contract call, paid for by `payer`, when its turn comes. */
+async function sendFrom(payer: Keypair, operation: () => xdr.Operation): Promise<Submitted> {
+  const source = leastBusy(payer)
+  return inTurn(source.publicKey(), async () => {
+    for (let attempt = 1; ; attempt++) {
+      const tx = new TransactionBuilder(await server().getAccount(source.publicKey()), {
+        fee: INCLUSION_FEE,
+        networkPassphrase: network.passphrase,
+      })
+        .addOperation(operation())
+        .setTimeout(60)
+        .build()
+      const sim = await simulate(tx)
+      if (rpc.Api.isSimulationError(sim)) throw new ChainRejected(sim.error)
+      const prepared = rpc.assembleTransaction(tx, sim).build()
+      try {
+        return await send(signFor(prepared, source, payer, INCLUSION_FEE))
+      } catch (err) {
+        if (!(err instanceof NeverIn)) throw err
+        // Another process used the same number. It was never in, so sending anew can't pay twice.
+        if (attempt === 4) throw new ChainRejected(err.message)
+        await pause(1500)
+      }
+    }
   })
-    .addOperation(Operation.invokeContractFunction({ contract, function: method, args }))
-    .setTimeout(60)
-    .build()
-  const sim = await simulate(tx)
-  if (rpc.Api.isSimulationError(sim)) throw new ChainRejected(sim.error)
-  const prepared = rpc.assembleTransaction(tx, sim).build()
-  prepared.sign(signer)
-  return send(prepared, 'sponsor')
 }
 
-async function send(
-  tx: ReturnType<TransactionBuilder['build']>,
-  route: SponsorRoute,
-): Promise<Submitted> {
-  const sent = await server().sendTransaction(tx)
-  if (sent.status === 'ERROR')
-    throw new ChainRejected(`rejected on submit: ${sent.errorResult?.toXdr('base64')}`, sent.hash)
-  const done = await waitFor(sent.hash)
-  return { hash: sent.hash, route, ledger: done.ledger }
+const pause = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
+
+async function send(tx: Transaction | FeeBumpTransaction): Promise<Submitted> {
+  for (let asked = 1; ; asked++) {
+    const sent = await server().sendTransaction(tx)
+    if (sent.status === 'ERROR') {
+      const why = refusal(sent.errorResult)
+      if (why === 'txBadSeq' || why === 'txTooLate') throw new NeverIn(`rejected on submit: ${why}`)
+      throw new ChainRejected(`rejected on submit: ${sent.errorResult?.toXdr('base64')}`, sent.hash)
+    }
+    // The account already has one waiting for the next ledger. The same transaction is offered
+    // again until there is room; it can't land twice.
+    if (sent.status === 'TRY_AGAIN_LATER') {
+      if (asked === 20) throw new Error('the network is too busy to take this transaction')
+      await pause(2000)
+      continue
+    }
+    const done = await waitFor(sent.hash)
+    return { hash: sent.hash, route: 'sponsor', ledger: done.ledger }
+  }
+}
+
+/** Why the network turned a transaction away; for a fee paid by another, why the inner one was. */
+function refusal(result: xdr.TransactionResult | undefined): string | undefined {
+  const r = result?.result
+  return r?.type === 'txFeeBumpInnerFailed' ? r.innerResultPair.result.result.type : r?.type
 }
 
 /** Wait until a transaction is in a closed ledger. Throws ChainRejected if it failed there. */

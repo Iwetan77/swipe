@@ -24,6 +24,8 @@ export const config = {
   /** This server's public address, if it should keep itself awake on a host that sleeps. */
   keepAwakeUrl: (process.env.KEEP_AWAKE_URL ?? '').replace(/\/$/, ''),
   sponsorSecret: process.env.SWIPE_SPONSOR_SECRET ?? '',
+  /** Helper accounts, so this many people are served at once. Each holds 1 XLM. */
+  helpers: Number(process.env.SWIPE_HELPERS || 4),
   /** NEAR Intents (1Click): turns coins from other chains into USDC on Stellar. Mainnet only. */
   near: {
     apiKey: process.env.NEAR_INTENTS_API_KEY ?? '',

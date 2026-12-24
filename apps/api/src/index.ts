@@ -1,8 +1,8 @@
 import { serve } from '@hono/node-server'
-import { isMainnet, network } from '@swipe/chain'
+import { isMainnet, network, openHelpers } from '@swipe/chain'
 import { createApp, type Listeners, publisher } from './app.js'
 import { liveChain } from './chain-live.js'
-import { config, isHosted } from './config.js'
+import { config, isHosted, sponsorKeypair } from './config.js'
 import type { Deps } from './context.js'
 import { warnIfDayaMismatch } from './daya-client.js'
 import { openDb } from './db/index.js'
@@ -14,6 +14,23 @@ import { startUpkeep } from './upkeep.js'
 import { startCctpWatcher } from './watcher/cctp.js'
 import { startWatcher } from './watcher/index.js'
 import { startWebhookWorker } from './webhooks.js'
+
+/**
+ * Open the helper accounts that let several people be served at once. Another transaction from the
+ * sponsor can get in the way, so it asks a few times; until they're ready, people take turns.
+ */
+async function startHelpers() {
+  for (let attempt = 1; attempt <= 6; attempt++) {
+    try {
+      await openHelpers(sponsorKeypair(), config.helpers)
+      console.log(`swipe api: ${config.helpers} helper accounts ready`)
+      return
+    } catch (err) {
+      console.warn(`helper accounts not ready: ${(err as Error).message}`)
+      await new Promise((r) => setTimeout(r, attempt * 10_000).unref())
+    }
+  }
+}
 
 /** Start the API, the chain watcher and the webhook worker in one process. */
 export function main() {
@@ -33,6 +50,7 @@ export function main() {
   const watcher = startWatcher(deps, { intervalMs: config.watchIntervalMs })
   poke = watcher.poke
   const worker = startWebhookWorker(deps)
+  if (config.sponsorSecret && config.helpers > 0) void startHelpers()
   warnIfDayaMismatch()
   const naira = startNairaWorker(deps, deps.naira ?? null)
   const topups = startTopupWorker(deps, deps.topups ?? null, deps.naira ?? null)

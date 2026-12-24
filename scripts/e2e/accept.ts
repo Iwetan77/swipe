@@ -265,6 +265,16 @@ recordRejection('wrongAmountPayment', {
   reason: 'Error(Contract, #5) WrongAmount',
 })
 
+step('four charges at the same moment')
+const began = Date.now()
+const together = await Promise.all(
+  [1, 2, 3, 4].map((n) =>
+    swipe.paymentIntents.create({ amount: `0.0${n}` }, { idempotencyKey: `together-${n}` }),
+  ),
+)
+check(new Set(together.map((t) => t.pay_to)).size === 4, 'each gets its own invoice on the chain')
+console.log(`  all four in ${((Date.now() - began) / 1000).toFixed(1)}s`)
+
 console.log(`\naccept: settled ${txUrl(submitted.hash)}\n        settled ${txUrl(plain.hash)}`)
 cleanup()
 process.exit(0)

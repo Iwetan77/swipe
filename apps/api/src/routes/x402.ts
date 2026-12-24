@@ -1,5 +1,5 @@
 import { Address, xdr } from '@stellar/stellar-sdk'
-import { contracts, missingContracts, network, x402Network } from '@swipe/chain'
+import { contracts, inTurn, missingContracts, network, x402Network } from '@swipe/chain'
 import { x402Facilitator } from '@x402/core/facilitator'
 import type {
   PaymentPayload,
@@ -14,7 +14,7 @@ import { eq } from 'drizzle-orm'
 import { Hono } from 'hono'
 import { z } from 'zod'
 import { clientIp } from '../client-ip.js'
-import { config } from '../config.js'
+import { config, sponsorKeypair } from '../config.js'
 import type { Deps } from '../context.js'
 import { businesses } from '../db/schema.js'
 import { ApiError } from '../errors.js'
@@ -41,7 +41,12 @@ export function liveFacilitator(): Facilitator {
     maxTransactionFeeStroops: Number(process.env.X402_MAX_FEE_STROOPS ?? 10_000_000),
   })
   allowPolicyEvents(scheme)
-  return new x402Facilitator().register(x402Network, scheme)
+  const facilitator = new x402Facilitator().register(x402Network, scheme)
+  // The library sends from the sponsor account itself, so it takes its turn with the rest.
+  const settle = facilitator.settle.bind(facilitator)
+  facilitator.settle = (...payment) =>
+    inTurn(sponsorKeypair().publicKey(), () => settle(...payment))
+  return facilitator
 }
 
 type EventCheck = (events: unknown[], from: string, ...rest: unknown[]) => unknown

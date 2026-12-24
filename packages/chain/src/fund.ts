@@ -1,6 +1,7 @@
 import { Asset, Horizon, Keypair, Operation, TransactionBuilder } from '@stellar/stellar-sdk'
 import { assets, contracts, isMainnet, network } from './network.js'
 import { transferFrom } from './registry.js'
+import { inTurn } from './turns.js'
 
 const horizon = () => new Horizon.Server(network.horizonUrl)
 const usdcAsset = () => {
@@ -58,7 +59,10 @@ export async function usdcBalance(address: string): Promise<bigint> {
  * Make sure a classic (G) account holds at least `units` of real testnet USDC: open the
  * trustline if needed, then buy the difference with XLM on the testnet DEX.
  */
-export async function ensureUsdc(kp: Keypair, units: bigint) {
+export const ensureUsdc = (kp: Keypair, units: bigint) =>
+  inTurn(kp.publicKey(), () => buyUsdc(kp, units))
+
+async function buyUsdc(kp: Keypair, units: bigint) {
   if (isMainnet) throw new Error('ensureUsdc buys test dollars and runs only on testnet')
   const h = horizon()
   const usdc = usdcAsset()
