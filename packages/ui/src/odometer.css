@@ -1,4 +1,4 @@
-/* The odometer: each digit is a window one line tall over a reel of 0 to 9. */
+/* The odometer: each digit is a window one line tall over a reel of 0 to 9, twice around. */
 
 .odo {
   display: inline-flex;
@@ -28,11 +28,20 @@
   }
 }
 
-/* The reel moves a tenth of its height per step, settling with the app's spring. */
+/* The reel moves one figure per step, settling with the app's spring. */
 .odo-reel {
   display: flex;
   flex-direction: column;
   transition: transform 1.1s var(--spring);
+}
+
+/* Once around: the places land one after another, left to right. */
+.odo-reel[data-around] {
+  transition-duration: calc(1.3s + var(--odo-n) * 110ms);
+}
+
+.odo[data-still] .odo-reel {
+  transition: none;
 }
 
 .odo-reel > span {
@@ -43,7 +52,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .odo-reel {
+  .odo-reel,
+  .odo-reel[data-around] {
     transition: none;
   }
 }
