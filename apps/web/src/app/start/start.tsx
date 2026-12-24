@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { CopyValue } from '@/components/copy'
 import { Check, Fingerprint } from '@/components/icons'
 import { SwipeMark } from '@/components/swipe-mark'
@@ -24,6 +24,11 @@ export function Start() {
   const [apiKey, setApiKey] = useState<string | null>(null)
   const [account, setAccount] = useState<string | null>(null)
   const [signInKey, setSignInKey] = useState('')
+
+  // Typed before this script loaded: the box has it, the page doesn't know yet.
+  const typedEarly = useCallback((el: HTMLInputElement | null) => {
+    if (el?.value) setName((n) => n || el.value)
+  }, [])
 
   async function setUp(e: React.FormEvent) {
     e.preventDefault()
@@ -141,6 +146,7 @@ export function Start() {
               <label className="field">
                 <span>Business name</span>
                 <input
+                  ref={typedEarly}
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Ada's Bakery"
