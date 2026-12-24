@@ -65,14 +65,10 @@ export function Checkout({ id, askedBy }: { id: string; askedBy?: AskedBy }) {
     setError(null)
     setPhase('busy')
     try {
-      let wallet: Wallet | null = null
       let fresh = false
       setStep('Opening your Swipe account…')
-      try {
-        wallet = await connectSaved()
-      } catch {
-        wallet = null
-      }
+      // If it is there but won't open, say so. A new account would leave the old one's money behind.
+      let wallet: Wallet | null = await connectSaved()
       if (!wallet) {
         setStep('Use your fingerprint or face to make your account…')
         wallet = await createWallet('Swipe account')
@@ -325,5 +321,10 @@ function message(err: unknown): string {
     return 'The passkey request was cancelled. Swipe again when ready.'
   if (/not supported|PublicKeyCredential/i.test(m))
     return 'This browser cannot make passkeys. Pay from a Stellar wallet instead.'
-  return m || 'Something went wrong. Try again.'
+  // Libraries talk about addresses and indexers. A person gets words they can use.
+  if (!m || m.length > 140 || /[CG][A-Z2-7]{55}|XDR|RPC/.test(m)) {
+    console.warn(err)
+    return 'Something went wrong on our side. Nothing was taken. Try again.'
+  }
+  return m
 }

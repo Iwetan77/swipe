@@ -208,5 +208,10 @@ function message(err: unknown) {
   const m = err instanceof Error ? err.message : String(err)
   if (/NotAllowed|abort|cancel/i.test(m))
     return 'The passkey request was cancelled. Try again when ready.'
-  return m || 'Something went wrong. Try again.'
+  // Libraries talk about addresses and indexers. A person gets words they can use.
+  if (!m || m.length > 140 || /[CG][A-Z2-7]{55}|XDR|RPC/.test(m)) {
+    console.warn(err)
+    return 'Something went wrong on our side. Nothing was taken. Try again.'
+  }
+  return m
 }

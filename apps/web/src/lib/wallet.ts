@@ -28,6 +28,12 @@ export interface Wallet {
   contractId: string
 }
 
+/** The account as this browser keeps it: enough to open it again whatever the kit has lost. */
+interface Saved extends Wallet {
+  /** Missing on accounts saved before this was kept. */
+  born?: { hash: string; ledger: number | null; publicKey: number[] }
+}
+
 const SAVED = 'swipe.wallet'
 let instance: SmartAccountKit | null = null
 
@@ -36,12 +42,49 @@ export const kit = () => {
   return instance
 }
 
-export function savedWallet(): Wallet | null {
+function saved(): Saved | null {
   try {
     const raw = localStorage.getItem(SAVED)
-    return raw ? (JSON.parse(raw) as Wallet) : null
+    return raw ? (JSON.parse(raw) as Saved) : null
   } catch {
     return null
+  }
+}
+
+export function savedWallet(): Wallet | null {
+  const w = saved()
+  return w ? { credentialId: w.credentialId, contractId: w.contractId } : null
+}
+
+/** This browser has an account but could not open it. The account and its money are untouched. */
+export class AccountNotOpened extends Error {
+  constructor(cause: unknown) {
+    super('Your Swipe account is safe, but it did not open just now. Try again.', { cause })
+    this.name = 'AccountNotOpened'
+  }
+}
+
+async function open(w: Saved): Promise<Wallet> {
+  const wallet = { credentialId: w.credentialId, contractId: w.contractId }
+  const k = kit()
+  for (let attempt = 1; ; attempt++) {
+    try {
+      if (w.born)
+        await recordDeployment(k, {
+          ...wallet,
+          publicKey: new Uint8Array(w.born.publicKey),
+          hash: w.born.hash,
+          ledger: w.born.ledger ?? undefined,
+        })
+      await k.connectWallet(wallet)
+      return wallet
+    } catch (err) {
+      const e = err as Error
+      // The person said no, or closed the prompt: that is their answer, not a broken account.
+      if (/NotAllowed|abort|cancel/i.test(`${e.name} ${e.message}`)) throw err
+      console.warn('account not opened', err)
+      if (attempt === 2) throw new AccountNotOpened(err)
+    }
   }
 }
 
@@ -57,22 +100,20 @@ export async function createWallet(name: string): Promise<Wallet> {
   const created = await k.createWallet('Swipe', name, { autoSubmit: false })
   if (!created.relayerPayload) throw new Error('The account could not be prepared.')
   const sent = await relay(created.relayerPayload.func, created.relayerPayload.auth)
-  await recordDeployment(k, created.credentialId, {
-    hash: sent.hash,
-    ledger: sent.ledger ?? undefined,
-  })
-  const wallet = { credentialId: created.credentialId, contractId: created.contractId }
-  await k.connectWallet(wallet)
+  const wallet: Saved = {
+    credentialId: created.credentialId,
+    contractId: created.contractId,
+    born: { hash: sent.hash, ledger: sent.ledger, publicKey: Array.from(created.publicKey) },
+  }
+  // Kept before it is opened: if opening fails, the next try opens this account, not a new one.
   localStorage.setItem(SAVED, JSON.stringify(wallet))
-  return wallet
+  return open(wallet)
 }
 
-/** Reconnect the account this browser made before, if any. */
+/** Reconnect the account this browser made before, if any. Throws if it is there but won't open. */
 export async function connectSaved(): Promise<Wallet | null> {
-  const w = savedWallet()
-  if (!w) return null
-  await kit().connectWallet(w)
-  return w
+  const w = saved()
+  return w ? open(w) : null
 }
 
 /** Sign a payment's authorizations with the passkey. Returns base64 XDR entries. */
