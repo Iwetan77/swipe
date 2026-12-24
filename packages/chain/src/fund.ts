@@ -1,12 +1,30 @@
-import { Asset, Horizon, Keypair, Operation, TransactionBuilder } from '@stellar/stellar-sdk'
+import {
+  Asset,
+  Horizon,
+  Keypair,
+  Operation,
+  type Transaction,
+  TransactionBuilder,
+} from '@stellar/stellar-sdk'
 import { assets, contracts, isMainnet, network } from './network.js'
 import { transferFrom } from './registry.js'
+import { waitFor } from './submit.js'
 import { inTurn } from './turns.js'
 
 const horizon = () => new Horizon.Server(network.horizonUrl)
 const usdcAsset = () => {
   const [code, issuer] = assets.usdc.split(':') as [string, string]
   return new Asset(code, issuer)
+}
+
+/** Submit through Horizon. When it stops waiting (504) the transaction may still land, so look. */
+async function submit(h: Horizon.Server, tx: Transaction) {
+  try {
+    await h.submitTransaction(tx)
+  } catch (err) {
+    if ((err as { response?: { status?: number } }).response?.status !== 504) throw err
+    await waitFor(Buffer.from(tx.hash()).toString('hex'))
+  }
 }
 
 /** Fund a testnet account with test XLM from Friendbot. */
@@ -79,7 +97,7 @@ async function buyUsdc(kp: Keypair, units: bigint) {
       .setTimeout(60)
       .build()
     tx.sign(kp)
-    await h.submitTransaction(tx)
+    await submit(h, tx)
     account = await h.loadAccount(kp.publicKey())
   }
   const have = await usdcBalance(kp.publicKey())
@@ -100,7 +118,7 @@ async function buyUsdc(kp: Keypair, units: bigint) {
     .build()
   tx.sign(kp)
   try {
-    await h.submitTransaction(tx)
+    await submit(h, tx)
   } catch (err) {
     const codes = (err as { response?: { data?: { extras?: { result_codes?: unknown } } } })
       .response?.data?.extras?.result_codes
@@ -155,6 +173,6 @@ export async function topUpFromFriendbot(kp: Keypair, below = 2_000): Promise<bo
     .setTimeout(60)
     .build()
   tx.sign(spare)
-  await horizon().submitTransaction(tx)
+  await submit(horizon(), tx)
   return true
 }
