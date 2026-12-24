@@ -109,7 +109,7 @@ transaction that failed.
 Transactions:
 
 - A passkey account holding zero XLM pays an invoice. [`95dd70eb9b11…`](https://stellar.expert/explorer/testnet/tx/95dd70eb9b11d3c567dbf8d06375075695924da799d3c0dae0aa42f67c43f85a)
-- A customer swipes to pay a charge in the browser. [`10de238f1b7a…`](https://stellar.expert/explorer/testnet/tx/10de238f1b7a656943538470c7711f8a8b1d5ef1403ffe35cd4e89e13fa791bc)
+- A customer swipes to pay a charge in the browser. [`9315c07b906b…`](https://stellar.expert/explorer/testnet/tx/9315c07b906b9424d27b366dee64df9eb05139ef49177e6c3a5ea0d6b0a05ef8)
 - Any wallet pays by plain transfer, and it settles. [`bef23ac3e039…`](https://stellar.expert/explorer/testnet/tx/bef23ac3e039869f5aaa3350568cd33f15284935b6d55fea819065135c86e27d)
 - A customer pays in naira (practice bank side), the shop gets USDC. [`f3f53616afe1…`](https://stellar.expert/explorer/testnet/tx/f3f53616afe171421670541acdbed747111547a518179c828c87f950fd05f0d9)
 - Money added from another coin (practice coin side) lands as USDC. [`5ddd87372216…`](https://stellar.expert/explorer/testnet/tx/5ddd873722169eba66a3d8df19c73dd244be49f798ceb1bc2163201733f89a36)
