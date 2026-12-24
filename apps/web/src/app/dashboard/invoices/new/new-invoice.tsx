@@ -198,7 +198,7 @@ export function NewInvoice() {
                   aria-pressed={asset === a}
                   onClick={() => setAsset(a)}
                 >
-                  {a === 'USDC' ? 'Dollars (USDC)' : 'Euros (EURC)'}
+                  {a === 'USDC' ? 'Dollars' : 'Euros'}
                 </button>
               ))}
             </div>

@@ -151,7 +151,7 @@ export function InvoicePage({ id }: { id: string }) {
           </tbody>
           <tfoot>
             <tr>
-              <td>Total {inv.asset}</td>
+              <td>Total</td>
               <td className="qty" />
               <td className="qty" />
               <td className="num">

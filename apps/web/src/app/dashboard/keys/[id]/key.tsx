@@ -193,7 +193,7 @@ export function KeyDetail({ id }: { id: string }) {
           </div>
           <div>
             <dt>Pays in</dt>
-            <dd>{key.asset === 'USDC' ? 'Dollars (USDC)' : 'Euros (EURC)'}</dd>
+            <dd>{key.asset === 'USDC' ? 'Dollars' : 'Euros'}</dd>
           </div>
           <div>
             <dt>Stops working</dt>
