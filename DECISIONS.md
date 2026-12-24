@@ -308,3 +308,20 @@ Work on any one account takes turns.
 **Why.** Stellar takes one transaction per account per ledger, so two shops charging in the same
 five seconds used to collide and one failed.
 **Cost.** Each helper keeps 1 XLM.
+
+### 2026-12-24: Checkout opens in a window over the app, not in a frame
+
+**Decision.** `swipe.js` opens checkout in a small window. Where no window can open, the page goes
+to checkout and comes back to `success_url`.
+**Why.** A customer's account is a passkey, tied to Swipe's own address. Browsers wall off that
+storage inside another site's frame, so a returning customer would look new and might leave money
+behind in the first account. In a window they also see Swipe's real address before using their face.
+**Cost.** A window looks less built in than a frame would.
+
+### 2026-12-24: Each app has a key of its own
+
+**Decision.** A business's first key signs its browser in. Apps get their own keys, which take
+payments but can't make, list or end keys, or change the business or its webhook address.
+**Why.** An app's key sits on a server that others may run. If it leaks, ending it costs one app,
+and whoever had it can't quietly point the webhooks elsewhere.
+**Cost.** One more table, and one more lookup for a call made with an app's key.

@@ -24,8 +24,9 @@ pnpm demo        # API + web + a seeded demo business on testnet (see DEMO.md)
 | `packages/util`      | Small helpers: UUIDv7                                                            |
 | `apps/api`           | Hono API, chain watcher, webhook worker; SQLite via Drizzle                      |
 | `apps/web`           | Next.js: landing, hosted checkout, Charge screen, dashboard                      |
+| `examples/shop`      | A shop on its own address that takes payments with `swipe.js` and a webhook      |
 | `scripts/`           | deploy, verify:onchain, e2e, demo, `host/` (hosting)                             |
-| `docs/`              | `CONTRACTS.md`, `KEYS.md`, `HOSTING.md`, provider docs                           |
+| `docs/`              | `APPS.md`, `CONTRACTS.md`, `KEYS.md`, `HOSTING.md`, provider docs                |
 | `DEPLOYMENTS.json`   | Contract ids and key transaction hashes, machine-readable                        |
 | `DECISIONS.md`       | Choices that could have gone either way                                          |
 

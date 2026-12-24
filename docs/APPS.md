@@ -1,0 +1,102 @@
+# Take payments in your own app or website
+
+Your customer presses **Pay** on your site. Swipe's checkout opens in a small window over it, they
+swipe, the window closes, and your page carries on. The money lands in your Swipe account.
+
+There is a working shop in [`examples/shop`](../examples/shop): one server file and one page.
+
+## No code
+
+Make a **payment link** in the dashboard and put it behind any button. Add `data-swipe` and the
+script to open it over your page instead of leaving it:
+
+```html
+<script src="https://justswipe.vercel.app/swipe.js" async></script>
+<a href="https://justswipe.vercel.app/l/logo-design-k3v9xm" data-swipe>Pay now</a>
+```
+
+## With your own prices and orders
+
+**1. Get a key.** Open [Developers](https://justswipe.vercel.app/developers) and press **Make a key**. Keep it on your server. It
+takes payments; it can't move your money, and it can't make or end other keys.
+
+**2. Create the payment on your server.** The price must come from you, never from the page.
+
+```ts
+import { Swipe } from '@swipe/sdk'
+
+const swipe = new Swipe({
+  apiKey: process.env.SWIPE_API_KEY,
+  baseUrl: 'https://justswipe.vercel.app',
+})
+
+app.post('/checkout', async (c) => {
+  const payment = await swipe.paymentIntents.create(
+    {
+      amount: '12.50',
+      description: 'Two meat pies',
+      success_url: 'https://yoursite.com/thanks',
+      cancel_url: 'https://yoursite.com/cart',
+      metadata: { order: order.id },
+    },
+    { idempotencyKey: order.id }, // a retry gives back the same payment
+  )
+  return c.json({ checkout_url: payment.checkout_url })
+})
+```
+
+`@swipe/sdk` isn't on npm yet: use it from this repository, or call `POST /v1/payment_intents`
+yourself with `Authorization: Bearer <key>` and an `Idempotency-Key` header.
+
+**3. Open it from a click.**
+
+```js
+button.onclick = async () => {
+  const { status } = await Swipe.open(async () => {
+    const res = await fetch('/checkout', { method: 'POST' })
+    return (await res.json()).checkout_url
+  })
+  if (status === 'paid') location.href = '/thanks'
+}
+```
+
+Pass the function, not its result: a browser only allows a new window while the click is being
+handled, so Swipe opens it first and then waits for your server.
+
+**4. Mark the order paid from the webhook.** Set the address on the same Developers page.
+
+```ts
+import { SIGNATURE_HEADER, verifyWebhook } from '@swipe/sdk'
+
+app.post('/webhooks/swipe', async (c) => {
+  const event = await verifyWebhook(
+    await c.req.text(), // the raw body: the signature covers its exact bytes
+    c.req.header(SIGNATURE_HEADER),
+    process.env.SWIPE_WEBHOOK_SECRET,
+  )
+  if (event.type === 'payment_intent.paid') await markPaid(event.data.metadata.order)
+  return c.json({ ok: true })
+})
+```
+
+Swipe keeps trying for about 17 hours until your server answers with a 2xx, so the same event can
+arrive twice: marking an order paid must be safe to repeat. Working on a laptop Swipe can't reach?
+Ask instead: `await swipe.paymentIntents.retrieve(id)`.
+
+## What to rely on
+
+| It says "paid"                                         | Trust it?                                                                                                  |
+| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
+| The signed webhook                                     | Yes                                                                                                        |
+| `swipe.paymentIntents.retrieve(id)` from your server   | Yes                                                                                                        |
+| `Swipe.open` in the page, or arriving at `success_url` | No. Anyone can run code in their own browser or type an address. Use it to decide what to show, then check |
+
+## Why a window and not a frame
+
+- The customer's Swipe account is a passkey, and a passkey belongs to one address. Browsers block
+  or wall off that storage inside another site's frame, so a returning customer would look new.
+- In a window they see Swipe's real address before they use their fingerprint or face.
+
+If the browser allows no window (some in-app browsers don't), the page goes to checkout itself and
+comes back to `success_url` with `payment_intent` added. If your site sends a
+`Cross-Origin-Opener-Policy` header, use `same-origin-allow-popups`, or the two windows can't talk.

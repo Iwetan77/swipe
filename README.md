@@ -57,6 +57,8 @@ receives dollars. The table below says which parts are live.
 | Settings: business details; switch the browser between testnet and mainnet                                                                                                                                                                                                                                                                                                 | **live** (`pnpm e2e:web`); mainnet shows as not set up, since no mainnet contracts are deployed                                                                                                                                                                                                                                                 |
 | MCP server for agent keys (`pnpm swipe-mcp`): an AI client gets `swipe_key` (limits and spend, read from the chain) and `swipe_pay` (pays x402 routes, asking the owner above the threshold)                                                                                                                                                                               | **live** (`pnpm e2e:agents` drives it through a real MCP client over stdio)                                                                                                                                                                                                                                                                     |
 | Merchants charge over MPP too: the same `swipe.protect` route answers with an MPP `stellar` charge challenge, and Swipe settles it, fee sponsored. A plain Stellar wallet with the stock `@stellar/mpp` client pays it; agent keys pay with `swipe pay --via mpp`. Stock MPP servers refuse smart-account payers, so a Swipe key pays MPP routes that settle through Swipe | **live** (`pnpm e2e:mpp`)                                                                                                                                                                                                                                                                                                                       |
+| Take payments inside another app or website: `swipe.js` opens checkout in a window over the page, or goes there and comes back where a window can't open; a signed webhook says when it's paid                                                                                                                                                                             | **live** (`pnpm e2e:web` runs [a shop on its own address](examples/shop))                                                                                                                                                                                                                                                                       |
+| Payment links: one address with a price, or an amount the customer types, that any number of people can pay                                                                                                                                                                                                                                                                | **live** (`pnpm e2e:web`)                                                                                                                                                                                                                                                                                                                       |
 | Invoices with lines and a due date; the person billed can send a 24-hour link so someone else pays                                                                                                                                                                                                                                                                         | **live** (`pnpm e2e:web`)                                                                                                                                                                                                                                                                                                                       |
 | Batch payouts: CSV in, one passkey signature, the payout-batch contract reports each line paid or refused                                                                                                                                                                                                                                                                  | **live** (`pnpm e2e:move` and `pnpm e2e:web` each pay a two-line batch: one paid, one refused)                                                                                                                                                                                                                                                  |
 | Pay in naira: the checkout opens a one-time bank account for the exact amount; once the naira is final, Swipe pays the business the exact dollars through the invoice registry, which takes one payment per invoice                                                                                                                                                        | **dollar side live** (`pnpm e2e:move`, `pnpm e2e:web`). **Naira side practice**: a made-up account number and an "I've sent it" button. The Daya adapter follows Daya's docs and is tested against a stand-in, not against Daya; with a Daya sandbox key it replaces the practice bank                                                          |
@@ -136,12 +138,13 @@ its own server. With the business's secret key:
 ```bash
 export SWIPE_API_KEY=sk_...
 pnpm swipe charge 4.50 --for "Two meat pies" --wait   # shows a QR, then PAID and the transaction
+pnpm swipe link "Logo design" --amount 350            # one address any number of people can pay
 pnpm swipe invoice --to "Kola Foods" --due 2027-01-15 --line "Bread, 6, 0.50"
 pnpm swipe payout staff.csv                           # drafts it; the owner signs in the dashboard
 pnpm swipe today
 ```
 
-`charges`, `invoices`, `payouts`, `keys` and `asks` list the rest, and `--json` gives any of them
+`charges`, `links`, `invoices`, `payouts`, `keys` and `asks` list the rest, and `--json` gives any of them
 to a script. The secret key takes payments but can't spend: only the owner's passkey, or a key
 with limits, moves money out. In code, `@swipe/sdk` covers the same ground, plus webhook
 signatures and `swipe.protect` for selling to agents:
@@ -154,8 +157,10 @@ const payment = await swipe.paymentIntents.create(
   { amount: '12.50', description: 'Two meat pies' },
   { idempotencyKey: 'order-1042' },
 )
-// Send the customer to payment.checkout_url
+// Open payment.checkout_url with swipe.js, or send the customer there
 ```
+
+[docs/APPS.md](docs/APPS.md) takes a payment inside your own site, start to finish.
 
 ## The web app
 
@@ -174,6 +179,11 @@ const payment = await swipe.paymentIntents.create(
 - `/dashboard`: today's takings, the day hour by hour (or 14 days), a live tape that prints
   payments as they land, and `/dashboard/payments`: every charge by day, filters, a CSV download
   and a detail page with the timeline and on-chain proof.
+- `/dashboard/links` and `/l/<name>`: payment links. The business makes one and shares it; each
+  customer who opens it gets a payment of their own, with the business's price or an amount they
+  type. The link's page fills with who paid as they pay, and turns off with one press.
+- `/developers`, from the landing page: keys for the business's own apps, the webhook address and its
+  signing secret, and the code to paste. An app's key takes payments; it can't make or end keys.
 - `/dashboard/keys`: who else can spend. Staff, agent and card keys, each with a meter of what
   it spent this period; asks above a key's threshold wait here for a swipe to approve; one
   switch freezes every key. A key's page shows what it has left and its rules as the chain holds
