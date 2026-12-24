@@ -4,7 +4,7 @@
     "noEmit": true,
     "rootDir": "..",
     "types": ["node"],
-    "lib": ["ES2023", "DOM"]
+    "lib": ["ES2024", "DOM"]
   },
-  "include": ["**/*.ts", "../e2e/**/*.ts", "../playwright.config.ts"]
+  "include": ["../examples/**/*.ts", "**/*.ts", "../e2e/**/*.ts", "../playwright.config.ts"]
 }

@@ -26,6 +26,7 @@
     "e2e:move": "tsx scripts/e2e/move.ts",
     "e2e:cctp": "tsx scripts/e2e/cctp.ts",
     "demo": "tsx scripts/demo.ts",
+    "shop": "tsx examples/shop/server.ts",
     "demo:check": "tsx scripts/demo-check.ts",
     "fresh-clone": "bash scripts/fresh-clone.sh",
     "host:secrets": "tsx scripts/host/secrets.ts",

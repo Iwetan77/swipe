@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Corner Goods</title>
+    <script src="{{SWIPE}}/swipe.js" async></script>
+    <style>
+      :root {
+        color-scheme: light;
+        --ink: #14241d;
+        --leaf: #1f5a43;
+      }
+      body {
+        margin: 0;
+        background: #f4f7f3;
+        color: var(--ink);
+        font: 17px/1.5 system-ui, sans-serif;
+      }
+      main {
+        max-width: 720px;
+        margin: 0 auto;
+        padding: 40px 20px;
+      }
+      h1 {
+        margin: 0 0 24px;
+        font-size: 34px;
+        letter-spacing: -0.02em;
+      }
+      ul {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        gap: 16px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      li {
+        display: grid;
+        gap: 4px;
+        padding: 20px;
+        border-radius: 14px;
+        background: #fff;
+      }
+      h2 {
+        margin: 0;
+        font-size: 20px;
+      }
+      p {
+        margin: 0;
+      }
+      button {
+        min-height: 48px;
+        margin-top: 14px;
+        border: 0;
+        border-radius: 10px;
+        background: var(--leaf);
+        color: #fff;
+        font: 600 16px system-ui, sans-serif;
+        cursor: pointer;
+      }
+      #said {
+        min-height: 27px;
+        margin-top: 24px;
+        font-weight: 600;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Corner Goods</h1>
+      <ul>
+        <li>
+          <h2>Canvas tote</h2>
+          <p>$1.50</p>
+          <button type="button" data-buy="tote">Buy the tote</button>
+        </li>
+        <li>
+          <h2>Enamel mug</h2>
+          <p>$2.25</p>
+          <button type="button" data-buy="mug">Buy the mug</button>
+        </li>
+      </ul>
+      <p id="said" role="status"></p>
+    </main>
+    <script>
+      const said = document.getElementById('said')
+
+      // The shop's own server says whether an order is paid, never this page.
+      async function check(order) {
+        for (let i = 0; i < 10; i++) {
+          const seen = await (await fetch(`/orders/${order}`)).json()
+          if (seen.paid) {
+            said.textContent = `Thank you! Your ${seen.product.toLowerCase()} is on its way.`
+            return
+          }
+          await new Promise((r) => setTimeout(r, 1000))
+        }
+        said.textContent = 'We haven’t seen your payment yet. We’ll email you when it lands.'
+      }
+
+      for (const button of document.querySelectorAll('[data-buy]'))
+        button.onclick = async () => {
+          said.textContent = ''
+          let order
+          try {
+            const { status } = await Swipe.open(async () => {
+              const res = await fetch('/orders', {
+                method: 'POST',
+                headers: { 'content-type': 'application/json' },
+                body: JSON.stringify({ product: button.dataset.buy }),
+              })
+              if (!res.ok) throw new Error('order failed')
+              const made = await res.json()
+              order = made.order
+              return made.checkout_url
+            })
+            if (status === 'paid') await check(order)
+            else said.textContent = 'No problem. Nothing was taken.'
+          } catch {
+            said.textContent = 'We couldn’t start the payment. Try again.'
+          }
+        }
+
+      // Back from checkout, where a window couldn't open.
+      const back = new URLSearchParams(location.search).get('order')
+      if (back) check(back)
+    </script>
+  </body>
+</html>
