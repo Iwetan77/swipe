@@ -547,8 +547,16 @@ test('charge takes a payment, checkout pays by swipe, tape updates live', async 
   await expect(payPage.getByText('check was closed before it finished')).toBeVisible()
   await payPage.screenshot({ path: `${SHOTS}/checkout-check-closed-390.png` })
   await payPage.waitForTimeout(800) // the thumb springs home
+  // And the network never answers the first question: Swipe gives up on it and asks again.
+  let silent = 0
+  const rpcUrl = /soroban-testnet\.stellar\.org/
+  await payPage.route(rpcUrl, async (route) => {
+    if (silent++ > 0) await route.continue()
+  })
   await swipe(payPage)
   await expect(payPage.locator('.paid-word')).toBeVisible({ timeout: 240_000 })
+  expect(silent).toBeGreaterThan(1)
+  await payPage.unroute(rpcUrl)
 
   // The business sees it paid, and by whose link.
   await deskPage.reload()
