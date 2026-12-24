@@ -1,0 +1,60 @@
+.wallet {
+  display: grid;
+  align-content: start;
+  gap: 20px;
+  width: min(100%, 460px);
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: max(16px, env(safe-area-inset-top)) 16px max(40px, env(safe-area-inset-bottom));
+}
+
+.wallet-head {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.wallet-head a {
+  text-decoration: none;
+}
+
+.wallet-add {
+  display: grid;
+  gap: 16px;
+  padding: 20px;
+  border: var(--outline);
+  border-radius: var(--radius-card);
+  background: var(--white);
+  box-shadow: var(--lip);
+}
+
+.wallet-add h2 {
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+
+.wallet-new {
+  display: grid;
+  justify-items: start;
+  gap: 18px;
+  padding-top: 24px;
+}
+
+.wallet-new h1 {
+  font-size: clamp(42px, 12vw, 58px);
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: -0.04em;
+}
+
+.wallet-new p {
+  color: var(--ink-2);
+  font-size: 17px;
+}
+
+.wallet-use {
+  color: var(--ink-2);
+  font-size: 15px;
+}

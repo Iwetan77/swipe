@@ -78,6 +78,37 @@ export interface NairaPayment {
   expires_at: string
 }
 
+export interface Coin {
+  id: string
+  symbol: string
+  chain: string
+  price: number
+}
+
+export interface Coins {
+  data: Coin[]
+  naira: boolean
+  min: string
+  max: string
+}
+
+/** Money on its way into a Swipe account. */
+export interface Topup {
+  id: string
+  method: 'crypto' | 'naira'
+  status: 'waiting' | 'arriving' | 'review' | 'crediting' | 'credited' | 'refunded' | 'expired'
+  live: boolean
+  amount: string
+  coin?: { symbol: string; chain: string }
+  send?: string
+  address?: string
+  memo?: string | null
+  ngn?: string
+  bank?: { name: string; account_number: string; account_name: string }
+  credit_tx: string | null
+  expires_at: string
+}
+
 export interface CheckoutView {
   id: string
   status: Intent['status']

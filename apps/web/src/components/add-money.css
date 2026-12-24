@@ -1,0 +1,250 @@
+/* Add money: the same panel on a customer's account, in the dashboard and inside a checkout. */
+
+.addm {
+  display: grid;
+  gap: 16px;
+}
+
+.addm-ways {
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+}
+
+.addm-ways button {
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 6px;
+}
+
+.addm-lead {
+  color: var(--ink-2);
+}
+
+.addm-lead strong {
+  color: var(--ink);
+}
+
+.addm-amount {
+  display: grid;
+  gap: 8px;
+}
+
+.addm-amount label {
+  font-weight: 700;
+}
+
+.addm-amount-box {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 72px;
+  padding: 0 18px;
+  border: var(--outline);
+  border-radius: var(--radius);
+  background: var(--white);
+  font-family: var(--display);
+  font-size: 40px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.addm-amount-box:focus-within {
+  box-shadow: 0 0 0 4px var(--tang-soft);
+}
+
+.addm-amount-box input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  caret-color: var(--tang-deep);
+}
+
+.addm-quick {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.addm-quick button {
+  min-height: 44px;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  background: var(--white);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.addm-quick [aria-pressed="true"] {
+  background: var(--gold);
+}
+
+.addm-search {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 2px solid var(--hair);
+  border-radius: 12px;
+  background: var(--white);
+  color: var(--ink);
+  font-size: 16px;
+}
+
+.addm-search:focus-visible {
+  border-color: var(--ink);
+  outline: none;
+  box-shadow: 0 0 0 4px var(--tang-soft);
+}
+
+.addm-coins ul {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  max-height: 312px;
+  margin: 10px 0 0;
+  padding: 0 0 4px;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.addm-coins li button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 58px;
+  padding: 8px 12px;
+  border: 2px solid var(--hair);
+  border-radius: 14px;
+  background: var(--white);
+  color: var(--ink);
+  text-align: left;
+}
+
+.addm-coins li [aria-pressed="true"] {
+  border-color: var(--ink);
+  background: var(--gold);
+}
+
+.addm-coins li strong,
+.addm-coins li small {
+  display: block;
+}
+
+.addm-coins li strong {
+  font-family: var(--display);
+  font-size: 17px;
+  line-height: 1.15;
+}
+
+.addm-coins li small {
+  color: var(--ink-2);
+  font-size: 13px;
+}
+
+.addm-coins li [aria-pressed="true"] small {
+  color: var(--ink);
+}
+
+.addm-sum {
+  display: grid;
+  gap: 2px;
+  color: var(--ink-2);
+  font-size: 15px;
+}
+
+.addm-sum strong {
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: clamp(30px, 9vw, 40px);
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.addm-net {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+  background: var(--gold-soft);
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.addm-net svg {
+  flex: none;
+}
+
+.addm-bank {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 12px;
+  font-weight: 700;
+}
+
+.addm-bank span {
+  color: var(--ink-2);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.addm-moving,
+.addm-done {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 60px;
+}
+
+.addm-moving .dots {
+  flex: none;
+}
+
+.addm-moving p,
+.addm-done p {
+  color: var(--ink-2);
+}
+
+.addm-moving strong,
+.addm-done strong {
+  display: block;
+  color: var(--ink);
+  font-size: 18px;
+}
+
+.addm-tick {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 52px;
+  height: 52px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--green);
+  color: #fff;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .addm-coins li button:hover,
+  .addm-quick button:hover {
+    border-color: var(--ink);
+    background: var(--gold-soft);
+  }
+
+  .addm-coins li [aria-pressed="true"]:hover,
+  .addm-quick [aria-pressed="true"]:hover {
+    background: var(--gold);
+  }
+}
