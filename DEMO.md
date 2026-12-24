@@ -56,14 +56,17 @@ can be overspent; both are examples and move no money.
    Copy its secret, then pay the bakery's price list from the terminal:
    `SWIPE_KEY=S... pnpm swipe pay http://localhost:8790/prices`. It pays $0.05 inside its limit.
    `/orders` costs $0.15, so the agent waits while the ask appears in Keys and the owner swipes
-   to approve it. Add `--via mpp` to pay the same routes over MPP. Swipe to freeze the key, and the chain refuses its next payment.
+   to approve it. Add `--via mpp` to pay the same routes over MPP. Swipe to freeze the key, and the chain
+   refuses its next payment. A key made on the live site pays these routes too: add
+   `SWIPE_API_URL=https://justswipe.vercel.app`.
 5. **Bill someone** (2:00). In Invoices, make an invoice with two lines and a due date. On its checkout,
    the person billed can make a 24-hour link so someone else pays it.
 6. **Pay people** (2:20). In Payouts, paste or upload a CSV (`address,amount,note`), check the list,
    and swipe once on the phone. Each line comes back **Paid** or **Not paid**, as the
    payout-batch contract reports it.
-7. **Move money out** (2:45). "Cash out to a bank" resolves the account holder's name and quotes in
-   naira. **Simulated**: see the README.
+7. **Move money out** (2:45). On the customer's phone, open My wallet and press Withdraw. Sending to
+   someone on Swipe, or to any Stellar wallet, is live. Withdrawing to a bank or another network takes
+   the dollars out of the account, but the far side is **a preview**: see the README.
 
 Prefer a terminal? `SWIPE_API_KEY=sk_... pnpm swipe charge 4.50 --wait` takes the payment in step 2,
 with the QR in the terminal.
@@ -76,7 +79,7 @@ with the QR in the terminal.
   server, enforces its limit, its payees and the owner's approval. The refused payments in the
   README are transactions that failed on the chain.
 - **Market fit.** Steps 1, 2, 5 and 6: a shop with a phone gets paid in dollars, bills a customer
-  and pays its staff. Nobody needs XLM or a seed phrase. Naira cash-out is still simulated.
+  and pays its staff. Nobody needs XLM or a seed phrase. Reaching a real bank is still to come.
 - **Code quality.** [docs/CONTRACTS.md](docs/CONTRACTS.md) walks through the three contracts, and
   [DECISIONS.md](DECISIONS.md) says why things are the way they are.
 
@@ -85,10 +88,12 @@ with the QR in the terminal.
 The README's status table is the source of truth. In short:
 
 - **Live on testnet:** passkey accounts, payments, the Charge screen, the dashboard, keys and
-  approvals, x402 and MPP for agents, the MCP server, invoices with 24-hour links, and batch payouts.
-- **Half and half:** paying in naira. The bank side is practice; the business is paid in USDC on
-  testnet.
-- **Simulated:** naira cash-out, which uses a sandbox provider with a made-up rate.
+  approvals, x402 and MPP for agents, the MCP server, invoices with 24-hour links, batch payouts, and
+  sending to people and Stellar wallets.
+- **Half and half:** paying in naira, adding money from other coins, and withdrawing to a bank or
+  another network. The dollar side is a real testnet payment; the bank or the other network is a
+  stand-in.
+- **Simulated:** the naira cash-out page, which uses a sandbox provider with a made-up rate.
 - **Built, not yet proven end to end:** USDC sent from Base, Ethereum, Arc or Solana over Circle's CCTP
   arrives by itself and prints on the Today tape. The live run needs a funded Base Sepolia
   wallet.
