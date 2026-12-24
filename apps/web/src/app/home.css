@@ -963,6 +963,10 @@
   grid-row: span 2;
 }
 
+.devs-go {
+  justify-self: start;
+}
+
 .codes {
   margin-top: 52px;
 }

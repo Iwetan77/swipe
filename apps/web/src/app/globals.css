@@ -1038,11 +1038,11 @@ textarea {
   font-size: 19px;
 }
 
-/* At night: an outline that reads as the second choice. */
+/* The second choice: an outline, and quieter words. */
 .btn-ghost {
   background: transparent;
-  color: var(--on-night);
-  border-color: rgb(255 247 236 / 0.4);
+  color: var(--ink-2);
+  border-color: var(--hair);
   box-shadow: none;
 }
 

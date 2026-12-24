@@ -1,0 +1,213 @@
+/* ---------- Developers: three steps, words on the left and the thing itself on the right ---------- */
+
+.dev-guide {
+  margin-left: auto;
+}
+
+.dev-top {
+  display: grid;
+  gap: 20px;
+  max-width: 900px;
+  padding: 64px 0 72px;
+}
+
+.dev-top h1 {
+  font-weight: 800;
+  font-size: clamp(46px, 7vw, 92px);
+  line-height: 0.92;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+
+.dev-top p {
+  max-width: 54ch;
+  font-size: 20px;
+}
+
+.dev-steps {
+  display: grid;
+  margin: 0;
+  padding: 0 0 72px;
+  list-style: none;
+}
+
+.dev-step {
+  display: grid;
+  grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.28fr);
+  gap: 24px 56px;
+  padding: 48px 0;
+  border-top: 2.5px solid var(--edge);
+}
+
+.dev-say {
+  position: sticky;
+  top: 108px;
+  display: grid;
+  align-self: start;
+  gap: 12px;
+}
+
+.home .dev-say h2 {
+  font-size: clamp(30px, 3.2vw, 42px);
+  line-height: 1;
+}
+
+.dev-say p {
+  max-width: 42ch;
+  color: var(--ink-2);
+}
+
+.dev-do {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.dev-signin {
+  align-content: center;
+  justify-items: start;
+  gap: 16px;
+  min-height: 164px;
+}
+
+.dev-code {
+  margin: 0;
+  overflow: hidden;
+  border-radius: var(--radius-card);
+  background: var(--night);
+  color: var(--on-night);
+  --focus: var(--gold);
+}
+
+.dev-code figcaption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 10px 0 22px;
+  color: var(--on-night-2);
+  font-weight: 650;
+}
+
+.dev-code button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--on-night);
+  font: inherit;
+  font-size: 15px;
+}
+
+.dev-code pre {
+  margin: 0;
+  padding: 10px 22px 24px;
+  border-radius: inherit;
+  font-family: var(--mono);
+  font-size: 14px;
+  line-height: 1.65;
+  overflow-x: auto;
+}
+
+.dev-code pre:focus-visible {
+  outline-offset: -4px;
+}
+
+/* A box and its button on one line. */
+.dev-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 10px;
+}
+
+.dev-line .field input {
+  width: 100%;
+  min-width: 0;
+}
+
+.dev-line .btn {
+  min-height: 54px;
+}
+
+.dev-go {
+  justify-self: start;
+}
+
+.dev-key {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+.dev-sure {
+  display: flex;
+  gap: 6px;
+}
+
+.dev-fresh {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border: 2.5px solid var(--edge);
+  border-radius: var(--radius);
+  background: var(--gold-soft);
+}
+
+.home .dev-foot {
+  padding: 40px 0 max(40px, env(safe-area-inset-bottom));
+}
+
+.dev-foot nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 32px;
+}
+
+.dev-foot a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--on-night-2);
+  font-weight: 600;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .dev-code button:hover {
+    background: var(--night-2);
+  }
+
+  .dev-foot a:hover {
+    color: var(--cream);
+  }
+}
+
+@media (max-width: 860px) {
+  .dev-top {
+    padding: 36px 0 44px;
+  }
+
+  .dev-step {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 36px 0;
+  }
+
+  .dev-say {
+    position: static;
+  }
+}
+
+@media (max-width: 560px) {
+  .dev-line {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dev-key:has(.dev-sure) {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .dev-sure {
+    grid-column: 1 / -1;
+  }
+}

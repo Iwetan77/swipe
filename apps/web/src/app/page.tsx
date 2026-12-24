@@ -360,14 +360,9 @@ export default async function Home() {
                 An API with a TypeScript SDK, signed webhooks, a command line and an MCP server.
                 Agents pay per request with x402 or MPP, inside the key you gave them.
               </p>
-              <a
-                className="textlink"
-                href={`${CODE}/tree/main/packages/sdk`}
-                target="_blank"
-                rel="noreferrer"
-              >
-                Start with the SDK <Icon name="external" size={16} />
-              </a>
+              <Link className="btn btn-primary devs-go" href="/developers">
+                Get paid inside your app
+              </Link>
             </div>
             <div data-reveal="code">
               <CodeTabs api={PUBLIC_API_URL} />
@@ -493,6 +488,7 @@ export default async function Home() {
             </div>
             <div data-reveal="rise">
               <h3>Build with it</h3>
+              <Link href="/developers">Payments in your app</Link>
               <a href={`${CODE}/tree/main/packages/sdk`}>TypeScript SDK</a>
               <a href={`${CODE}/tree/main/packages/cli`}>Command line</a>
               <a href={`${CODE}/tree/main/packages/mcp`}>MCP server for agents</a>
