@@ -1424,6 +1424,12 @@
     --press: cubic-bezier(0.34, 1.56, 0.64, 1);
   }
 
+  /* Not on the page yet as far as anyone can see, so not there to press: a press that began now
+     would end somewhere else once it moved in. */
+  [data-reveal][data-wait] {
+    pointer-events: none;
+  }
+
   /* Headlines: each word rises from behind the line it sits on. */
   [data-reveal="words"]:is([data-wait], [data-seen]) .w {
     clip-path: inset(-0.2em -0.15em -0.14em);

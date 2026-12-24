@@ -97,16 +97,16 @@ export default async function Home() {
             <SwipeMark />
           </Link>
           <nav aria-label="On this page">
-            <a href="#charge">Get paid</a>
+            <a href="#charge">Charge</a>
             <a href="#keys">Keys</a>
             <a href="#payouts">Pay out</a>
             <a href="#developers">Developers</a>
           </nav>
           <Link className="btn btn-paper btn-small home-money" href="/wallet">
-            Your money
+            My wallet
           </Link>
           <Link className="btn btn-primary btn-small" href={go}>
-            {signedIn ? 'Open Swipe' : 'Set up'}
+            {signedIn ? 'Open Swipe' : 'Get paid'}
           </Link>
         </div>
       </header>
