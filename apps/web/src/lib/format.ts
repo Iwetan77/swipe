@@ -66,3 +66,6 @@ export const statusText = {
   expired: 'Expired',
   canceled: 'Cancelled',
 } as const
+
+/** The sign an amount is written with. */
+export const sign = (asset: string) => (asset === 'EURC' ? '€' : '$')

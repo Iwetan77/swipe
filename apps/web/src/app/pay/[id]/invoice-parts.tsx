@@ -4,7 +4,7 @@ import { Icon } from '@swipe/ui'
 import { useId, useState } from 'react'
 import { CopyValue } from '@/components/copy'
 import { api, type CreatedPayLink, type PublicInvoice, SwipeApiError } from '@/lib/api'
-import { dollars } from '@/lib/format'
+import { dollars, sign } from '@/lib/format'
 
 const day = (ymd: string) =>
   new Date(`${ymd}T12:00:00Z`).toLocaleDateString('en-GB', {
@@ -15,7 +15,7 @@ const day = (ymd: string) =>
 
 /** The bill behind the payment: number, who it's for, each line, and when it's due. */
 export function InvoiceDetails({ invoice, asset }: { invoice: PublicInvoice; asset: string }) {
-  const symbol = asset === 'EURC' ? '€' : '$'
+  const symbol = sign(asset)
   return (
     <details className="pay-invoice">
       <summary>

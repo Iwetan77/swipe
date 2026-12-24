@@ -13,6 +13,7 @@ import {
   dollars,
   serial,
   shortAddress,
+  sign,
   statusText,
   txUrl,
   units,
@@ -119,7 +120,7 @@ export function Payment({ id }: { id: string }) {
             state: 'off',
           },
     ...extra.map((c) => ({
-      label: `${OUTCOME[c.outcome] ?? c.outcome}, $${units(c.amount_units)}`,
+      label: `${OUTCOME[c.outcome] ?? c.outcome}, ${sign(p.asset)}${units(c.amount_units)}`,
       state: 'off' as const,
     })),
   ]
@@ -194,7 +195,7 @@ export function Payment({ id }: { id: string }) {
               <ul className="refunds">
                 {extra.map((c) => (
                   <li key={c.event_id} className="refund">
-                    <strong>${units(c.amount_units)}</strong>
+                    <strong>{`${sign(p.asset)}${units(c.amount_units)}`}</strong>
                     <span>{OUTCOME[c.outcome] ?? c.outcome}</span>
                     <CopyValue label="From" value={c.from} display={shortAddress(c.from)} />
                     <a

@@ -13,7 +13,7 @@ import { Qr } from '@/components/qr'
 import { SwipeToPay } from '@/components/swipe'
 import { SwipeMark } from '@/components/swipe-mark'
 import { api, type CheckoutView, type NairaPayment, SwipeApiError } from '@/lib/api'
-import { dollars, grouped, isTestnet, shortAddress, txUrl } from '@/lib/format'
+import { dollars, grouped, isTestnet, shortAddress, sign, txUrl } from '@/lib/format'
 import { connectSaved, createWallet, savedWallet, signPayment, type Wallet } from '@/lib/wallet'
 import { AskSomeone, InvoiceDetails } from './invoice-parts'
 import { nairaSent, PayNaira } from './pay-naira'
@@ -293,7 +293,7 @@ export function Checkout({ id, askedBy }: { id: string; askedBy?: AskedBy }) {
                       : 'Your fingerprint or face makes a Swipe account. No app to install, no fees.'}
                 </p>
                 <SwipeToPay
-                  label={`Swipe to pay $${amount}`}
+                  label={`Swipe to pay ${sign(view.asset)}${amount}`}
                   busyLabel={step}
                   doneLabel="Paid"
                   phase={phase}
@@ -340,7 +340,7 @@ export function Checkout({ id, askedBy }: { id: string; askedBy?: AskedBy }) {
       {!paid && !closed && !askedBy ? <AskSomeone id={view.id} /> : null}
       {paid ? (
         <p className="pay-said">
-          ${amount}
+          {`${sign(view.asset)}${amount}`}
           {view.description ? ` for ${view.description}` : ''}. You can close this page.
         </p>
       ) : null}

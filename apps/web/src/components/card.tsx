@@ -1,6 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react'
-import { dollars, serial } from '@/lib/format'
-import { CoinLogo } from './coin-logo'
+import { dollars, serial, sign } from '@/lib/format'
 import { Check } from './icons'
 
 /**
@@ -40,13 +39,6 @@ export function RechargeCard(props: {
     >
       <div className="rcard-face">
         <header className="rcard-top">
-          <CoinLogo
-            logo={props.asset === 'EURC' ? 'euro-coin' : 'usd-coin'}
-            network="stellar"
-            symbol={props.asset}
-            size={32}
-          />
-          <span className="vh">{props.asset}</span>
           <span className="rcard-issuer">{props.issuer}</span>
         </header>
         <p
@@ -54,7 +46,7 @@ export function RechargeCard(props: {
           id={props.labelledBy}
           style={{ '--wide': wideness(props.amount) } as CSSProperties}
         >
-          <span className="rcard-cur">$</span>
+          <span className="rcard-cur">{sign(props.asset)}</span>
           {props.denom ?? dollars(props.amount)}
         </p>
         <dl className="rcard-meta">
