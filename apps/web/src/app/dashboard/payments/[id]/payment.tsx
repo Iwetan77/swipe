@@ -246,6 +246,22 @@ export function Payment({ id }: { id: string }) {
                   {shortAddress(p.pay_to)}
                 </dd>
               </div>
+              {p.link ? (
+                <div>
+                  <dt>Payment link</dt>
+                  <dd>
+                    <Link className="textlink" href={`/dashboard/links/${p.link.id}`}>
+                      {p.link.title}
+                    </Link>
+                  </dd>
+                </div>
+              ) : null}
+              {Object.entries(p.metadata).map(([k, v]) => (
+                <div key={k}>
+                  <dt>{k}</dt>
+                  <dd>{v}</dd>
+                </div>
+              ))}
               {p.payer ? (
                 <div>
                   <dt>Paid by</dt>
