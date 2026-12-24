@@ -1,9 +1,14 @@
-import { Account, FeeBumpTransaction, Keypair } from '@stellar/stellar-sdk'
+import { Account, FeeBumpTransaction, Keypair, xdr } from '@stellar/stellar-sdk'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const chain = vi.hoisted(() => ({
   answers: [] as { status: string; errorResult?: unknown }[],
-  sent: [] as { source: string; sequence: string; feeSource?: string }[],
+  sent: [] as {
+    source: string
+    sequence: string
+    feeSource?: string
+    signatures: number
+  }[],
   accounts: new Set<string>(),
   running: 0,
   most: 0,
@@ -18,7 +23,8 @@ vi.mock('../src/rpc.js', () => ({
     simulateTransaction: async () => ({}),
     sendTransaction: async (tx: unknown) => {
       const inner = tx instanceof FeeBumpTransaction ? tx.innerTransaction : (tx as never)
-      const { source, sequence, operations } = inner as {
+      const { source, sequence, operations, signatures } = inner as {
+        signatures: unknown[]
         source: string
         sequence: string
         operations: { type: string; destination?: string }[]
@@ -26,6 +32,7 @@ vi.mock('../src/rpc.js', () => ({
       chain.sent.push({
         source,
         sequence,
+        signatures: signatures.length,
         feeSource: tx instanceof FeeBumpTransaction ? tx.feeSource : undefined,
       })
       for (const o of operations)
@@ -55,7 +62,7 @@ vi.mock('@stellar/stellar-sdk', async (original) => {
   }
 })
 
-const { invokeAs } = await import('../src/submit.js')
+const { invokeAs, submitSponsored } = await import('../src/submit.js')
 const { inTurn, openHelpers } = await import('../src/turns.js')
 const { contracts } = await import('../src/network.js')
 
@@ -106,6 +113,22 @@ describe('taking turns', () => {
     expect(chain.sent.every((t) => t.feeSource === payer.publicKey())).toBe(true)
     expect(chain.sent.some((t) => t.source === payer.publicKey())).toBe(false)
     expect(chain.most).toBe(3)
+  })
+
+  it('signs only for the accounts the transaction names', async () => {
+    const payer = Keypair.random()
+    chain.accounts.add(payer.publicKey())
+    await openHelpers(payer, 1)
+    chain.sent = []
+    // The payer calls the contract itself, so its signature is asked for beside the helper's.
+    await act(payer)
+    // A customer's signed call: the payer only pays, and the network refuses a signature more.
+    await submitSponsored(
+      xdr.HostFunction.hostFunctionTypeUploadContractWasm(Buffer.from('w')),
+      [],
+      payer,
+    )
+    expect(chain.sent.map((t) => t.signatures)).toEqual([2, 1])
   })
 
   it('offers the same transaction again when told to try later', async () => {

@@ -101,7 +101,9 @@ export function signFor(
 ): Transaction | FeeBumpTransaction {
   tx.sign(source)
   if (source.publicKey() === payer.publicKey()) return tx
-  tx.sign(payer)
+  // The network refuses a signature nothing asks for, so the payer signs the inner transaction
+  // only when it is the one acting there. Its fee is signed for below either way.
+  if (tx.operations.some((o) => o.source === payer.publicKey())) tx.sign(payer)
   const bumped = TransactionBuilder.buildFeeBumpTransaction(
     payer,
     inclusionFee,
