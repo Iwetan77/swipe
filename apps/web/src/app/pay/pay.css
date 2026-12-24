@@ -13,6 +13,21 @@
   min-height: 44px;
 }
 
+/* The way out, for someone an app sent here. */
+.pay-leave {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--ink-2);
+  font: inherit;
+  font-weight: 650;
+  text-decoration: none;
+}
+
 .payee {
   display: flex;
   align-items: center;

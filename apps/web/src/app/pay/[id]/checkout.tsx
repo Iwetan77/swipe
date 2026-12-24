@@ -15,6 +15,7 @@ import { SwipeMark } from '@/components/swipe-mark'
 import { api, type CheckoutView, type NairaPayment, SwipeApiError } from '@/lib/api'
 import { NotChecked } from '@/lib/focus'
 import { dollars, grouped, isTestnet, shortAddress, sign, txUrl } from '@/lib/format'
+import { type HostApp, hostApp, tellHost } from '@/lib/host-app'
 import { connectSaved, createWallet, savedWallet, signPayment, type Wallet } from '@/lib/wallet'
 import { AskSomeone, InvoiceDetails } from './invoice-parts'
 import { nairaSent, PayNaira } from './pay-naira'
@@ -40,6 +41,10 @@ export function Checkout({ id, askedBy }: { id: string; askedBy?: AskedBy }) {
   /** The account is short: which one, and by how many dollars. */
   const [short, setShort] = useState<{ account: string; by: string } | null>(null)
   const watching = useRef(false)
+  /** The app this checkout was opened from, when it's in a window of its own. */
+  const [host, setHost] = useState<HostApp | null>(null)
+  /** It was still to be paid when this page opened, so it's this customer who just paid it. */
+  const paidHere = useRef(false)
 
   const load = useCallback(async () => {
     try {
@@ -67,6 +72,23 @@ export function Checkout({ id, askedBy }: { id: string; askedBy?: AskedBy }) {
   useEffect(() => {
     if (view?.status === 'paid') setPhase('done')
   }, [view?.status])
+
+  useEffect(() => setHost(hostApp()), [])
+  useEffect(() => {
+    if (view?.status === 'requires_payment') paidHere.current = true
+    if (view && !askedBy) tellHost(view)
+  }, [view, askedBy])
+
+  // Paid: once the coins have landed, back to where they came from.
+  const goTo = askedBy ? null : (view?.success_url ?? null)
+  useEffect(() => {
+    if (view?.status !== 'paid' || !paidHere.current || askedBy || !(host || goTo)) return
+    const t = setTimeout(() => {
+      if (host) window.close()
+      else if (goTo) window.location.assign(goTo)
+    }, 3200)
+    return () => clearTimeout(t)
+  }, [view?.status, host, goTo, askedBy])
 
   // What the account holds: before paying, after adding money, and what is left once it's paid.
   // biome-ignore lint/correctness/useExhaustiveDependencies: these are the moments it changes
@@ -197,8 +219,20 @@ export function Checkout({ id, askedBy }: { id: string; askedBy?: AskedBy }) {
   const closed = view.status === 'expired' || view.status === 'canceled'
   const issuer = assets[view.asset.toLowerCase() as 'usdc' | 'eurc']?.split(':')[1] ?? ''
 
+  const leave =
+    askedBy || paid ? null : host ? (
+      <button type="button" className="pay-leave" onClick={() => window.close()}>
+        <Icon name="close" size={18} /> Cancel
+      </button>
+    ) : view.cancel_url ? (
+      <a className="pay-leave" href={view.cancel_url}>
+        <Icon name="back" size={18} /> Go back
+      </a>
+    ) : null
+
   return (
-    <Shell>
+    // Mid-payment there is nowhere else to be.
+    <Shell action={phase === 'busy' ? null : leave}>
       <CoinBurst paid={paid} from=".pay .rcard-stub" />
       {askedBy && !paid ? (
         <aside className="pay-asked" aria-label="Who asked">
@@ -347,14 +381,24 @@ export function Checkout({ id, askedBy }: { id: string; askedBy?: AskedBy }) {
         )}
       </RechargeCard>
       {view.invoice ? <InvoiceDetails invoice={view.invoice} asset={view.asset} /> : null}
-      {!paid && !closed && !askedBy ? <AskSomeone id={view.id} /> : null}
+      {!paid && !closed && !askedBy && !host ? <AskSomeone id={view.id} /> : null}
       {paid ? (
         <p className="pay-said">
           {`${sign(view.asset)}${amount}`}
-          {view.description ? ` for ${view.description}` : ''}. You can close this page.
+          {view.description ? ` for ${view.description}` : ''}.
+          {(host && !askedBy) || goTo ? '' : ' You can close this page.'}
         </p>
       ) : null}
-      {paid && hasWallet ? (
+      {paid && host && !askedBy ? (
+        <button type="button" className="btn btn-primary" onClick={() => window.close()}>
+          Back to {view.business.name}
+        </button>
+      ) : paid && goTo ? (
+        <a className="btn btn-primary" href={goTo}>
+          Back to {view.business.name}
+        </a>
+      ) : null}
+      {paid && hasWallet && !host && !goTo ? (
         <Link className="pay-balance pay-left" href="/wallet?do=withdraw">
           <span>
             {balance !== null ? 'Left in your account' : 'Your account'}
@@ -373,7 +417,7 @@ export function Checkout({ id, askedBy }: { id: string; askedBy?: AskedBy }) {
           <strong>Just swipe it.</strong> No app, and Swipe pays the network fee.
         </p>
       )}
-      {paid ? (
+      {paid && !host && !goTo ? (
         <Link className="textlink pay-home" href="/">
           Visit Swipe’s home page
         </Link>
@@ -403,11 +447,12 @@ function Receipt({ view }: { view: CheckoutView }) {
   )
 }
 
-function Shell({ children }: { children: React.ReactNode }) {
+function Shell({ children, action }: { children: React.ReactNode; action?: React.ReactNode }) {
   return (
     <main className="pay">
       <header className="pay-head">
         <SwipeMark />
+        {action}
       </header>
       {children}
     </main>
