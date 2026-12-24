@@ -9,6 +9,8 @@
  *   - the contract refuses to run the same batch id twice;
  *   - a customer pays a charge in naira (the bank side is practice here): once the naira is
  *     final, Swipe pays the business the exact dollars on the chain, once;
+ *   - money is added from another coin (practice on the coin side): the account gets the exact
+ *     dollars, and the chain refuses to pay the same top-up twice;
  *   - a naira cash-out runs through the off-ramp provider (the sandbox here: no money moves).
  */
 import '../lib/load-env.js'
@@ -18,6 +20,7 @@ import {
   ChainRejected,
   contracts,
   createPasskeyAccount,
+  creditOnce,
   ensureUsdc,
   passkeyKit,
   preparePayout,
@@ -28,6 +31,7 @@ import {
   VirtualPasskey,
 } from '@swipe/chain'
 import { Swipe } from '@swipe/sdk'
+import { batchOf } from '../../apps/api/src/topup/worker.js'
 import { startApi } from '../lib/api-process.js'
 import { recordRejection, recordTx } from '../lib/deployments.js'
 import { testnetKey } from '../lib/env.js'
@@ -297,6 +301,38 @@ recordTx(
   'a charge paid in naira (practice bank side), settled to the business in USDC (Phase 6 gate)',
 )
 console.log(`  ${txUrl(paying.settle_tx)}`)
+
+// ---------------------------------------------------------------------------------------------
+step('adding money: $2 of Solana becomes $2 in the account, once')
+type Topup = { id: string; status: string; live: boolean; send: string; credit_tx: string | null }
+const list = await call<{ data: { id: string; symbol: string; chain: string }[] }>(
+  '/v1/topups/coins',
+)
+const sol = list.data.find((x) => x.symbol === 'SOL' && x.chain === 'Solana')
+check(sol !== undefined, `${list.data.length} coins to choose from, Solana among them`)
+const beforeTopup = await held()
+const topup = await call<Topup>('/v1/topups', {
+  json: { method: 'crypto', account: biz.contractId, amount: '2', coin: sol.id },
+})
+console.log(`  send ${topup.send} SOL`)
+check(topup.status === 'waiting' && !topup.live, 'a one-time address opens; no real coins move')
+await call<Topup>(`/v1/topups/${topup.id}/simulate`, { json: {} })
+let adding = topup
+for (let i = 0; i < 60 && adding.status !== 'credited'; i++) {
+  await sleep(1000)
+  adding = await call<Topup>(`/v1/topups/${topup.id}`)
+}
+check(adding.status === 'credited' && adding.credit_tx !== null, 'the account is credited')
+check((await held()) - beforeTopup === 20_000_000n, 'it holds exactly $2.00 more')
+const twice = await creditOnce(sponsor, batchOf(topup.id), biz.contractId, 20_000_000n)
+check(twice.credited && twice.hash === null, 'paying the same top-up again is refused by the chain')
+check((await held()) - beforeTopup === 20_000_000n, 'and the account still holds just $2.00 more')
+recordTx(
+  'moveTopup',
+  adding.credit_tx,
+  'a top-up (practice coin side) credited to an account in USDC, once (Phase 6 gate)',
+)
+console.log(`  ${txUrl(adding.credit_tx)}`)
 
 // ---------------------------------------------------------------------------------------------
 step('a naira cash-out through the off-ramp provider')
