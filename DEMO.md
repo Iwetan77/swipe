@@ -1,5 +1,8 @@
 # Demo
 
+The live site is https://justswipe.vercel.app: open a shop at `/start` with your fingerprint, charge
+$4.50, and pay it from another phone. To run everything on your own machine instead:
+
 Everything here runs on Stellar testnet with test USDC. Swipe pays every network fee.
 
 ## One command

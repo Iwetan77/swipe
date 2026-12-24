@@ -1,6 +1,6 @@
 # Swipe
 
-**Just swipe it.**
+**Just swipe it.** Try it at [justswipe.vercel.app](https://justswipe.vercel.app).
 
 Swipe is a business account on Stellar. A shop types an amount on its phone and shows a QR code.
 The customer standing there scans it, the payment page opens, and they swipe to pay. **The customer
