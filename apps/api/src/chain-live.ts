@@ -6,6 +6,7 @@ import {
   contracts,
   contractWasm,
   createInvoiceScoped,
+  creditOnce,
   ensureUsdc,
   evmBurns,
   evmHead,
@@ -26,6 +27,7 @@ import {
   solanaBurns,
   solanaHead,
   submitSponsored,
+  tokenBalance,
   wouldAccept,
 } from '@swipe/chain'
 import type { ChainPort } from './chain-port.js'
@@ -42,6 +44,14 @@ export const liveChain: ChainPort = {
     if (!isMainnet && terms.token === contracts.usdc) await ensureUsdc(sponsor, terms.amount)
     return settleInvoice(sponsor, terms)
   },
+
+  async creditOnce(batch, to, amount) {
+    const sponsor = sponsorKeypair()
+    if (!isMainnet) await ensureUsdc(sponsor, amount)
+    return creditOnce(sponsor, batch, to, amount)
+  },
+
+  usdcOf: (account) => tokenBalance(contracts.usdc, account, sponsorKeypair().publicKey()),
 
   createInvoice: (business, inv) =>
     createInvoiceScoped(

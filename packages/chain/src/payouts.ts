@@ -1,5 +1,6 @@
 import {
   Address,
+  type Keypair,
   nativeToScVal,
   Operation,
   rpc,
@@ -9,7 +10,7 @@ import {
   xdr,
 } from '@stellar/stellar-sdk'
 import { contracts, network } from './network.js'
-import { ChainRejected, server, simulate, sourceAccount } from './submit.js'
+import { ChainRejected, invokeAs, server, simulate, sourceAccount } from './submit.js'
 
 /*
  * Batch payouts through Swipe's payout-batch contract: one call, signed once by the business,
@@ -133,4 +134,39 @@ export async function readPayoutResults(
     })
   }
   return { ledger: tx.ledger, lines: lines.sort((a, b) => a.index - b.index) }
+}
+
+export type Credited =
+  /** The money is in the account: from this call, or from an earlier one whose answer was lost. */
+  | { credited: true; hash: string | null }
+  /** The transfer itself was refused, and this batch can never run again. */
+  | { credited: false; hash: string }
+
+/**
+ * Pay one account from a classic account, at most once per `batch`. A plain transfer can't be
+ * repeated safely: a crash between sending it and writing it down would pay twice. The payout
+ * contract runs each batch number once, so a repeat is refused, and the refusal means it is done.
+ */
+export async function creditOnce(
+  payer: Keypair,
+  batch: bigint,
+  to: string,
+  amount: bigint,
+): Promise<Credited> {
+  const from = payer.publicKey()
+  try {
+    const sent = await invokeAs(payer, contracts.payoutBatch, 'pay', [
+      new Address(from).toScVal(),
+      nativeToScVal(batch, { type: 'u64' }),
+      new Address(contracts.usdc).toScVal(),
+      xdr.ScVal.scvVec([lineScVal({ to, amount, reference: 0n })]),
+    ])
+    const results = await readPayoutResults(sent.hash, from, batch)
+    return { credited: results?.lines[0]?.paid !== false, hash: sent.hash }
+  } catch (err) {
+    // AlreadyRun, from the payout contract.
+    if (err instanceof ChainRejected && /Error\(Contract, #1\)/.test(err.message))
+      return { credited: true, hash: null }
+    throw err
+  }
 }

@@ -3,6 +3,7 @@ import type {
   Attested,
   BurnSeen,
   CctpSource,
+  Credited,
   KeyRule,
   OwnerAction,
   PayoutLine,
@@ -41,6 +42,10 @@ export interface ChainPort {
     token: string
     amount: bigint
   }): Promise<Settled>
+  /** Pay USDC to an account from Swipe's own balance, at most once for each `batch`. */
+  creditOnce(batch: bigint, to: string, amount: bigint): Promise<Credited>
+  /** USDC an account holds, in base units. */
+  usdcOf(account: string): Promise<bigint>
   /** The wasm hash a contract runs ('sac' for an asset contract), or null if it doesn't exist. */
   contractWasm(id: string): Promise<string | null>
   /** Testnet only: send test USDC to an account from the sponsor. */
