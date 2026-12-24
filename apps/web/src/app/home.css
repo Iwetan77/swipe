@@ -346,7 +346,7 @@
 }
 
 .phone .rcard-denom {
-  font-size: 72px;
+  --denom: 72px;
 }
 
 .phone .rcard {
@@ -438,7 +438,8 @@
 .payer-naira {
   grid-column: 1 / -1;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  align-items: end;
+  align-content: center;
+  align-items: center;
   min-height: 0;
   background: var(--gold);
 }
@@ -1858,7 +1859,7 @@
 
   .phone .rcard-denom {
     margin-top: 26px;
-    font-size: 58px;
+    --denom: 58px;
   }
 
   .kdemo-buy {
