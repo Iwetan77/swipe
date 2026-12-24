@@ -1,9 +1,5 @@
 /* ---------- Developers: three steps, words on the left and the thing itself on the right ---------- */
 
-.dev-guide {
-  margin-left: auto;
-}
-
 .dev-top {
   display: grid;
   gap: 20px;

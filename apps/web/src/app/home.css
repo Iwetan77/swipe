@@ -31,7 +31,7 @@
 }
 
 .home [id] {
-  scroll-margin-top: 76px;
+  scroll-margin-top: 96px;
 }
 
 .home .textlink {
@@ -55,57 +55,6 @@
   top: 12px;
 }
 
-/* ---------- Head ---------- */
-
-.home-head {
-  position: sticky;
-  z-index: 10;
-  top: 0;
-  background: var(--ground);
-}
-
-.home-head .home-wrap {
-  display: flex;
-  align-items: center;
-  gap: 32px;
-  min-height: 76px;
-}
-
-.home-head .home-wrap > a:first-child {
-  display: inline-flex;
-  text-decoration: none;
-  align-items: center;
-  min-height: 44px;
-}
-
-.home-head nav {
-  display: flex;
-  gap: 6px;
-  margin-left: auto;
-}
-
-.home-head nav a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0 14px;
-  border-radius: 12px;
-  font-weight: 650;
-  text-decoration: none;
-  transition: background-color 140ms var(--ease-out);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .home-head nav a:hover {
-    background: var(--tang-soft);
-  }
-}
-
-/* On a phone the two buttons share the right-hand side. */
-.home-head .home-money {
-  margin-right: -20px;
-}
-
 /* ---------- Hero ---------- */
 
 .hero {
@@ -119,7 +68,7 @@
   grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
   align-items: center;
   gap: 48px;
-  min-height: min(calc(100dvh - 76px), 900px);
+  min-height: min(calc(100dvh - 82px), 900px);
   padding-top: 24px;
   padding-bottom: 56px;
 }
@@ -1629,25 +1578,6 @@
 @media (max-width: 920px) {
   .home-wrap {
     padding: 0 20px;
-  }
-
-  .home-head nav {
-    display: none;
-  }
-
-  .home-head .home-wrap {
-    gap: 10px;
-    min-height: 68px;
-  }
-
-  .home-head .home-money {
-    margin: 0 0 0 auto;
-  }
-
-  .home-head .btn-small {
-    padding: 0 12px;
-    font-size: 14px;
-    white-space: nowrap;
   }
 
   .hero-in,

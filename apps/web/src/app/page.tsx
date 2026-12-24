@@ -7,6 +7,7 @@ import { Coin } from '@/components/coin'
 import { Fingerprint, Wallet } from '@/components/icons'
 import { CodeTabs } from '@/components/landing/code-tabs'
 import { Headline, Reveals } from '@/components/landing/reveals'
+import { SiteBar } from '@/components/landing/site-bar'
 import { StartSwipe } from '@/components/landing/start-swipe'
 import { TryKey } from '@/components/landing/try-key'
 import { TrySwipe } from '@/components/landing/try-swipe'
@@ -91,25 +92,7 @@ export default async function Home() {
       <a className="home-skip" href="#main">
         Skip to the page
       </a>
-      <header className="home-head">
-        <div className="home-wrap">
-          <Link href="/" aria-label="Swipe home">
-            <SwipeMark />
-          </Link>
-          <nav aria-label="On this page">
-            <a href="#charge">Charge</a>
-            <a href="#keys">Keys</a>
-            <a href="#payouts">Pay out</a>
-            <a href="#developers">Developers</a>
-          </nav>
-          <Link className="btn btn-paper btn-small home-money" href="/wallet">
-            My wallet
-          </Link>
-          <Link className="btn btn-primary btn-small" href={go}>
-            {signedIn ? 'Open Swipe' : 'Get paid'}
-          </Link>
-        </div>
-      </header>
+      <SiteBar go={go} signedIn={signedIn} />
 
       <main id="main">
         <section className="hero">
