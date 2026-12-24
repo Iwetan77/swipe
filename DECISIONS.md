@@ -5,6 +5,16 @@ Format: **decision**, why, cost.
 
 ---
 
+### 2026-12-24: Top-ups go through Swipe's own account and the payout contract
+
+**Decision.** Coins from other chains go through NEAR Intents into Swipe's Stellar account, and Swipe
+credits the person's account with a one-line batch on the payout contract, numbered from the top-up's id.
+**Why.** NEAR Intents pays out only to classic Stellar accounts, and a Swipe account is a contract. A
+plain transfer can't be retried safely; the payout contract runs each batch number once, so a crash
+between paying and writing it down can't pay twice.
+**Cost.** Swipe holds the money for a few seconds in between. A failed swap is refunded to Swipe's NEAR
+Intents account, and has to be sent on by hand.
+
 ### 2026-12-23: A naira payment is settled from Swipe's own dollars, through the registry
 
 **Decision.** The customer sends naira to a one-time bank account at Daya. When it is final, Swipe
