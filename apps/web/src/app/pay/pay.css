@@ -40,23 +40,6 @@
   text-align: center;
 }
 
-/* What's left, big enough to watch it go down. */
-.pay-left {
-  display: grid;
-  justify-items: center;
-  gap: 8px;
-  color: var(--ink-2);
-  text-align: center;
-}
-
-.pay-left strong {
-  color: var(--ink);
-  font-family: var(--display);
-  font-size: 28px;
-  font-weight: 800;
-  line-height: 1;
-}
-
 .pay-notice {
   display: grid;
   gap: 8px;
@@ -398,4 +381,30 @@
   font-weight: 800;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
+}
+
+/* What's left once it's paid: the same row as a sticker of its own, big enough to watch it go down. */
+.pay-left {
+  /* A long balance takes a line of its own instead of squeezing the words. */
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 14px 16px;
+  border: var(--outline);
+  border-radius: var(--radius);
+  background: var(--white);
+  box-shadow: var(--lip);
+}
+
+.pay-left > span:first-child {
+  white-space: nowrap;
+}
+
+.pay-left strong {
+  font-size: 28px;
+}
+
+@media (max-width: 379px) {
+  .pay-left strong {
+    font-size: 24px;
+  }
 }

@@ -350,19 +350,18 @@ export function Checkout({ id, askedBy }: { id: string; askedBy?: AskedBy }) {
         </p>
       ) : null}
       {paid && hasWallet ? (
-        <p className="pay-left">
+        <Link className="pay-balance pay-left" href="/wallet?do=withdraw">
+          <span>
+            {balance !== null ? 'Left in your account' : 'Your account'}
+            <small>Move your money</small>
+          </span>
           {balance !== null ? (
-            <span>
-              <strong>
-                $<Odometer value={dollars(balance)} settled />
-              </strong>{' '}
-              left in your account
-            </span>
+            <strong>
+              $<Odometer value={dollars(balance)} settled />
+            </strong>
           ) : null}
-          <Link className="textlink" href="/wallet?do=withdraw">
-            Move your money
-          </Link>
-        </p>
+          <Icon name="chevron" size={16} />
+        </Link>
       ) : null}
       {closed ? null : (
         <p className="pay-foot">
