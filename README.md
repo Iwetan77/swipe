@@ -107,10 +107,11 @@ transaction that failed.
 Transactions:
 
 - A passkey account holding zero XLM pays an invoice. [`95dd70eb9b11…`](https://stellar.expert/explorer/testnet/tx/95dd70eb9b11d3c567dbf8d06375075695924da799d3c0dae0aa42f67c43f85a)
-- A customer swipes to pay a charge in the browser. [`f73773bb322a…`](https://stellar.expert/explorer/testnet/tx/f73773bb322a5cfa53e856ad454d44bbd141cf96a985aa043fb4a20260a1aeb1)
-- Any wallet pays by plain transfer, and it settles. [`28a838c79eb8…`](https://stellar.expert/explorer/testnet/tx/28a838c79eb89003260049630b16bef7a1db3e21d3a4b608b2e26d474ed5b088)
-- A customer pays in naira (practice bank side), the shop gets USDC. [`bdd43f0c50e5…`](https://stellar.expert/explorer/testnet/tx/bdd43f0c50e57ac456d4a23e87f0760b4430e9e172a304ddd369d3b8eb058f14)
-- Someone else pays an invoice through a 24-hour link. [`64d696200c9e…`](https://stellar.expert/explorer/testnet/tx/64d696200c9ed38470adf2765e8952cfb73bb083b78e60bbf5032e673108a235)
+- A customer swipes to pay a charge in the browser. [`7fa49e58081d…`](https://stellar.expert/explorer/testnet/tx/7fa49e58081d63b4bef0e791888165483b7130db624bf03b4869f2d11facdeb0)
+- Any wallet pays by plain transfer, and it settles. [`f7f2707085c6…`](https://stellar.expert/explorer/testnet/tx/f7f2707085c690d017383ea4074f9ddb71d82fd70940ae20ee9f408ecd7c8fa8)
+- A customer pays in naira (practice bank side), the shop gets USDC. [`fbd4d2a376c1…`](https://stellar.expert/explorer/testnet/tx/fbd4d2a376c147a3f4f3ea1d4cf40a3c5fddaa5af331513aa4737b6759567440)
+- Money added from another coin (practice coin side) lands as USDC. [`cddccfeb061c…`](https://stellar.expert/explorer/testnet/tx/cddccfeb061c67546c0a9bc5f69375271aa8afca9cd1c3ff5e8e40f043a6b57f)
+- Someone else pays an invoice through a 24-hour link. [`fb2e517751a6…`](https://stellar.expert/explorer/testnet/tx/fb2e517751a65410c8fe1abaf6c42061aa3294076502e57e3feb6f1305c8079b)
 - A staff key pays inside its daily limit. [`af955538a23b…`](https://stellar.expert/explorer/testnet/tx/af955538a23bebd9e5cd2eb5c44e2d4e627f533f926415c38a73b719b1d06f92)
 - The same key goes over its limit. **Refused**: over the limit for this period. [`7d3ea759d450…`](https://stellar.expert/explorer/testnet/tx/7d3ea759d4506e44bdc1de1413f7f3162b9b2218d4b44229446634d8d8adaafe)
 - A key pays someone who is not on its list. **Refused**: payee not on the allowlist. [`8cbaf5222bd5…`](https://stellar.expert/explorer/testnet/tx/8cbaf5222bd576fcaae716bd16563f56528c039c519a5ff4182e7e702f67fa05)
@@ -120,7 +121,7 @@ Transactions:
 - An agent pays for an API route over x402. [`9fc94bcbfd08…`](https://stellar.expert/explorer/testnet/tx/9fc94bcbfd085e3658715d4c2081fbef7cc501e6f4c7a71ea9fba7da1fee50c8)
 - An AI client pays through Swipe's MCP server. [`d1bad30e530a…`](https://stellar.expert/explorer/testnet/tx/d1bad30e530a15add5055b9b0f02ea4ccac65c56c717de8000399e04e6e75f84)
 - An agent pays over MPP. [`9329f17b0043…`](https://stellar.expert/explorer/testnet/tx/9329f17b00432789ef1c810d932c7bba19733787b6b3726ab364962ea3383424)
-- One signature pays a batch: one line paid, one refused. [`de26cd05e703…`](https://stellar.expert/explorer/testnet/tx/de26cd05e703559a4638d8f1b04e6eb9477c7f6200d6726384227bbc321f4d08)
+- One signature pays a batch: one line paid, one refused. [`0ab87d0b8756…`](https://stellar.expert/explorer/testnet/tx/0ab87d0b8756ac34c28c3c60f0aecdc1745bba4e26b3031f139a3288856a3008)
 
 <!-- proof:end -->
 

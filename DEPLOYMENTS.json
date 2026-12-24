@@ -49,29 +49,29 @@
       "at": "2026-12-23T09:29:28.299Z"
     },
     "acceptCheckoutPay": {
-      "hash": "b12a1a3679c285cd3440c93e7f2c624e9e15d8a46ccbf24d71b073af39022b1d",
+      "hash": "9c3908fb27a88c96318c72d0c7531ece702466b338f6a16bc48a99c2bd2c96f5",
       "what": "checkout: passkey account pays intent A through the registry (fee sponsored)",
-      "at": "2026-12-23T09:28:07.323Z"
+      "at": "2026-12-24T12:38:20.957Z"
     },
     "acceptPlainTransfer": {
-      "hash": "28a838c79eb89003260049630b16bef7a1db3e21d3a4b608b2e26d474ed5b088",
-      "what": "plain wallet pays intent B by USDC transfer to its muxed address WA7RFDPMUBHIELNAW4G5AYK6O42SN4QMVION4OFKRI6XPBXJELJCU4GMCM4IIDSMFBAOY",
-      "at": "2026-12-23T09:28:07.328Z"
+      "hash": "f7f2707085c690d017383ea4074f9ddb71d82fd70940ae20ee9f408ecd7c8fa8",
+      "what": "plain wallet pays intent B by USDC transfer to its muxed address WDVUAZ5FBSYIL4VF7ALZ2ZHG4YFMU7VQWBKZTSACNCYFTRBKDZFUQN37JZUFTSRATATCM",
+      "at": "2026-12-24T12:38:20.962Z"
     },
     "acceptWrongAmountTransfer": {
-      "hash": "eaba6281f24da54a15c5e68f7fa36321423aabf978cbec0a4e6b265114910df6",
+      "hash": "1134b9a805fd375bfd2ac740a681a52455c6f7b97c66996d000f92e3bdaaf14b",
       "what": "plain wallet sends 1 unit short to intent C; Swipe records wrong_amount and does not settle",
-      "at": "2026-12-23T09:28:07.384Z"
+      "at": "2026-12-24T12:38:20.963Z"
     },
     "invoicingKeyRule": {
-      "hash": "e17b8e0a06fb08f431772d7d7af241b804bc4995875d388c1739f29b639c019c",
+      "hash": "89e350944720928d4fbcf65623768be65bb28e6f7500a19fe9a3f8979a8a033c",
       "what": "business adds Swipe's invoicing key as a rule scoped to the invoice registry",
-      "at": "2026-12-23T09:28:07.386Z"
+      "at": "2026-12-24T12:38:20.964Z"
     },
     "webCheckoutPay": {
-      "hash": "f73773bb322a5cfa53e856ad454d44bbd141cf96a985aa043fb4a20260a1aeb1",
+      "hash": "7fa49e58081d63b4bef0e791888165483b7130db624bf03b4869f2d11facdeb0",
       "what": "browser passkey account pays a charge by swipe (Phase 4 web gate)",
-      "at": "2026-12-24T12:16:22.197Z"
+      "at": "2026-12-24T12:35:58.079Z"
     },
     "controlInsideLimit": {
       "hash": "af955538a23bebd9e5cd2eb5c44e2d4e627f533f926415c38a73b719b1d06f92",
@@ -114,14 +114,14 @@
       "at": "2026-12-24T12:18:41.832Z"
     },
     "moveInvoicePaid": {
-      "hash": "64d696200c9ed38470adf2765e8952cfb73bb083b78e60bbf5032e673108a235",
+      "hash": "fb2e517751a65410c8fe1abaf6c42061aa3294076502e57e3feb6f1305c8079b",
       "what": "invoice paid by someone else through a 24h link (Phase 6 gate)",
-      "at": "2026-12-23T09:22:22.012Z"
+      "at": "2026-12-24T12:35:30.554Z"
     },
     "movePayoutBatch": {
-      "hash": "de26cd05e703559a4638d8f1b04e6eb9477c7f6200d6726384227bbc321f4d08",
+      "hash": "0ab87d0b8756ac34c28c3c60f0aecdc1745bba4e26b3031f139a3288856a3008",
       "what": "batch payout: one line paid, one refused, one signature (Phase 6 gate)",
-      "at": "2026-12-23T09:22:33.026Z"
+      "at": "2026-12-24T12:35:43.712Z"
     },
     "agentMcpPay": {
       "hash": "d1bad30e530a15add5055b9b0f02ea4ccac65c56c717de8000399e04e6e75f84",
@@ -139,21 +139,26 @@
       "at": "2026-12-23T09:27:10.203Z"
     },
     "moveNairaPaid": {
-      "hash": "bdd43f0c50e57ac456d4a23e87f0760b4430e9e172a304ddd369d3b8eb058f14",
+      "hash": "fbd4d2a376c147a3f4f3ea1d4cf40a3c5fddaa5af331513aa4737b6759567440",
       "what": "a charge paid in naira (practice bank side), settled to the business in USDC (Phase 6 gate)",
-      "at": "2026-12-23T09:22:56.962Z"
+      "at": "2026-12-24T12:36:01.461Z"
+    },
+    "moveTopup": {
+      "hash": "cddccfeb061c67546c0a9bc5f69375271aa8afca9cd1c3ff5e8e40f043a6b57f",
+      "what": "a top-up (practice coin side) credited to an account in USDC, once (Phase 6 gate)",
+      "at": "2026-12-24T12:36:16.824Z"
     }
   },
   "rejections": {
     "replayPayment": {
       "what": "paying an already-paid invoice through the registry",
       "reason": "Error(Contract, #3) NotOpen",
-      "at": "2026-12-23T09:28:07.389Z"
+      "at": "2026-12-24T12:38:20.965Z"
     },
     "wrongAmountPayment": {
       "what": "paying an invoice with the wrong amount through the registry",
       "reason": "Error(Contract, #5) WrongAmount",
-      "at": "2026-12-23T09:28:07.390Z"
+      "at": "2026-12-24T12:38:20.966Z"
     },
     "controlOverLimit": {
       "what": "staff key pays $0.40 when $0.65 of its $1.00 daily limit is spent",
@@ -198,7 +203,7 @@
     "movePayoutReplay": {
       "what": "the same payout batch id submitted again (simulation)",
       "reason": "payout-batch AlreadyRun (Error(Contract, #1))",
-      "at": "2026-12-23T09:22:33.589Z"
+      "at": "2026-12-24T12:35:44.257Z"
     },
     "mppAgentOverLimit": {
       "what": "an agent key past its $0.05 daily limit tries a $0.05 MPP charge",
