@@ -118,6 +118,10 @@
   text-align: center;
 }
 
+.pay-home {
+  justify-self: center;
+}
+
 .rcard-skeleton {
   height: 420px;
   background:

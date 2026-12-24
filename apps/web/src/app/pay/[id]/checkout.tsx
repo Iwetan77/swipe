@@ -372,6 +372,11 @@ export function Checkout({ id, askedBy }: { id: string; askedBy?: AskedBy }) {
           <strong>Just swipe it.</strong> No app, and Swipe pays the network fee.
         </p>
       )}
+      {paid ? (
+        <Link className="textlink pay-home" href="/">
+          Visit Swipe’s home page
+        </Link>
+      ) : null}
     </Shell>
   )
 }
