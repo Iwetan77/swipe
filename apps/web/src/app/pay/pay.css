@@ -40,6 +40,23 @@
   text-align: center;
 }
 
+/* What's left, big enough to watch it go down. */
+.pay-left {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  color: var(--ink-2);
+  text-align: center;
+}
+
+.pay-left strong {
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1;
+}
+
 .pay-notice {
   display: grid;
   gap: 8px;

@@ -157,6 +157,11 @@ export function Checkout({ id, askedBy }: { id: string; askedBy?: AskedBy }) {
     setStep('Adding $5 to your account…')
     try {
       await api('/v1/faucet', { method: 'POST', json: { account: wallet.contractId } })
+      // Known before it's spent, so that what is left afterwards is seen to go down.
+      const b = await api<{ amount: string }>(`/v1/accounts/${wallet.contractId}/balance`).catch(
+        () => null,
+      )
+      if (b) setBalance(b.amount)
     } catch (err) {
       if (err instanceof SwipeApiError && err.code === 'already_funded')
         throw new Error('This account doesn’t have enough dollars left. Pay another way instead.')
@@ -345,8 +350,15 @@ export function Checkout({ id, askedBy }: { id: string; askedBy?: AskedBy }) {
         </p>
       ) : null}
       {paid && hasWallet ? (
-        <p className="pay-said">
-          {balance !== null ? `$${dollars(balance)} left in your account. ` : ''}
+        <p className="pay-left">
+          {balance !== null ? (
+            <span>
+              <strong>
+                $<Odometer value={dollars(balance)} settled />
+              </strong>{' '}
+              left in your account
+            </span>
+          ) : null}
           <Link className="textlink" href="/wallet?do=withdraw">
             Move your money
           </Link>

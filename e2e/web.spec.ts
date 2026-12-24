@@ -286,7 +286,7 @@ test('charge takes a payment, checkout pays by swipe, tape updates live', async 
   await payPage.screenshot({ path: `${SHOTS}/checkout-balance-390.png`, fullPage: true })
   await swipe(payPage)
   await expect(payPage.locator('.paid-word')).toBeVisible({ timeout: 240_000 })
-  await expect(payPage.getByText('$6.75 left in your account.')).toBeVisible({ timeout: 30_000 })
+  await balanceIs(payPage.locator('.pay-left'), '6.75')
   await payPage.goto('/wallet')
   await expect(payPage.getByRole('heading', { name: 'Add money' })).toBeVisible()
   await balanceIs(payPage.locator('.wallet .rcard-denom'), '6.75')
