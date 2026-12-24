@@ -21,18 +21,23 @@
 .ponew {
   display: grid;
   gap: 22px;
-  max-width: 760px;
+  max-width: 880px;
 }
 
 .ponew-form {
   display: grid;
-  gap: 18px;
+  gap: 28px;
+  padding: 26px 28px 28px;
+  border: var(--outline);
+  border-radius: var(--radius-card);
+  background: var(--white);
+  box-shadow: var(--lip);
 }
 
-.ponew-two {
+.ponew-about {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
+  grid-template-columns: minmax(0, 1fr) 240px;
+  gap: 18px;
 }
 
 .ponew-label {
@@ -40,51 +45,292 @@
   font-size: 15px;
 }
 
-.ponew-csvhead {
+/* As tall as the box beside it, in two equal halves. */
+.ponew-in {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  min-height: 54px;
+  border: var(--outline);
+  border-radius: var(--radius);
+}
+
+.ponew-in button {
+  justify-content: center;
+  min-height: 44px;
+  border-radius: 11px;
+  font-size: 15px;
+}
+
+.ponew-who {
+  display: grid;
+  gap: 10px;
+}
+
+.ponew-whohead {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 14px 20px;
+  margin-bottom: 8px;
 }
 
-.ponew-csv {
-  min-height: 200px;
-  padding: 14px 16px;
+.ponew-whohead h2 {
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.ponew-whohead p {
+  color: var(--ink-2);
+  font-size: 15px;
+}
+
+.ponew-whohead .btn {
+  flex: none;
+}
+
+/* One strip per person: three boxes in one outline, parted by a dashed line like a ticket. */
+.payee-heads,
+.payee-strip {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr) 138px 48px;
+}
+
+.payee-heads {
+  padding: 0 2.5px;
+  color: var(--ink-2);
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.payee-heads span {
+  padding-left: 16px;
+}
+
+.payees {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.payee {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.payee-strip {
   border: var(--outline);
   border-radius: var(--radius);
   background: var(--white);
-  color: var(--ink);
-  font-size: 14px;
-  line-height: 1.6;
-  resize: vertical;
-  white-space: pre;
-  overflow-x: auto;
+  transition: box-shadow 140ms var(--ease-out);
 }
 
-.ponew-csv::placeholder {
-  color: var(--ink-3, var(--ink-2));
+.payee-strip:focus-within {
+  box-shadow: 0 0 0 4px var(--tang-soft);
+}
+
+.payee[data-wrong] .payee-strip {
+  border-color: var(--error);
+}
+
+.payee-strip > div + div {
+  border-left: 2px dashed var(--hair);
+}
+
+.payee-strip label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.payee-strip > div {
+  position: relative;
+  min-width: 0;
+}
+
+.payee-strip input {
+  width: 100%;
+  min-width: 0;
+  min-height: 55px;
+  padding: 0 16px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  caret-color: var(--tang-deep);
+  text-overflow: ellipsis;
+}
+
+.payee-strip input::placeholder {
+  color: #8a7b6c;
+}
+
+.payee-name input {
+  font-weight: 650;
+}
+
+.payee-to > div,
+.payee-amount > div {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+/* Whose address it is, once that is known. */
+.payee-who {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  max-width: 58%;
+  margin-right: 10px;
+  padding: 5px 10px 5px 8px;
+  border-radius: 10px;
+  background: var(--green-soft);
+  color: var(--green);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.payee-who svg {
+  flex: none;
+}
+
+.payee-who span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.payee-amount {
+  font-family: var(--display);
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.payee-amount span {
+  padding-left: 16px;
+}
+
+.payee-amount input {
+  padding: 0 8px 0 1px;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+.payee-strip input:focus-visible {
+  outline: none;
+}
+
+.payee-remove {
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 13px;
+  background: none;
+  color: var(--ink-2);
+}
+
+.payee-remove:disabled {
+  visibility: hidden;
+}
+
+.payee-note {
+  padding-left: 18px;
+  color: var(--amber);
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.payee-note.error {
+  color: var(--error);
+}
+
+.ponew-add {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 54px;
+  border: 2.5px dashed var(--ink-2);
+  border-radius: var(--radius);
+  background: none;
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 700;
+  transition: background-color 140ms var(--ease-out);
+}
+
+.ponew-add:active,
+.payee-remove:active {
+  background: var(--gold-soft);
+}
+
+.ponew-add:disabled {
+  opacity: 0.5;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ponew-add:hover:not(:disabled) {
+    background: var(--cream);
+  }
+
+  .payee-remove:hover {
+    color: var(--error);
+  }
+}
+
+/* The stub under the tear: what it comes to, and the way on. */
+.ponew-foot {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(220px, auto);
+  align-items: center;
+  gap: 12px 24px;
+  margin: 0 -28px;
+  padding: 24px 28px 0;
+  border-top: 2.5px dashed var(--ink);
 }
 
 .ponew-total {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 16px 18px;
-  border: 2.5px dashed var(--ink);
-  border-radius: var(--radius);
-  background: var(--cream);
+  display: grid;
+  gap: 2px;
 }
 
 .ponew-total span {
+  color: var(--ink-2);
   font-weight: 650;
 }
 
 .ponew-total strong {
   font-family: var(--display);
-  font-size: 30px;
+  font-size: 44px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+}
+
+.ponew-short {
+  font-weight: 650;
+}
+
+.ponew-short a {
+  color: inherit;
+  text-decoration-color: var(--tang);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+.ponew-foot > .ponew-short,
+.ponew-foot > .hint,
+.ponew-foot > .error {
+  grid-column: 1 / -1;
 }
 
 /* ---------- One payout ---------- */
@@ -287,9 +533,78 @@
 }
 
 @media (max-width: 640px) {
-  .ponew-two,
-  .podoc-send {
+  .podoc-send,
+  .ponew-about,
+  .ponew-foot {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ponew-form {
+    padding: 20px 18px 22px;
+  }
+
+  .ponew-foot {
+    margin: 0 -18px;
+    padding: 20px 18px 0;
+  }
+
+  .ponew-whohead {
+    flex-wrap: wrap;
+  }
+
+  .ponew-whohead .btn {
+    width: 100%;
+  }
+
+  /* A person is a small card: who, then where, then how much. Each box says what it is. */
+  .payee-heads {
+    display: none;
+  }
+
+  .payees {
+    gap: 14px;
+  }
+
+  .payee-strip {
+    grid-template-columns: minmax(0, 1fr) 48px;
+  }
+
+  .payee-strip > div {
+    display: grid;
+    grid-template-columns: 84px minmax(0, 1fr);
+    align-items: center;
+  }
+
+  .payee-strip > div + div {
+    grid-column: 1 / -1;
+    border-top: 2px dashed var(--hair);
+    border-left: 0;
+  }
+
+  .payee-strip label {
+    position: static;
+    width: auto;
+    height: auto;
+    padding-left: 16px;
+    clip-path: none;
+    color: var(--ink-2);
+    font-family: var(--sans);
+    font-size: 14px;
+    font-weight: 650;
+  }
+
+  .payee-strip input,
+  .payee-amount span {
+    padding-left: 10px;
+  }
+
+  .payee-amount input {
+    padding-left: 1px;
+  }
+
+  .payee-remove {
+    grid-column: 2;
+    grid-row: 1;
   }
 
   .podoc-meta {
