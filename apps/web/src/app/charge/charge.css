@@ -31,22 +31,57 @@
 .charge-home {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
   min-height: 44px;
-  padding: 0 14px 0 12px;
-  border: 2px solid rgb(255 247 236 / 0.22);
-  border-radius: 14px;
-  background: var(--night-2);
-  color: inherit;
+  padding: 0 6px;
+  color: var(--on-night-2);
   font-family: var(--display);
   font-weight: 700;
-  font-size: 16px;
+  font-size: 18px;
   text-decoration: none;
-  transition: transform 120ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .charge-home:hover {
+    color: inherit;
+  }
 }
 
 .charge-home:active {
-  transform: scale(0.97);
+  color: inherit;
+}
+
+.charge-close {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-left: auto;
+  margin-right: -11px;
+  color: inherit;
+}
+
+.charge-cancel {
+  min-height: 48px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+}
+
+.charge-cancel[disabled] {
+  color: var(--on-night-2);
+}
+
+@media (max-width: 359px) {
+  .charge-top,
+  .charge-brand {
+    gap: 8px;
+  }
+  .charge-brand > span:last-child {
+    padding-left: 8px;
+  }
 }
 
 .charge-main {

@@ -162,7 +162,10 @@ export function Charge() {
         <span>Charge</span>
       </Link>
       <Link href="/dashboard" className="charge-home">
-        <Icon name="home" size={18} /> Home
+        Home
+      </Link>
+      <Link href="/dashboard" className="charge-close" aria-label="Close and go to today">
+        <Icon name="close" size={22} />
       </Link>
     </header>
   )
@@ -259,12 +262,7 @@ export function Charge() {
               </>
             ) : (
               <>
-                <button
-                  type="button"
-                  className="btn btn-ghost btn-block"
-                  onClick={cancel}
-                  disabled={busy}
-                >
+                <button type="button" className="charge-cancel" onClick={cancel} disabled={busy}>
                   {busy ? 'Cancelling…' : 'Cancel this charge'}
                 </button>
                 {error ? (
