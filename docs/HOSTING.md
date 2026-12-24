@@ -43,7 +43,7 @@ shown to anyone names the server the API runs on. Only Vercel's settings know it
    | Value                                                             | What to put                      |
    | ----------------------------------------------------------------- | -------------------------------- |
    | `SWIPE_SPONSOR_SECRET`, `PROXY_SECRET`                            | from step 1                      |
-   | `SWIPE_HELPERS` (optional)                                        | sent at once; 1 XLM each, 4      |
+   | `SWIPE_HELPERS` (optional)                                        | payments sent at once (4)        |
    | `WEB_URL`                                                         | `ADDRESS`                        |
    | `KEEP_AWAKE_URL`                                                  | the service's own Render address |
    | `BACKUP_ENDPOINT`, `BACKUP_BUCKET`, `BACKUP_KEY_ID`, `BACKUP_KEY` | from step 2                      |
@@ -66,6 +66,10 @@ To use the live site from a terminal: `export SWIPE_API_URL=ADDRESS`.
   the last ledger it read, so a payment made meanwhile is still matched.
 - **Deploys.** Render starts the new server before it stops the old one, so for a moment two are
   running and what the old one writes last can be lost. Deploys are by hand for that reason.
+- **The bucket's daily limit.** Backblaze's free plan allows 2,500 listings a day, reset at midnight
+  GMT. Past it the running server carries on, but its changes aren't copied and a restarted server
+  can't start. `scripts/host/litestream.yml` tidies the bucket slowly enough to stay well inside.
+  "Transaction cap exceeded" in the log means it was reached: don't deploy until the reset.
 - **Limits.** Test dollars go to at most 300 new accounts a day (`FAUCET_PER_DAY`). Rate limits count
   the visitor, using the address Vercel saw, which the API believes only with `PROXY_SECRET`.
 - **Webhooks** are sent only to public addresses, never to the server's own network.
