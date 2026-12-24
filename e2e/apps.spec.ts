@@ -63,6 +63,14 @@ test('an app and a payment link take payments', async ({ browser }) => {
   await reading.getByRole('link', { name: 'Get paid inside your app' }).click()
   await expect(reading.getByRole('link', { name: 'Make an account or sign in' })).toBeVisible()
   await expect(reading.getByText('/swipe.js" async>')).toBeVisible()
+  // A look tried on the page is the line to copy, on its own and in the server's code.
+  await reading.getByRole('button', { name: 'Green' }).click()
+  await reading.getByRole('button', { name: 'Square' }).click()
+  await reading.getByRole('button', { name: 'Dark', exact: true }).click()
+  await expect(
+    reading.getByText("appearance: { color: '#0b6e4f', theme: 'dark', radius: 0 }"),
+  ).toHaveCount(2)
+  await expect(reading.locator('.dshow')).toHaveCSS('background-color', 'rgb(11, 110, 79)')
   await reading.screenshot({ path: `${SHOTS}/developers-1440.png`, fullPage: true })
   await visitor.close()
 
