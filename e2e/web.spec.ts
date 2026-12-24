@@ -24,6 +24,24 @@ async function withPasskeyDevice(context: BrowserContext, page: Page) {
   })
 }
 
+/** Counts the notes this page plays aloud: only those started while its sound is awake. */
+const countNotes = (page: Page) =>
+  page.addInitScript(() => {
+    const w = window as unknown as { notes: number }
+    w.notes = 0
+    const start = OscillatorNode.prototype.start
+    OscillatorNode.prototype.start = function (when) {
+      if (this.context.state === 'running') w.notes++
+      return start.call(this, when)
+    }
+  })
+
+/** The coins clinked here. */
+const clinked = (page: Page) =>
+  expect
+    .poll(() => page.evaluate(() => (window as unknown as { notes: number }).notes))
+    .toBeGreaterThan(10)
+
 /** The balance reads exactly this: rolling figures hold every digit, so what they say is their label. */
 async function balanceIs(where: Locator, amount: string) {
   const figure = where.getByRole('img', { name: amount, exact: true })
@@ -91,6 +109,7 @@ test('charge takes a payment, checkout pays by swipe, tape updates live', async 
     deviceScaleFactor: 2,
   })
   const ownerPage = await owner.newPage()
+  await countNotes(ownerPage)
   await withPasskeyDevice(owner, ownerPage)
 
   await ownerPage.goto('/')
@@ -150,6 +169,7 @@ test('charge takes a payment, checkout pays by swipe, tape updates live', async 
     deviceScaleFactor: 2,
   })
   const payPage = await customer.newPage()
+  await countNotes(payPage)
   await withPasskeyDevice(customer, payPage)
   // When the customer's side stalls, say where: its console errors and any API call that failed.
   payPage.on('console', (m) => {
@@ -182,11 +202,13 @@ test('charge takes a payment, checkout pays by swipe, tape updates live', async 
   await expect(payPage.locator('.paid-word')).toBeVisible({ timeout: 240_000 })
   await payPage.waitForTimeout(1200)
   await payPage.screenshot({ path: `${SHOTS}/checkout-paid-390.png` })
+  await clinked(payPage)
 
   // ---- Charge flips to Paid, the tape updates without a reload ----
   await expect(ownerPage.locator('.foil-wrap[data-scraped]')).toBeVisible({ timeout: 60_000 })
   await ownerPage.waitForTimeout(1200)
   await ownerPage.screenshot({ path: `${SHOTS}/charge-paid-390.png` })
+  await clinked(ownerPage)
 
   await expect(row.locator('.tape-status')).toHaveText('Paid', { timeout: 60_000 })
   const proof = await ownerPage.locator('.paid-detail a').getAttribute('href')
