@@ -13,6 +13,7 @@ import { Qr } from '@/components/qr'
 import { SwipeToPay } from '@/components/swipe'
 import { SwipeMark } from '@/components/swipe-mark'
 import { api, type CheckoutView, type NairaPayment, SwipeApiError } from '@/lib/api'
+import { NotChecked } from '@/lib/focus'
 import { dollars, grouped, isTestnet, shortAddress, sign, txUrl } from '@/lib/format'
 import { connectSaved, createWallet, savedWallet, signPayment, type Wallet } from '@/lib/wallet'
 import { AskSomeone, InvoiceDetails } from './invoice-parts'
@@ -414,10 +415,8 @@ function Shell({ children }: { children: React.ReactNode }) {
 }
 
 function message(err: unknown): string {
-  if (err instanceof SwipeApiError) return err.message
+  if (err instanceof SwipeApiError || err instanceof NotChecked) return err.message
   const m = err instanceof Error ? err.message : String(err)
-  if (/NotAllowed|abort|cancel/i.test(`${(err as Error)?.name} ${m}`))
-    return 'The passkey request was cancelled. Swipe again when ready.'
   if (/not supported|PublicKeyCredential/i.test(m))
     return 'This browser cannot make passkeys. Pay from a Stellar wallet instead.'
   // Libraries talk about addresses and indexers. A person gets words they can use.

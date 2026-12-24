@@ -11,7 +11,7 @@ import { ReceiveMoney } from '@/components/receive-money'
 import { SwipeMark } from '@/components/swipe-mark'
 import { Withdraw } from '@/components/withdraw'
 import { api, SwipeApiError } from '@/lib/api'
-import { NotLooking } from '@/lib/focus'
+import { NotChecked } from '@/lib/focus'
 import { dollars } from '@/lib/format'
 import { connectAccount, createWallet, savedWallet } from '@/lib/wallet'
 import './wallet.css'
@@ -82,15 +82,10 @@ export function WalletPage() {
     try {
       setAccount((await createWallet('Swipe account')).contractId)
     } catch (err) {
-      const m = (err as Error).message
       setError(
-        /NotAllowed|abort|cancel/i.test(`${(err as Error).name} ${m}`)
-          ? 'The passkey request was cancelled. Try again when ready.'
-          : err instanceof SwipeApiError
-            ? m
-            : err instanceof NotLooking
-              ? m
-              : 'Your account was not made. Try again.',
+        err instanceof SwipeApiError || err instanceof NotChecked
+          ? err.message
+          : 'Your account was not made. Try again.',
       )
     } finally {
       setBusy(false)

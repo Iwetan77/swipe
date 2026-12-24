@@ -18,7 +18,7 @@ import {
   type SmartAccountKit,
 } from 'smart-account-kit'
 import { api, SwipeApiError, type Withdrawal } from './api'
-import { patientPasskeys } from './focus'
+import { NotChecked, patientPasskeys } from './focus'
 
 /*
  * The visitor's passkey account, in their browser. The passkey lives on their device; the
@@ -101,9 +101,8 @@ async function open(w: Saved): Promise<Wallet> {
       await k.connectWallet(wallet)
       return wallet
     } catch (err) {
-      const e = err as Error
-      // The person said no, or closed the prompt: that is their answer, not a broken account.
-      if (/NotAllowed|abort|cancel/i.test(`${e.name} ${e.message}`)) throw err
+      // The person closed the prompt, or never saw it: that is not a broken account.
+      if (err instanceof NotChecked) throw err
       console.warn('account not opened', err)
       if (attempt === 2) throw new AccountNotOpened(err)
     }

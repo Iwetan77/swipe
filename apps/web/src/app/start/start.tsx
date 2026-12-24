@@ -7,6 +7,7 @@ import { CopyValue } from '@/components/copy'
 import { Check, Fingerprint } from '@/components/icons'
 import { SwipeMark } from '@/components/swipe-mark'
 import { api, SwipeApiError } from '@/lib/api'
+import { NotChecked } from '@/lib/focus'
 import { shortAddress } from '@/lib/format'
 import { useBusiness } from '@/lib/session'
 import { addInvoicingKey, createShopWallet } from '@/lib/wallet'
@@ -210,10 +211,8 @@ function stepState(current: Step, step: Step) {
 }
 
 function message(err: unknown) {
-  if (err instanceof SwipeApiError) return err.message
+  if (err instanceof SwipeApiError || err instanceof NotChecked) return err.message
   const m = err instanceof Error ? err.message : String(err)
-  if (/NotAllowed|abort|cancel/i.test(`${(err as Error)?.name} ${m}`))
-    return 'The passkey request was cancelled. Try again when ready.'
   // Libraries talk about addresses and indexers. A person gets words they can use.
   if (!m || m.length > 140 || /[CG][A-Z2-7]{55}|XDR|RPC/.test(m)) {
     console.warn(err)
