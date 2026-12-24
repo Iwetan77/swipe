@@ -50,7 +50,7 @@ describe('payment links', () => {
       asset: 'USDC',
       ask_name: true,
       active: true,
-      business: { name: 'Ada Studio', brand_color: null },
+      business: { name: 'Ada Studio' },
     })
 
     const ama = await call('POST', `/v1/l/${slug}/pay`, { name: 'Ama' })

@@ -43,11 +43,8 @@ export function checkoutRoutes(deps: Deps, takesNaira = false) {
       expires_at: j.expires_at,
       paid_at: j.paid_at,
       paid_tx: j.paid_tx,
-      business: {
-        name: business.name,
-        account: business.account,
-        brand_color: business.brandColor,
-      },
+      business: { name: business.name, account: business.account },
+      appearance: j.appearance,
       registry: contracts.invoiceRegistry,
       invoice_id: j.invoice_id,
       // Back to the app that sent the customer here. The success page is only told once paid.

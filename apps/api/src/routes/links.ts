@@ -230,7 +230,7 @@ export function publicLinkRoutes(deps: Deps) {
     return c.json({
       object: 'payment_link' as const,
       ...linkBasics(link),
-      business: { name: business.name, brand_color: business.brandColor },
+      business: { name: business.name },
     })
   })
 

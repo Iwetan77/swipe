@@ -20,5 +20,28 @@ export function setLook(look: Look) {
   }
 }
 
+/** Wear a look for a while without saving it. Call what it returns to go back. */
+export function wearLook(look: Look) {
+  const root = document.documentElement
+  let own: Look = 'light'
+  try {
+    if (localStorage.getItem(SAVED) === 'dark') own = 'dark'
+  } catch {
+    // Storage is off, so nothing was saved.
+  }
+  const put = (l: Look) => {
+    if (l === 'dark') root.dataset.look = 'dark'
+    else delete root.dataset.look
+  }
+  put(look)
+  return () => put(own)
+}
+
+/** The same, before anything is drawn. */
+export const wearScript = (look: Look) =>
+  look === 'dark'
+    ? `document.documentElement.dataset.look='dark'`
+    : `delete document.documentElement.dataset.look`
+
 /** Put the saved look on before anything is drawn. */
 export const LOOK_SCRIPT = `try{if(localStorage.getItem('${SAVED}')==='dark'){document.documentElement.dataset.look='dark';var m=document.querySelector('meta[name="theme-color"]');if(m)m.content='${BAR.dark}'}}catch(e){}`

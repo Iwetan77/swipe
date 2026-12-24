@@ -1,8 +1,8 @@
 /*
- * Where customers pay. It belongs to the business, not to Swipe: their colour on top with their
- * name and the price, one plain sheet below with the way to pay. The stickers, outlines and coins
- * of the app stay in the app, so the shared controls are redrawn flat here by swapping their
- * tokens.
+ * Where customers pay. It opens from other people's apps, so it wears their colour, corners and
+ * light or dark when they ask for it: the name and the price on top, one plain sheet below with
+ * the way to pay. The stickers, outlines and coins of Swipe's own app stay in the app, so the
+ * shared controls are redrawn flat here by swapping their tokens.
  */
 
 .pay {
@@ -15,8 +15,8 @@
   --lip: none;
   --lip-sm: none;
   --lip-ink: transparent;
-  --radius: 12px;
-  --radius-card: 16px;
+  --radius: var(--round);
+  --radius-card: calc(var(--round) * 4 / 3);
   --tang: var(--act);
   --tang-deep: var(--ink);
   --tang-soft: color-mix(in srgb, var(--act) 22%, transparent);
@@ -117,7 +117,7 @@
   flex-direction: column;
   gap: 32px;
   padding: 24px 24px max(20px, env(safe-area-inset-bottom));
-  border-radius: 24px 24px 0 0;
+  border-radius: calc(var(--round) * 2) calc(var(--round) * 2) 0 0;
   background: var(--white);
 }
 
@@ -217,7 +217,7 @@
 .pay .swipe {
   height: 68px;
   border: 0;
-  border-radius: 16px;
+  border-radius: calc(var(--round) * 4 / 3);
   background: var(--act);
   color: var(--on-act);
   box-shadow: none;
@@ -249,7 +249,7 @@
   width: 58px;
   height: 58px;
   border: 0;
-  border-radius: 12px;
+  border-radius: var(--round);
   background: var(--act);
   color: var(--on-act);
 }
@@ -275,11 +275,11 @@
 
 .pay .seg {
   border-width: 1px;
-  border-radius: 12px;
+  border-radius: var(--round);
 }
 
 .pay .seg button {
-  border-radius: 8px;
+  border-radius: max(0px, var(--round) - 4px);
 }
 
 .pay :is(.addm-quick button, .addm-coins li button, .addm-net, .addm-search, .copy) {
@@ -396,7 +396,7 @@
 
 .pay-loading {
   height: 320px;
-  border-radius: 16px;
+  border-radius: var(--radius-card);
   background: var(--hair);
 }
 
@@ -713,7 +713,7 @@
   gap: 12px;
   padding: 10px 14px;
   border: 1px solid var(--hair);
-  border-radius: 14px;
+  border-radius: var(--round);
   color: var(--ink-2);
   font-weight: 600;
   text-decoration: none;

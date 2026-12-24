@@ -77,7 +77,7 @@ export function PayLink({ slug, first }: { slug: string; first: PublicLink | nul
 
   return (
     <PaySheet
-      brand={link.business.brand_color ?? null}
+      look={null}
       leave={
         inWindow ? (
           <button type="button" className="pay-leave" onClick={() => window.close()}>

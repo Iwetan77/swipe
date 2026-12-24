@@ -1,41 +1,52 @@
 'use client'
 
-import { type CSSProperties, type ReactNode, useEffect } from 'react'
+import { type CSSProperties, type ReactNode, useEffect, useLayoutEffect } from 'react'
+import type { Appearance } from '@/lib/api'
 import { brandStyle, SWIPE_COLOUR } from '@/lib/brand'
 import { dollars, sign } from '@/lib/format'
+import { wearLook } from '@/lib/look'
 import { wideness } from './card'
 import { SwipeMark } from './swipe-mark'
 
 /**
- * Where customers pay: the business's colour with its name and the price on top, and one plain
- * sheet with the way to pay. It's the business's page, so Swipe only signs the bottom of it.
+ * Where customers pay: a band of colour with the business's name and the price, and one plain
+ * sheet with the way to pay. An app that opens it can make it match itself, so Swipe only signs
+ * the bottom.
  */
 export function PaySheet({
-  brand,
+  look,
   head,
   leave,
   children,
 }: {
-  /** The business's colour; null for Swipe's. Undefined while it isn't known yet. */
-  brand?: string | null
+  /** What the app that opened it asked for; null for nothing. Undefined while it isn't known. */
+  look?: Appearance | null
   head?: ReactNode
   /** The way out, for someone an app sent here. */
   leave?: ReactNode
   children: ReactNode
 }) {
+  const color = look === undefined ? undefined : (look?.color ?? SWIPE_COLOUR)
+  const theme = look?.theme
+  // An app's light or dark is only for its checkout: the customer's own choice comes back after.
+  useLayoutEffect(() => (theme ? wearLook(theme) : undefined), [theme])
   // The phone's own status bar takes the colour too.
   useEffect(() => {
-    if (brand === undefined) return
+    if (color === undefined) return
     const bar = document.querySelector('meta[name="theme-color"]')
     const was = bar?.getAttribute('content')
-    bar?.setAttribute('content', brand ?? SWIPE_COLOUR)
+    bar?.setAttribute('content', color)
     return () => {
       if (was) bar?.setAttribute('content', was)
     }
-  }, [brand])
+  }, [color])
 
   return (
-    <main className="pay" style={brandStyle(brand)} data-plain={brand === undefined || undefined}>
+    <main
+      className="pay"
+      style={brandStyle(look ?? {})}
+      data-plain={look === undefined || undefined}
+    >
       <header className="pay-top">
         <div className="pay-top-in">
           <div className="pay-leave-row">{leave}</div>

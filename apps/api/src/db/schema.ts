@@ -22,8 +22,6 @@ export const businesses = sqliteTable('businesses', {
   invoicingRuleId: integer('invoicing_rule_id'),
   webhookUrl: text('webhook_url'),
   webhookSecret: text('webhook_secret').notNull(),
-  /** The colour customers see where they pay, as #rrggbb; null for Swipe's own. */
-  brandColor: text('brand_color'),
   createdAt: integer('created_at').notNull(),
 })
 
@@ -75,6 +73,8 @@ export const paymentIntents = sqliteTable(
     cancelUrl: text('cancel_url'),
     /** JSON the business's app attached, e.g. its own order number. Only the business sees it. */
     metadata: text('metadata'),
+    /** JSON: how the business's app wants this payment's checkout to look. */
+    appearance: text('appearance'),
   },
   (t) => [
     uniqueIndex('intent_idempotency').on(t.businessId, t.idempotencyKey),

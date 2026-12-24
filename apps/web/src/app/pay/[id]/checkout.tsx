@@ -249,7 +249,7 @@ export function Checkout({
 
   return (
     <PaySheet
-      brand={view.business.brand_color ?? null}
+      look={view.appearance ?? null}
       // Mid-payment there is nowhere else to be.
       leave={phase === 'busy' ? null : leave}
       head={

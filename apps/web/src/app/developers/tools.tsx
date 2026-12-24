@@ -24,7 +24,7 @@ export function Developers({ apiUrl }: { apiUrl: string }) {
       </Step>
       <Step
         title="Add the button"
-        text="Checkout opens in a window over your page and closes once they’ve paid. Where a browser allows no window, the page goes to checkout and comes back."
+        text="Checkout opens in a window over your page and closes once they’ve paid. It wears the look you give it, with a small “Powered by Swipe” at the bottom. Where a browser allows no window, the page goes to checkout and comes back."
       >
         <Code apiUrl={apiUrl} />
       </Step>
@@ -311,6 +311,7 @@ const res = await fetch('${apiUrl}/v1/payment_intents', {
     description: 'Two meat pies',
     success_url: 'https://yoursite.com/thanks',
     metadata: { order: order.id },
+    appearance: { color: '#1d4ed8', theme: 'light', radius: 12 }, // your look, not ours
   }),
 })
 const { checkout_url } = await res.json()`

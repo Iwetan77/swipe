@@ -2,6 +2,7 @@ import { defaultNetwork } from '@swipe/chain/browser'
 import type { Metadata } from 'next'
 import { cache } from 'react'
 import type { CheckoutView } from '@/lib/api'
+import { wearScript } from '@/lib/look'
 import { apiUrlFor, asNetwork } from '@/lib/server'
 import { Checkout } from './checkout'
 
@@ -10,7 +11,7 @@ type Props = {
   searchParams: Promise<{ network?: string }>
 }
 
-/** Read on the server, so the page arrives with the price and the business's colour already on it. */
+/** Read on the server, so the page arrives with the price and the app's look already on it. */
 const read = cache(async (id: string, network: string | undefined) => {
   const api = apiUrlFor(asNetwork(network) ?? 'testnet') ?? apiUrlFor(defaultNetwork)
   try {
@@ -36,5 +37,13 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
 
 export default async function PayPage({ params, searchParams }: Props) {
   const { id } = await params
-  return <Checkout id={id} first={await read(id, (await searchParams).network)} />
+  const first = await read(id, (await searchParams).network)
+  const theme = first?.appearance?.theme
+  return (
+    <>
+      {/* biome-ignore lint/security/noDangerouslySetInnerHtml: one of two fixed lines, never input */}
+      {theme ? <script dangerouslySetInnerHTML={{ __html: wearScript(theme) }} /> : null}
+      <Checkout id={id} first={first} />
+    </>
+  )
 }

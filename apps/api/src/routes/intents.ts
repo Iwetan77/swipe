@@ -15,7 +15,7 @@ import {
 } from '../db/index.js'
 import { ApiError } from '../errors.js'
 import { newId, newInvoiceId, sha256 } from '../ids.js'
-import { intentJson } from '../serialize.js'
+import { type Appearance, intentJson } from '../serialize.js'
 import { linkOf } from './links.js'
 
 /** A page of the business's app: https, or plain http on the developer's own machine. */
@@ -49,6 +49,18 @@ const Create = z
     metadata: z
       .record(z.string().min(1).max(40), z.string().max(500))
       .refine((m) => Object.keys(m).length <= 20, 'at most 20 keys')
+      .optional(),
+    /** How checkout looks for this payment, to match the app it opens from. */
+    appearance: z
+      .strictObject({
+        color: z
+          .string()
+          .regex(/^#[0-9a-f]{6}$/i, 'must be a colour like #1d4ed8')
+          .toLowerCase()
+          .optional(),
+        theme: z.enum(['light', 'dark']).optional(),
+        radius: z.number().int().min(0).max(24).optional(),
+      })
       .optional(),
   })
   .refine((b) => Boolean(b.items) !== Boolean(b.amount), 'send either items or amount, not both')
@@ -89,6 +101,7 @@ export function intentRoutes(deps: Deps) {
       successUrl: body.success_url,
       cancelUrl: body.cancel_url,
       metadata: body.metadata,
+      appearance: body.appearance,
     })
     if (!created) return replayOrConflict(c, row, requestHash)
     return c.json(intentJson(row), 201)
@@ -311,6 +324,7 @@ export async function openIntent(
     successUrl?: string
     cancelUrl?: string
     metadata?: Record<string, string>
+    appearance?: Appearance
     /** Answer at once and put the invoice in the registry meanwhile; checkout waits for it. */
     quick?: boolean
   },
@@ -341,6 +355,7 @@ export async function openIntent(
     successUrl: p.successUrl ?? null,
     cancelUrl: p.cancelUrl ?? null,
     metadata: p.metadata ? JSON.stringify(p.metadata) : null,
+    appearance: p.appearance ? JSON.stringify(p.appearance) : null,
   }
   try {
     await deps.db.insert(paymentIntents).values(row)

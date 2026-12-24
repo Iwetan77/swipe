@@ -13,6 +13,13 @@ type ApprovalRow = typeof approvalRequests.$inferSelect
 
 const iso = (ms: number | null) => (ms === null ? null : new Date(ms).toISOString())
 
+/** How an app wants a checkout to look, so it matches the app the customer came from. */
+export interface Appearance {
+  color?: string
+  theme?: 'light' | 'dark'
+  radius?: number
+}
+
 /** The public shape of a payment intent. Amounts as exact decimal strings and as base units. */
 export function intentJson(i: Intent) {
   return {
@@ -37,6 +44,7 @@ export function intentJson(i: Intent) {
     success_url: i.successUrl,
     cancel_url: i.cancelUrl,
     metadata: i.metadata ? (JSON.parse(i.metadata) as Record<string, string>) : {},
+    appearance: i.appearance ? (JSON.parse(i.appearance) as Appearance) : null,
   }
 }
 

@@ -35,10 +35,21 @@ export interface PaymentIntent {
   cancel_url: string | null
   /** Your own labels, as you sent them. */
   metadata: Record<string, string>
+  appearance: Appearance | null
   /** On one payment (not in lists): the payment link it came through. */
   link?: { id: string; title: string; payer_name: string | null } | null
   /** On one payment (not in lists): the naira the customer sent, when they paid that way. */
   naira?: { status: string; live: boolean; ngn: string; rate: string } | null
+}
+
+/** How checkout looks, so it matches the app your customer came from. */
+export interface Appearance {
+  /** The top of the page and its buttons, as `#rrggbb`. Words on it stay readable by themselves. */
+  color?: string
+  /** Left out, it follows what the customer uses on Swipe. */
+  theme?: 'light' | 'dark'
+  /** Corners of buttons and boxes in pixels, 0 (square) to 24. */
+  radius?: number
 }
 
 /** One address that takes payments from any number of people. */
@@ -81,8 +92,6 @@ export interface Business {
   invoicing_rule_id: number | null
   invoicing_key: string
   webhook_url: string | null
-  /** The colour customers see where they pay, as `#rrggbb`; null for Swipe's own. */
-  brand_color: string | null
 }
 
 export interface Registration {
@@ -125,7 +134,8 @@ export interface CheckoutView {
   expires_at: string
   paid_at: string | null
   paid_tx: string | null
-  business: { name: string; account: string; brand_color: string | null }
+  business: { name: string; account: string }
+  appearance: Appearance | null
   registry: string
   invoice_id: string
   /** Where to go once it's paid; null until then. */
@@ -378,7 +388,7 @@ export class Swipe {
 
   readonly business = {
     retrieve: () => this.call<Business>('GET', '/v1/business'),
-    update: (body: { name?: string; webhook_url?: string | null; brand_color?: string | null }) =>
+    update: (body: { name?: string; webhook_url?: string | null }) =>
       this.call<Business>('PATCH', '/v1/business', { body }),
     /** After adding the invoicing key's rule on-chain, tell Swipe its id. */
     activate: (ruleId: number) =>
@@ -441,6 +451,8 @@ export class Swipe {
         cancel_url?: string
         /** Your own labels, like an order number. They come back here and in webhooks. */
         metadata?: Record<string, string>
+        /** Make this checkout match your app. */
+        appearance?: Appearance
       },
       opts: { idempotencyKey: string },
     ) =>

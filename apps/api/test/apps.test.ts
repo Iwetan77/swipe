@@ -57,22 +57,25 @@ describe('taking payments in an app', () => {
     )
   })
 
-  it('shows customers the business’s own colour, and only a colour', async () => {
+  it('gives checkout the look the app asked for, and only a look', async () => {
     const { own } = await setup()
-    const made = await own('POST', '/v1/payment_intents', { amount: '3.00' })
-    const seen = async () =>
-      (await own('GET', `/v1/checkout/${made.body.id}`)).body.business.brand_color
-    expect(await seen()).toBeNull()
+    const look = { color: '#1D4ED8', theme: 'dark', radius: 0 }
+    const made = await own('POST', '/v1/payment_intents', { amount: '3.00', appearance: look })
+    const seen = async (id: string) => (await own('GET', `/v1/checkout/${id}`)).body.appearance
+    expect(await seen(made.body.id)).toEqual({ ...look, color: '#1d4ed8' })
+    const plain = await own('POST', '/v1/payment_intents', { amount: '3.00' })
+    expect(await seen(plain.body.id)).toBeNull()
 
-    const set = await own('PATCH', '/v1/business', { brand_color: '#1D4ED8' })
-    expect(set.body.brand_color).toBe('#1d4ed8')
-    expect(await seen()).toBe('#1d4ed8')
-    for (const brand_color of ['red', '#fff', '#1d4ed8;background:url(//x)'])
-      expect((await own('PATCH', '/v1/business', { brand_color })).status).toBe(400)
-    expect(await seen()).toBe('#1d4ed8')
-
-    await own('PATCH', '/v1/business', { brand_color: null })
-    expect(await seen()).toBeNull()
+    for (const appearance of [
+      { color: 'red' },
+      { color: '#1d4ed8;background:url(//x)' },
+      { theme: 'neon' },
+      { radius: 400 },
+      { css: 'body{display:none}' },
+    ])
+      expect((await own('POST', '/v1/payment_intents', { amount: '3', appearance })).status).toBe(
+        400,
+      )
   })
 
   it('refuses to send a customer anywhere that isn’t a web page', async () => {

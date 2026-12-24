@@ -68,13 +68,6 @@ test('an app and a payment link take payments', async ({ browser }) => {
 
   const owner = await newOwner(browser)
 
-  // ---- The page its customers pay on takes its colour ----
-  await owner.goto('/dashboard/settings')
-  await owner.getByRole('button', { name: 'Blue' }).click()
-  await owner.getByRole('button', { name: 'Save' }).click()
-  await expect(owner.getByText('Saved. Customers see it from now on.')).toBeVisible()
-  await owner.screenshot({ path: `${SHOTS}/settings-colour-1280.png` })
-
   // ---- The owner gives their shop a key and hears about payments ----
   await owner.goto('/')
   await owner.getByRole('link', { name: 'Get paid inside your app' }).click()
@@ -110,7 +103,19 @@ test('an app and a payment link take payments', async ({ browser }) => {
     page.getByRole('heading', { name: 'Finish paying in the Swipe window' }),
   ).toBeVisible()
   await expect(first.getByText('Swipe to pay $2.25')).toBeVisible()
-  await expect(first.locator('.pay')).toHaveCSS('background-color', 'rgb(29, 78, 216)')
+  // It opens in the shop's own green and corners, as the shop's code asks.
+  await expect(first.locator('.pay')).toHaveCSS('background-color', 'rgb(31, 90, 67)')
+  await expect(first.locator('.swipe-thumb')).toHaveCSS('border-radius', '10px')
+  // The shop asked for light, so someone who keeps Swipe dark sees it light, and stays dark after.
+  const night = await browser.newContext(PHONE)
+  await night.addInitScript(() => localStorage.setItem('swipe.look', 'dark'))
+  const dark = await night.newPage()
+  await dark.goto(first.url())
+  await expect(dark.getByText('Swipe to pay $2.25')).toBeVisible()
+  await expect(dark.locator('html')).not.toHaveAttribute('data-look')
+  await dark.goto('/')
+  await expect(dark.locator('html')).toHaveAttribute('data-look', 'dark')
+  await night.close()
   await first.getByRole('button', { name: 'Cancel' }).click()
   await expect(page.locator('#said')).toHaveText('No problem. Nothing was taken.')
   await expect(page.getByRole('heading', { name: /Finish paying/ })).toHaveCount(0)

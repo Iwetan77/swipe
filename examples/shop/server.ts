@@ -37,6 +37,9 @@ const PRODUCTS: Record<string, { name: string; price: string }> = {
   mug: { name: 'Enamel mug', price: '2.25' },
 }
 
+/** The same green as the buttons in index.html. */
+const LEAF = '#1f5a43'
+
 /** A real shop keeps these in its database. */
 const orders = new Map<string, { product: string; payment: string; paid: boolean }>()
 
@@ -64,6 +67,8 @@ app.post('/orders', async (c) => {
       success_url: `http://localhost:${PORT}/?order=${id}`,
       cancel_url: `http://localhost:${PORT}/`,
       metadata: { order: id },
+      // Checkout in this shop's own green, so it doesn't feel like leaving.
+      appearance: { color: LEAF, theme: 'light', radius: 10 },
     },
     { idempotencyKey: id },
   )

@@ -232,6 +232,7 @@ export function invoiceRoutes(deps: Deps) {
       successUrl: null,
       cancelUrl: null,
       metadata: null,
+      appearance: null,
     }
     try {
       await deps.db.insert(paymentIntents).values(intent)

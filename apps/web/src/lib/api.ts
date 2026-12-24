@@ -60,6 +60,13 @@ export interface Intent {
   naira?: { status: NairaPayment['status']; live: boolean; ngn: string; rate: string } | null
 }
 
+/** An app's own look for the checkouts it opens. */
+export interface Appearance {
+  color?: string
+  theme?: 'light' | 'dark'
+  radius?: number
+}
+
 /** A charge being paid in naira: a one-time bank account for one exact amount. */
 export interface NairaPayment {
   id: string
@@ -160,7 +167,9 @@ export interface CheckoutView {
   paid_at: string | null
   paid_tx: string | null
   invoice_id: string
-  business: { name: string; account: string; brand_color: string | null }
+  business: { name: string; account: string }
+  /** How the app it was opened from wants it to look. */
+  appearance?: Appearance | null
   /** Back to the app that sent the customer: after paying (set once paid), or giving up. */
   success_url: string | null
   cancel_url: string | null
@@ -250,7 +259,6 @@ export interface Business {
   invoicing_key: string
   webhook_url: string | null
   /** The colour customers see where they pay, as #rrggbb; null for Swipe's own. */
-  brand_color: string | null
 }
 
 /** One address that takes payments from any number of people. */
@@ -279,7 +287,7 @@ export interface PublicLink {
   asset: Intent['asset']
   ask_name: boolean
   active: boolean
-  business: { name: string; brand_color: string | null }
+  business: { name: string }
 }
 
 /** A secret key for one of the business's own apps. */

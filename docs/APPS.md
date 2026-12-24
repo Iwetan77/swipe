@@ -91,12 +91,28 @@ Ask instead: `await swipe.paymentIntents.retrieve(id)`.
 | `swipe.paymentIntents.retrieve(id)` from your server   | Yes                                                                                                        |
 | `Swipe.open` in the page, or arriving at `success_url` | No. Anyone can run code in their own browser or type an address. Use it to decide what to show, then check |
 
-## In your colour
+## In your own look
 
-The checkout page wears the business's colour, with its name and the price on top and a small
-"Powered by Swipe" at the bottom. Pick it in Settings, or set it with the business's own key:
-`await swipe.business.update({ brand_color: '#1d4ed8' })`. Any colour works: Swipe picks ink or
-paper for the words on it, so they stay readable.
+Checkout should feel like the app your customer was already in, so you say how it looks when you
+create the payment. Nothing has to be set up in Swipe.
+
+```ts
+await swipe.paymentIntents.create(
+  {
+    amount: '12.50',
+    appearance: { color: '#1d4ed8', theme: 'light', radius: 12 },
+  },
+  { idempotencyKey: order.id },
+)
+```
+
+| Field    | What it does                                                                                            |
+| -------- | ------------------------------------------------------------------------------------------------------- |
+| `color`  | The top of the page and its buttons, as `#rrggbb`. Words on it are ink or paper, whichever reads better |
+| `theme`  | `light` or `dark`. Left out, it follows what the customer uses on Swipe                                 |
+| `radius` | Corners in pixels, from 0 (square) to 24. Left out, 12                                                  |
+
+The page always says who is being paid and how much, and ends with a small "Powered by Swipe".
 
 ## Why a window and not a frame
 

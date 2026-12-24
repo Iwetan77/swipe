@@ -1,20 +1,13 @@
 import type { CSSProperties } from 'react'
+import type { Appearance } from './api'
 
-/** What customers see before a business picks a colour. */
+/** What checkout wears when the app that opened it asks for no colour of its own. */
 export const SWIPE_COLOUR = '#ff5b14'
 
 const INK = '#16120e'
 const PAPER = '#fffdf9'
 /** The sheet in dark mode. */
 const NIGHT = '#2a211a'
-
-/** `#1D4ED8`, `1d4ed8` or `#14d` as `#rrggbb`; null when it isn't a colour. */
-export function asColour(typed: string): string | null {
-  const hex = typed.trim().replace(/^#/, '').toLowerCase()
-  if (/^[0-9a-f]{6}$/.test(hex)) return `#${hex}`
-  if (/^[0-9a-f]{3}$/.test(hex)) return `#${[...hex].map((c) => c + c).join('')}`
-  return null
-}
 
 function luminance(hex: string) {
   const [r = 0, g = 0, b = 0] = [1, 3, 5].map((i) => {
@@ -38,17 +31,17 @@ export const wordsOn = (colour: string) =>
 const seenOn = (sheet: string, colour: string, instead: string) =>
   contrast(colour, sheet) >= 1.35 ? colour : instead
 
-/** The colours a checkout is drawn in. Any colour a business picks stays readable. */
-export function brandStyle(picked: string | null | undefined) {
-  const brand = (picked && asColour(picked)) || SWIPE_COLOUR
-  const day = seenOn(PAPER, brand, INK)
-  const night = seenOn(NIGHT, brand, PAPER)
+/** A checkout in an app's own look. Any colour the app asks for stays readable. */
+export function brandStyle({ color = SWIPE_COLOUR, radius = 12 }: Appearance) {
+  const day = seenOn(PAPER, color, INK)
+  const night = seenOn(NIGHT, color, PAPER)
   return {
-    '--brand': brand,
-    '--on-brand': wordsOn(brand),
+    '--brand': color,
+    '--on-brand': wordsOn(color),
     '--act-day': day,
     '--on-act-day': wordsOn(day),
     '--act-night': night,
     '--on-act-night': wordsOn(night),
+    '--round': `${radius}px`,
   } as CSSProperties
 }
