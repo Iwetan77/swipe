@@ -1,16 +1,68 @@
+/*
+ * Where customers pay. It belongs to the business, not to Swipe: their colour on top with their
+ * name and the price, one plain sheet below with the way to pay. The stickers, outlines and coins
+ * of the app stay in the app, so the shared controls are redrawn flat here by swapping their
+ * tokens.
+ */
+
 .pay {
+  --act: var(--act-day);
+  --on-act: var(--on-act-day);
+  --display: var(--sans);
+  --edge: color-mix(in srgb, var(--ink) 24%, transparent);
+  --hair: color-mix(in srgb, var(--ink) 13%, transparent);
+  --outline: 1px solid var(--edge);
+  --lip: none;
+  --lip-sm: none;
+  --lip-ink: transparent;
+  --radius: 12px;
+  --radius-card: 16px;
+  --tang: var(--act);
+  --tang-deep: var(--ink);
+  --tang-soft: color-mix(in srgb, var(--act) 22%, transparent);
+  --focus: var(--ink);
+
   display: grid;
-  gap: 16px;
-  width: min(100%, 460px);
-  margin: 0 auto;
-  padding: max(16px, env(safe-area-inset-top)) 16px max(28px, env(safe-area-inset-bottom));
+  grid-template-rows: auto 1fr;
+  min-height: 100dvh;
+  background: var(--brand);
 }
 
-.pay-head {
+:root[data-look="dark"] .pay {
+  --act: var(--act-night);
+  --on-act: var(--on-act-night);
+}
+
+/* Not known whose page it is yet, or nobody's. */
+.pay[data-plain] {
+  background: var(--white);
+}
+
+.pay-top {
+  --focus: var(--on-brand);
+
+  color: var(--on-brand);
+}
+
+.pay[data-plain] .pay-top {
+  display: none;
+}
+
+.pay-top-in,
+.pay-sheet-in {
+  width: min(100%, 460px);
+  margin: 0 auto;
+}
+
+.pay-top-in {
+  container-type: inline-size;
+  padding: max(12px, env(safe-area-inset-top)) 24px 32px;
+}
+
+.pay-leave-row {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
   min-height: 44px;
+  margin-bottom: 8px;
 }
 
 /* The way out, for someone an app sent here. */
@@ -19,61 +71,325 @@
   align-items: center;
   gap: 6px;
   min-height: 44px;
+  margin-left: -4px;
   padding: 0 4px;
   border: 0;
   background: none;
-  color: var(--ink-2);
+  color: inherit;
   font: inherit;
-  font-weight: 650;
+  font-weight: 600;
   text-decoration: none;
 }
 
-.payee {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
+.pay-what {
+  display: grid;
+  gap: 6px;
 }
 
-.payee h1 {
-  min-width: 0;
+.pay-what h1 {
   overflow-wrap: anywhere;
-  color: var(--ink-2);
-  font-size: 22px;
-  font-weight: 600;
-  line-height: 1.15;
-  letter-spacing: -0.02em;
+  font-size: 19px;
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
 }
 
-.payee h1 span {
+.pay-what h1 span {
+  font-weight: 700;
+}
+
+.pay-amount {
+  font-size: min(68px, calc(100cqw / var(--wide) / 1.16));
+  font-weight: 650;
+  line-height: 1.05;
+  letter-spacing: -0.045em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.pay-for {
+  overflow-wrap: anywhere;
+  font-size: 17px;
+}
+
+.pay-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  padding: 24px 24px max(20px, env(safe-area-inset-bottom));
+  border-radius: 24px 24px 0 0;
+  background: var(--white);
+}
+
+.pay-sheet-in {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+}
+
+/* Swipe signs the bottom of the page, and that is all it says about itself. */
+.pay-powered {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin: auto auto 0;
+  color: var(--ink-2);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.pay-powered .mark {
+  --mark-size: 20px;
+  --tang: #ff5b14;
+
   color: var(--ink);
-  font-weight: 800;
 }
 
-.pay-said {
+/* Side by side once there's room: whose page and how much, then the way to pay. */
+@media (min-width: 900px) {
+  .pay {
+    grid-template-rows: none;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .pay[data-plain] {
+    grid-template-columns: 1fr;
+  }
+
+  .pay-top-in {
+    margin-right: 0;
+    padding: clamp(40px, 16vh, 150px) 72px 48px 32px;
+    width: min(100%, 560px);
+  }
+
+  .pay-leave-row {
+    margin-bottom: 20px;
+  }
+
+  .pay-amount {
+    font-size: min(88px, calc(100cqw / var(--wide) / 1.16));
+  }
+
+  .pay-what h1 {
+    font-size: 22px;
+  }
+
+  .pay-sheet {
+    border-radius: 0;
+    /* The first line sits level with the business's name. */
+    padding: calc(clamp(40px, 16vh, 150px) + 64px) 32px 28px 72px;
+  }
+
+  .pay-sheet-in {
+    margin: 0;
+    width: min(100%, 420px);
+  }
+
+  .pay[data-plain] .pay-sheet-in {
+    margin: 0 auto;
+  }
+
+  .pay-powered {
+    margin-left: 0;
+  }
+
+  .pay[data-plain] .pay-powered {
+    margin-left: auto;
+  }
+}
+
+/* ---------- The shared controls, flat and in the business's colour ---------- */
+
+.pay .btn-primary {
+  border-color: transparent;
+  background: var(--act);
+  color: var(--on-act);
+  font-weight: 650;
+}
+
+.pay .btn:active:not([disabled]) {
+  box-shadow: none;
+  transform: scale(0.98);
+}
+
+.pay .swipe {
+  height: 68px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--act);
+  color: var(--on-act);
+  box-shadow: none;
+}
+
+.pay .swipe-foil {
+  /* A hair past the edge, so no line of the colour underneath shows round it. */
+  inset: -1px;
+  background: color-mix(in srgb, var(--act) 15%, #fffdf9);
+  color: #16120e;
+  font-family: var(--sans);
+  font-size: 17px;
+  font-weight: 650;
+}
+
+:root[data-look="dark"] .pay .swipe-foil {
+  background: color-mix(in srgb, var(--act) 26%, #2a211a);
+  color: #fff3e2;
+}
+
+.pay .swipe-foil::after {
+  background: currentColor;
+  mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 14'%3E%3Cpath d='M2 2l5 5-5 5M11 2l5 5-5 5M20 2l5 5-5 5' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+
+.pay .swipe-thumb {
+  width: 58px;
+  height: 58px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--act);
+  color: var(--on-act);
+}
+
+/* While it works, the bar and the thumb are one colour with a coin turning at the end. */
+.pay .swipe[data-phase="busy"] .swipe-thumb {
+  background: none;
+}
+
+.pay .swipe-thumb:focus-visible {
+  outline-color: #16120e;
+}
+
+.pay .swipe[data-phase="done"] {
+  background: #0b7a45;
+  color: #fffdf9;
+}
+
+.pay .swipe[data-phase="done"] .swipe-thumb {
+  background: none;
+  color: inherit;
+}
+
+.pay .seg {
+  border-width: 1px;
+  border-radius: 12px;
+}
+
+.pay .seg button {
+  border-radius: 8px;
+}
+
+.pay :is(.addm-quick button, .addm-coins li button, .addm-net, .addm-search, .copy) {
+  border-width: 1px;
+}
+
+.pay :is(.addm-quick, .addm-coins li) [aria-pressed="true"] {
+  --coinl-on: transparent;
+
+  border-color: var(--act);
+  background: var(--act);
+  color: var(--on-act);
+}
+
+.pay .addm-coins li [aria-pressed="true"] small {
+  color: inherit;
+}
+
+.pay .addm-net {
+  background: color-mix(in srgb, var(--act) 12%, var(--white));
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .pay .btn-primary:hover:not([disabled]) {
+    background: color-mix(in srgb, var(--act) 88%, var(--on-act));
+  }
+
+  .pay-powered:hover {
+    color: var(--ink);
+  }
+
+  .pay-leave:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+}
+
+/* ---------- Paid, closed, not found ---------- */
+
+.pay-paid {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+}
+
+.pay-tick {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin-bottom: 12px;
+  border-radius: 50%;
+  background: #0b7a45;
+  color: #fffdf9;
+}
+
+.pay-paid h2 {
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+
+.pay-paid p {
   color: var(--ink-2);
-  text-align: center;
+}
+
+.pay-paid a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pay-tick {
+    animation: tick-in 420ms var(--spring) backwards;
+  }
+
+  @keyframes tick-in {
+    from {
+      opacity: 0;
+      transform: scale(0.7);
+    }
+  }
 }
 
 .pay-notice {
   display: grid;
   gap: 8px;
-  padding: 28px 22px;
-  border: var(--outline);
-  border-radius: var(--radius-card);
-  background: var(--white);
-  box-shadow: var(--lip);
+  padding-top: min(12vh, 96px);
 }
 
 .pay-notice h1 {
   font-size: 28px;
-  font-weight: 800;
-  line-height: 1.1;
+  font-weight: 700;
+  line-height: 1.15;
   letter-spacing: -0.03em;
 }
 
 .pay-notice p {
+  max-width: 44ch;
   color: var(--ink-2);
+}
+
+.pay-loading {
+  height: 320px;
+  border-radius: 16px;
+  background: var(--hair);
 }
 
 .pay-lead {
@@ -87,8 +403,54 @@
 }
 
 .pay-wallet {
-  border-top: 2px dashed var(--hair);
   padding-top: 6px;
+  border-top: 1px solid var(--hair);
+}
+
+.pay-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 64px;
+  padding: 8px 0 0;
+  border: 0;
+  border-top: 1px solid var(--hair);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+}
+
+.pay-row > span,
+.pay-ask-open > span {
+  margin-right: auto;
+}
+
+.pay-row small {
+  display: block;
+  color: var(--ink-2);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.pay-row:disabled {
+  opacity: 0.6;
+}
+
+.pay-back {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
 }
 
 .pay-wallet summary {
@@ -108,6 +470,7 @@
 
 .pay-wallet summary::after {
   content: "";
+  margin-right: 5px;
   margin-left: auto;
   width: 9px;
   height: 9px;
@@ -127,24 +490,6 @@
   padding: 4px 0 4px;
 }
 
-.pay-foot {
-  color: var(--ink-2);
-  font-size: 14px;
-  text-align: center;
-}
-
-.pay-home {
-  justify-self: center;
-}
-
-.rcard-skeleton {
-  height: 420px;
-  background:
-    linear-gradient(var(--tang), var(--tang)) 0 0 / 100% 210px no-repeat,
-    var(--white);
-  opacity: 0.5;
-}
-
 /* ---------- Invoices on the payment page ---------- */
 
 /* Someone else pays: who asked, above the payment their link opens. */
@@ -152,10 +497,8 @@
   display: grid;
   gap: 4px;
   padding: 14px 16px;
-  border: 2.5px solid var(--edge);
   border-radius: var(--radius);
-  background: var(--gold-soft);
-  box-shadow: var(--lip-sm);
+  background: color-mix(in srgb, var(--act) 12%, var(--white));
 }
 
 .pay-asked-who {
@@ -169,7 +512,7 @@
 }
 
 .pay-invoice {
-  border: 2px solid var(--hair);
+  border: 1px solid var(--hair);
   border-radius: var(--radius);
   background: var(--white);
 }
@@ -215,7 +558,7 @@
   justify-content: space-between;
   gap: 12px;
   padding: 10px 0;
-  border-top: 2px dashed var(--hair);
+  border-top: 1px solid var(--hair);
 }
 
 .pay-invoice-memo {
@@ -225,21 +568,18 @@
 }
 
 .pay-ask-open {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 48px;
-  padding: 0 16px;
+  gap: 10px;
+  min-height: 56px;
+  padding: 8px 0 0;
   border: 0;
-  background: transparent;
+  border-top: 1px solid var(--hair);
+  background: none;
   color: var(--ink);
   font: inherit;
   font-weight: 700;
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-decoration-color: var(--tang);
-  text-underline-offset: 4px;
+  text-align: left;
 }
 
 .pay-ask {
@@ -302,7 +642,7 @@
   justify-content: space-between;
   gap: 2px 12px;
   padding-top: 12px;
-  border-top: 2px dashed var(--hair);
+  border-top: 1px solid var(--hair);
   font-weight: 700;
 }
 
@@ -364,7 +704,7 @@
   justify-content: space-between;
   gap: 12px;
   padding: 10px 14px;
-  border: 2px solid var(--hair);
+  border: 1px solid var(--hair);
   border-radius: 14px;
   color: var(--ink-2);
   font-weight: 600;
@@ -402,16 +742,12 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* What's left once it's paid: the same row as a sticker of its own, big enough to watch it go down. */
+/* What's left once it's paid, big enough to watch it go down. */
 .pay-left {
   /* A long balance takes a line of its own instead of squeezing the words. */
   flex-wrap: wrap;
   gap: 8px 12px;
   padding: 14px 16px;
-  border: var(--outline);
-  border-radius: var(--radius);
-  background: var(--white);
-  box-shadow: var(--lip);
 }
 
 .pay-left > span:first-child {

@@ -5,13 +5,12 @@ import { Icon, Odometer } from '@swipe/ui'
 import Link from 'next/link'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AddMoney } from '@/components/add-money'
-import { Foil, PaidStamp, RechargeCard } from '@/components/card'
 import { CoinBurst } from '@/components/coin-burst'
 import { CopyValue } from '@/components/copy'
-import { External, Wallet as WalletIcon } from '@/components/icons'
+import { Check, External, Wallet as WalletIcon } from '@/components/icons'
+import { PayHead, PayLoading, PayNotice, PaySheet } from '@/components/pay-sheet'
 import { Qr } from '@/components/qr'
 import { SwipeToPay } from '@/components/swipe'
-import { SwipeMark } from '@/components/swipe-mark'
 import { api, type CheckoutView, type NairaPayment, SwipeApiError } from '@/lib/api'
 import { NotChecked } from '@/lib/focus'
 import { dollars, grouped, isTestnet, shortAddress, sign, txUrl } from '@/lib/format'
@@ -26,8 +25,17 @@ type Phase = 'idle' | 'busy' | 'done'
 /** Who sent a someone-else-pays link, shown above the payment it opens. */
 export type AskedBy = { name: string; note: string | null }
 
-export function Checkout({ id, askedBy }: { id: string; askedBy?: AskedBy }) {
-  const [view, setView] = useState<CheckoutView | null>(null)
+export function Checkout({
+  id,
+  askedBy,
+  first = null,
+}: {
+  id: string
+  askedBy?: AskedBy
+  /** The payment as the server read it, so the page arrives in the business's colour. */
+  first?: CheckoutView | null
+}) {
+  const [view, setView] = useState(first)
   const [missing, setMissing] = useState(false)
   const [phase, setPhase] = useState<Phase>('idle')
   const [step, setStep] = useState('')
@@ -38,8 +46,9 @@ export function Checkout({ id, askedBy }: { id: string; askedBy?: AskedBy }) {
   /** Dollars in the account this phone pays from, as "12.5"; null until known. */
   const [balance, setBalance] = useState<string | null>(null)
   const [toppedUp, setToppedUp] = useState(false)
-  /** The account is short: which one, and by how many dollars. */
-  const [short, setShort] = useState<{ account: string; by: string } | null>(null)
+  /** Adding money: to which account, how much to suggest, and whether they are short of it. */
+  const [adding, setAdding] = useState<{ account: string; by: string; short: boolean } | null>(null)
+  const [opening, setOpening] = useState(false)
   const watching = useRef(false)
   /** The app this checkout was opened from, when it's in a window of its own. */
   const [host, setHost] = useState<HostApp | null>(null)
@@ -102,7 +111,7 @@ export function Checkout({ id, askedBy }: { id: string; askedBy?: AskedBy }) {
     return () => {
       gone = true
     }
-  }, [hasWallet, toppedUp, short, view?.status])
+  }, [hasWallet, toppedUp, adding, view?.status])
 
   async function pay() {
     if (!view || watching.current) return
@@ -149,11 +158,32 @@ export function Checkout({ id, askedBy }: { id: string; askedBy?: AskedBy }) {
       setPhase('idle')
       const said = message(err)
       const by = paying && /enough dollars/i.test(said) ? await shortBy(paying) : null
-      if (paying && by) setShort({ account: paying, by })
+      if (paying && by) setAdding({ account: paying, by, short: true })
       else setError(said)
       void load()
     } finally {
       watching.current = false
+    }
+  }
+
+  /** Add money before paying. Someone new gets their account first: the money needs a place to land. */
+  async function addMoney() {
+    if (!view || watching.current) return
+    watching.current = true
+    setError(null)
+    setOpening(true)
+    try {
+      let account = hasWallet
+      if (!account) {
+        account = (await createWallet('Swipe account')).contractId
+        setHasWallet(account)
+      }
+      setAdding({ account, by: (await shortBy(account)) ?? '10', short: false })
+    } catch (err) {
+      setError(message(err))
+    } finally {
+      watching.current = false
+      setOpening(false)
     }
   }
 
@@ -194,25 +224,12 @@ export function Checkout({ id, askedBy }: { id: string; askedBy?: AskedBy }) {
 
   if (missing)
     return (
-      <Shell>
-        <div className="pay-notice">
-          <h1>This charge isn’t available</h1>
-          <p>The link may be incomplete. Ask the business to show the card again.</p>
-        </div>
-      </Shell>
+      <PayNotice title="This charge isn’t available">
+        The link may be incomplete. Ask the business to show the code again.
+      </PayNotice>
     )
 
-  if (!view)
-    return (
-      <Shell>
-        <div
-          className="rcard rcard-skeleton"
-          role="status"
-          aria-busy="true"
-          aria-label="Loading payment"
-        />
-      </Shell>
-    )
+  if (!view) return <PayLoading />
 
   const amount = dollars(view.amount)
   const paid = view.status === 'paid'
@@ -231,164 +248,169 @@ export function Checkout({ id, askedBy }: { id: string; askedBy?: AskedBy }) {
     ) : null
 
   return (
-    // Mid-payment there is nowhere else to be.
-    <Shell action={phase === 'busy' ? null : leave}>
-      <CoinBurst paid={paid} from=".pay .rcard-stub" />
+    <PaySheet
+      brand={view.business.brand_color}
+      // Mid-payment there is nowhere else to be.
+      leave={phase === 'busy' ? null : leave}
+      head={
+        <PayHead
+          verb={paid ? 'Paid to ' : closed ? '' : 'Pay '}
+          business={view.business.name}
+          amount={view.amount}
+          asset={view.asset}
+          note={view.description}
+        />
+      }
+    >
+      <CoinBurst paid={paid} from=".pay-sheet-in" />
       {askedBy && !paid ? (
         <aside className="pay-asked" aria-label="Who asked">
           <span className="pay-asked-who">{askedBy.name} asked you to pay this</span>
           {askedBy.note ? <q>{askedBy.note}</q> : null}
         </aside>
       ) : null}
-      <header className="payee">
-        <span className="badge" aria-hidden="true">
-          {view.business.name.trim().charAt(0).toUpperCase()}
-        </span>
-        <h1>
-          {paid ? 'Paid to ' : closed ? '' : 'Pay '}
-          <span>{view.business.name}</span>
-        </h1>
-      </header>
-      <RechargeCard
-        issuer={view.business.name}
-        amount={view.amount}
-        asset={view.asset}
-        invoiceId={view.invoice_id}
-        note={view.description}
-        void={closed}
-        labelledBy="pay-amount"
-      >
-        {paid ? (
-          <Foil scraped label="">
-            <Receipt view={view} />
-          </Foil>
-        ) : closed ? (
-          <p className="pay-closed">
-            This charge has closed. Nothing was taken. Ask {view.business.name} to start a new one.
-          </p>
-        ) : (
-          <>
-            {view.naira ? (
-              <fieldset className="seg pay-way">
-                <legend className="vh">Pay with</legend>
-                {(['dollars', 'naira'] as const).map((w) => (
-                  <button
-                    key={w}
-                    type="button"
-                    aria-pressed={way === w}
-                    onClick={() => setWay(w)}
-                    // Once naira is on its way, or a swipe is going through, there is one way only.
-                    disabled={way !== w && (phase === 'busy' || nairaSent(naira))}
-                  >
-                    {w === 'dollars' ? 'Dollars' : 'Naira'}
-                  </button>
-                ))}
-              </fieldset>
-            ) : null}
-            {/* Drawn before the amount is known: arriving late, it would push the swipe bar out
+      {paid ? (
+        <Receipt view={view} />
+      ) : closed ? (
+        <p className="pay-closed">
+          This charge has closed. Nothing was taken. Ask {view.business.name} to start a new one.
+        </p>
+      ) : (
+        <>
+          {view.naira ? (
+            <fieldset className="seg pay-way">
+              <legend className="vh">Pay with</legend>
+              {(['dollars', 'naira'] as const).map((w) => (
+                <button
+                  key={w}
+                  type="button"
+                  aria-pressed={way === w}
+                  onClick={() => setWay(w)}
+                  // Once naira is on its way, or a swipe is going through, there is one way only.
+                  disabled={way !== w && (phase === 'busy' || nairaSent(naira))}
+                >
+                  {w === 'dollars' ? 'Dollars' : 'Naira'}
+                </button>
+              ))}
+            </fieldset>
+          ) : null}
+          {/* Drawn before the amount is known: arriving late, it would push the swipe bar out
                 from under the finger. */}
-            {way === 'dollars' && hasWallet && view.asset === 'USDC' ? (
-              <Link
-                className="pay-balance"
-                href="/wallet?do=withdraw"
-                // Mid-payment there is nowhere else to be.
-                onClick={(e) => phase === 'busy' && e.preventDefault()}
-              >
-                <span>
-                  Your balance
-                  <small>Move it or add more</small>
-                </span>
-                {balance !== null ? (
-                  <strong>
-                    $<Odometer value={dollars(balance)} />
-                  </strong>
-                ) : null}
-                <Icon name="chevron" size={16} />
-              </Link>
-            ) : null}
-            {short && way === 'dollars' ? (
-              <section className="pay-short" aria-labelledby="short-h">
-                <h2 id="short-h">You need ${dollars(short.by)} more</h2>
-                <AddMoney
-                  account={short.account}
-                  suggest={short.by}
-                  naira={!view.naira}
-                  onAdded={() => {
-                    setShort(null)
-                    setToppedUp(true)
-                  }}
-                />
-              </section>
-            ) : way === 'naira' ? (
-              <PayNaira
-                id={id}
-                payee={view.business.name}
-                naira={naira}
-                onChange={setNaira}
-                onSettled={load}
+          {way === 'dollars' && hasWallet && view.asset === 'USDC' ? (
+            <Link
+              className="pay-balance"
+              href="/wallet?do=withdraw"
+              // Mid-payment there is nowhere else to be.
+              onClick={(e) => phase === 'busy' && e.preventDefault()}
+            >
+              <span>
+                Your balance
+                <small>Move your money</small>
+              </span>
+              {balance !== null ? (
+                <strong>
+                  $<Odometer value={dollars(balance)} />
+                </strong>
+              ) : null}
+              <Icon name="chevron" size={16} />
+            </Link>
+          ) : null}
+          {adding && way === 'dollars' ? (
+            <section className="pay-short" aria-labelledby="short-h">
+              <h2 id="short-h">
+                {adding.short ? `You need $${dollars(adding.by)} more` : 'Add money'}
+              </h2>
+              <AddMoney
+                account={adding.account}
+                suggest={adding.by}
+                naira={!view.naira}
+                onAdded={() => {
+                  setAdding(null)
+                  setToppedUp(true)
+                }}
               />
-            ) : (
-              <>
-                <p className="pay-lead">
-                  {toppedUp
-                    ? 'Your money is in. Swipe to pay.'
-                    : hasWallet
-                      ? `Paying from your Swipe account ${shortAddress(hasWallet)}.`
-                      : 'Your fingerprint or face makes a Swipe account. No app to install, no fees.'}
+              <button type="button" className="pay-back" onClick={() => setAdding(null)}>
+                <Icon name="back" size={18} /> Back to paying
+              </button>
+            </section>
+          ) : way === 'naira' ? (
+            <PayNaira
+              id={id}
+              payee={view.business.name}
+              naira={naira}
+              onChange={setNaira}
+              onSettled={load}
+            />
+          ) : (
+            <>
+              <p className="pay-lead">
+                {toppedUp
+                  ? 'Your money is in. Swipe to pay.'
+                  : hasWallet
+                    ? `Paying from your Swipe account ${shortAddress(hasWallet)}.`
+                    : 'Your fingerprint or face makes a Swipe account. No app to install, no fees.'}
+              </p>
+              <SwipeToPay
+                label={`Swipe to pay ${sign(view.asset)}${amount}`}
+                busyLabel={step}
+                doneLabel="Paid"
+                phase={phase}
+                onCommit={pay}
+                disabled={opening}
+              />
+              {error ? (
+                <p className="error" role="alert">
+                  {error}
                 </p>
-                <SwipeToPay
-                  label={`Swipe to pay ${sign(view.asset)}${amount}`}
-                  busyLabel={step}
-                  doneLabel="Paid"
-                  phase={phase}
-                  onCommit={pay}
-                />
-                {error ? (
-                  <p className="error" role="alert">
-                    {error}
+              ) : null}
+              {view.asset === 'USDC' ? (
+                <button
+                  type="button"
+                  className="pay-row"
+                  onClick={addMoney}
+                  disabled={opening || phase === 'busy'}
+                >
+                  <Icon name="plus" size={20} />
+                  <span>
+                    {opening ? 'Opening your account…' : 'Add money'}
+                    <small>With Bitcoin, Solana, USDT and more</small>
+                  </span>
+                  <Icon name="chevron" size={16} />
+                </button>
+              ) : null}
+              <details className="pay-wallet">
+                <summary>
+                  <WalletIcon size={20} />
+                  Pay from a Stellar wallet instead
+                </summary>
+                <div className="pay-wallet-body">
+                  <p>
+                    Send exactly{' '}
+                    <strong>
+                      {grouped(view.amount)} {view.asset}
+                    </strong>{' '}
+                    to this address. The address carries the invoice number, so the payment finds
+                    this card by itself.
                   </p>
-                ) : null}
-                <details className="pay-wallet">
-                  <summary>
-                    <WalletIcon size={20} />
-                    Pay from a Stellar wallet instead
-                  </summary>
-                  <div className="pay-wallet-body">
-                    <p>
-                      Send exactly{' '}
-                      <strong>
-                        {grouped(view.amount)} {view.asset}
-                      </strong>{' '}
-                      to this address. The address carries the invoice number, so the payment finds
-                      this card by itself.
-                    </p>
-                    <Qr value={view.pay_to} label="QR code of the payment address" size={184} />
-                    <CopyValue label="Address" value={view.pay_to} />
-                    <CopyValue
-                      label="Amount"
-                      value={view.amount}
-                      display={`${grouped(view.amount)} ${view.asset}`}
-                    />
-                    <p className="hint">
-                      {view.asset} issued by <span className="mono">{shortAddress(issuer)}</span>
-                      {isTestnet ? ' on testnet' : ''}. Any other amount or asset is not accepted.
-                    </p>
-                  </div>
-                </details>
-              </>
-            )}
-          </>
-        )}
-      </RechargeCard>
+                  <Qr value={view.pay_to} label="QR code of the payment address" size={184} />
+                  <CopyValue label="Address" value={view.pay_to} />
+                  <CopyValue
+                    label="Amount"
+                    value={view.amount}
+                    display={`${grouped(view.amount)} ${view.asset}`}
+                  />
+                  <p className="hint">
+                    {view.asset} issued by <span className="mono">{shortAddress(issuer)}</span>
+                    {isTestnet ? ' on testnet' : ''}. Any other amount or asset is not accepted.
+                  </p>
+                </div>
+              </details>
+            </>
+          )}
+        </>
+      )}
       {view.invoice ? <InvoiceDetails invoice={view.invoice} asset={view.asset} /> : null}
       {!paid && !closed && !askedBy && !host ? <AskSomeone id={view.id} /> : null}
-      {paid ? (
-        <p className="pay-said">
-          {`${sign(view.asset)}${amount}`}
-          {view.description ? ` for ${view.description}` : ''}.
-          {(host && !askedBy) || goTo ? '' : ' You can close this page.'}
-        </p>
-      ) : null}
       {paid && host && !askedBy ? (
         <button type="button" className="btn btn-primary" onClick={() => window.close()}>
           Back to {view.business.name}
@@ -412,50 +434,37 @@ export function Checkout({ id, askedBy }: { id: string; askedBy?: AskedBy }) {
           <Icon name="chevron" size={16} />
         </Link>
       ) : null}
-      {closed ? null : (
-        <p className="pay-foot">
-          <strong>Just swipe it.</strong> No app, and Swipe pays the network fee.
-        </p>
-      )}
-      {paid && !host && !goTo ? (
-        <Link className="textlink pay-home" href="/">
-          Visit Swipe’s home page
-        </Link>
-      ) : null}
-    </Shell>
+    </PaySheet>
   )
 }
 
+/** Paid, when, and where to check it for themselves. */
 function Receipt({ view }: { view: CheckoutView }) {
+  // In the reader's own time zone, which only their browser knows.
+  const [when, setWhen] = useState<string | null>(null)
+  useEffect(() => {
+    if (!view.paid_at) return
+    const at = new Date(view.paid_at)
+    setWhen(at.toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }))
+  }, [view.paid_at])
   return (
-    <PaidStamp>
-      {view.paid_at
-        ? new Date(view.paid_at).toLocaleString('en-GB', {
-            dateStyle: 'medium',
-            timeStyle: 'short',
-          })
-        : 'Paid'}
-      {view.paid_tx ? (
-        <>
-          {' · '}
-          <a href={txUrl(view.paid_tx)} target="_blank" rel="noreferrer">
-            Proof <External size={14} />
-          </a>
-        </>
-      ) : null}
-    </PaidStamp>
-  )
-}
-
-function Shell({ children, action }: { children: React.ReactNode; action?: React.ReactNode }) {
-  return (
-    <main className="pay">
-      <header className="pay-head">
-        <SwipeMark />
-        {action}
-      </header>
-      {children}
-    </main>
+    <div className="pay-paid" role="status">
+      <span className="pay-tick" aria-hidden="true">
+        <Check size={34} />
+      </span>
+      <h2>Paid</h2>
+      <p>
+        {when}
+        {view.paid_tx ? (
+          <>
+            {' · '}
+            <a href={txUrl(view.paid_tx)} target="_blank" rel="noreferrer">
+              Proof <External size={14} />
+            </a>
+          </>
+        ) : null}
+      </p>
+    </div>
   )
 }
 

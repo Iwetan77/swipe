@@ -111,7 +111,8 @@ export function AskSomeone({ id }: { id: string }) {
     return (
       <button type="button" className="pay-ask-open" onClick={() => setOpen(true)}>
         <Icon name="user" size={20} />
-        Ask someone else to pay
+        <span>Ask someone else to pay</span>
+        <Icon name="chevron" size={16} />
       </button>
     )
 

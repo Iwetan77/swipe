@@ -4,8 +4,7 @@ import { Icon } from '@swipe/ui'
 import { useRouter } from 'next/navigation'
 import { useEffect, useId, useRef, useState } from 'react'
 import { goodAmount } from '@/components/amount-field'
-import { RechargeCard } from '@/components/card'
-import { SwipeMark } from '@/components/swipe-mark'
+import { PayHead, PayLoading, PayNotice, PaySheet } from '@/components/pay-sheet'
 import { api, type PublicLink, SwipeApiError } from '@/lib/api'
 import { dollars, sign } from '@/lib/format'
 import { hostApp } from '@/lib/host-app'
@@ -68,119 +67,87 @@ export function PayLink({ slug, first }: { slug: string; first: PublicLink | nul
     }
   }
 
+  if (missing)
+    return (
+      <PayNotice title="This link doesn’t work">
+        It may be incomplete. Ask whoever sent it for a new one.
+      </PayNotice>
+    )
+  if (!link) return error ? <PayNotice title="No connection">{error}</PayNotice> : <PayLoading />
+
   return (
-    <main className="pay">
-      <header className="pay-head">
-        <SwipeMark />
-        {inWindow ? (
+    <PaySheet
+      brand={link.business.brand_color}
+      leave={
+        inWindow ? (
           <button type="button" className="pay-leave" onClick={() => window.close()}>
             <Icon name="close" size={18} /> Cancel
           </button>
-        ) : null}
-      </header>
-      {missing ? (
-        <div className="pay-notice">
-          <h1>This link doesn’t work</h1>
-          <p>It may be incomplete. Ask whoever sent it for a new one.</p>
-        </div>
-      ) : !link ? (
-        error ? (
-          <p className="error" role="alert">
-            {error}
-          </p>
-        ) : (
-          <div
-            className="rcard rcard-skeleton"
-            role="status"
-            aria-busy="true"
-            aria-label="Loading"
-          />
-        )
-      ) : (
-        <>
-          <header className="payee">
-            <span className="badge" aria-hidden="true">
-              {link.business.name.trim().charAt(0).toUpperCase()}
-            </span>
-            <h1>
-              {link.active ? 'Pay ' : ''}
-              <span>{link.business.name}</span>
-            </h1>
-          </header>
-          <RechargeCard
-            issuer={link.business.name}
-            amount={goodAmount(amount) || link.amount ? amount : '0'}
-            asset={link.asset}
-            invoiceId={null}
-            note={link.title}
-            void={!link.active}
-            labelledBy="link-amount"
-          >
-            {link.active ? (
-              <form className="plink" onSubmit={go}>
-                {link.note ? <p className="plink-note">{link.note}</p> : null}
-                {link.amount ? null : (
-                  <div className="sendm-amount">
-                    <label htmlFor={`${id}-a`}>How much?</label>
-                    <div className="sendm-amount-box">
-                      <span aria-hidden="true">{sign(link.asset)}</span>
-                      <input
-                        id={`${id}-a`}
-                        inputMode="decimal"
-                        value={typed}
-                        onChange={(e) => setTyped(e.target.value.replace(/[^\d.]/g, ''))}
-                        placeholder="0"
-                        autoComplete="off"
-                        disabled={busy}
-                      />
-                    </div>
-                  </div>
-                )}
-                {link.ask_name ? (
-                  <div className="field">
-                    <label htmlFor={`${id}-n`}>Your name</label>
-                    <input
-                      id={`${id}-n`}
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                      placeholder="So they know who paid"
-                      maxLength={60}
-                      autoComplete="name"
-                      enterKeyHint="go"
-                      disabled={busy}
-                    />
-                  </div>
-                ) : null}
-                {error ? (
-                  <p className="error" role="alert">
-                    {error}
-                  </p>
-                ) : null}
-                <button
-                  type="submit"
-                  className="btn btn-primary btn-block"
-                  disabled={!ready || busy}
-                >
-                  {busy
-                    ? 'One moment…'
-                    : goodAmount(amount) || link.amount
-                      ? `Continue to pay ${sign(link.asset)}${dollars(amount)}`
-                      : 'Continue'}
-                </button>
-              </form>
-            ) : (
-              <p className="pay-closed">
-                {link.business.name} isn’t taking payments here any more. Ask them for a new link.
-              </p>
-            )}
-          </RechargeCard>
-          {link.active ? (
-            <p className="pay-foot">
-              <strong>Just swipe it.</strong> No app, and Swipe pays the network fee.
+        ) : null
+      }
+      head={
+        <PayHead
+          verb={link.active ? 'Pay ' : ''}
+          business={link.business.name}
+          amount={goodAmount(amount) || link.amount ? amount : '0'}
+          asset={link.asset}
+          note={link.title}
+        />
+      }
+    >
+      {link.active ? (
+        <form className="plink" onSubmit={go}>
+          {link.note ? <p className="plink-note">{link.note}</p> : null}
+          {link.amount ? null : (
+            <div className="sendm-amount">
+              <label htmlFor={`${id}-a`}>How much?</label>
+              <div className="sendm-amount-box">
+                <span aria-hidden="true">{sign(link.asset)}</span>
+                <input
+                  id={`${id}-a`}
+                  inputMode="decimal"
+                  value={typed}
+                  onChange={(e) => setTyped(e.target.value.replace(/[^\d.]/g, ''))}
+                  placeholder="0"
+                  autoComplete="off"
+                  disabled={busy}
+                />
+              </div>
+            </div>
+          )}
+          {link.ask_name ? (
+            <div className="field">
+              <label htmlFor={`${id}-n`}>Your name</label>
+              <input
+                id={`${id}-n`}
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="So they know who paid"
+                maxLength={60}
+                autoComplete="name"
+                enterKeyHint="go"
+                disabled={busy}
+              />
+            </div>
+          ) : null}
+          {error ? (
+            <p className="error" role="alert">
+              {error}
             </p>
           ) : null}
-        </>
+          <button type="submit" className="btn btn-primary btn-block" disabled={!ready || busy}>
+            {busy
+              ? 'One moment…'
+              : goodAmount(amount) || link.amount
+                ? `Continue to pay ${sign(link.asset)}${dollars(amount)}`
+                : 'Continue'}
+          </button>
+        </form>
+      ) : (
+        <p className="pay-closed">
+          {link.business.name} isn’t taking payments here any more. Ask them for a new link.
+        </p>
       )}
-    </main>
+    </PaySheet>
   )
 }
