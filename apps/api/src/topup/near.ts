@@ -65,6 +65,7 @@ interface ListedToken {
   blockchain: string
   decimals: number
   price?: number | string
+  coingeckoId?: string
 }
 
 const STELLAR_USDC_ISSUER = 'GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN'
@@ -85,6 +86,8 @@ export function readCoins(raw: ListedToken[]): Coin[] {
       id: t.assetId,
       symbol: t.symbol,
       chain: CHAINS[t.blockchain] as string,
+      network: t.blockchain,
+      logo: t.coingeckoId ?? null,
       decimals: t.decimals,
       price: Number(t.price),
     }))

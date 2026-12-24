@@ -14,6 +14,10 @@ export interface Coin {
   /** The chain in plain words, "Bitcoin" or "Solana". */
   chain: string
   decimals: number
+  /** The chain's short code, for its logo. */
+  network: string
+  /** The coin's CoinGecko id, for its logo; null if it has none. */
+  logo: string | null
   /** Dollars for one coin. */
   price: number
 }

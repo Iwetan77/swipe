@@ -160,7 +160,7 @@ function assertPaysThisIntent(func: xdr.HostFunction, t: { merchant: string; int
 }
 
 /** A plain-words reason for a refusal from the chain. */
-function refusal(message: string): string {
+export function refusal(message: string): string {
   const reasons: Record<string, string> = {
     NotOpen: 'This invoice is already paid or was cancelled.',
     WrongAmount: 'The amount does not match the invoice.',

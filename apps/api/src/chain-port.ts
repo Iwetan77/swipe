@@ -8,6 +8,7 @@ import type {
   OwnerAction,
   PayoutLine,
   PayoutLineResult,
+  SendTerms,
   Settled,
   SpendKeyState,
 } from '@swipe/chain'
@@ -44,6 +45,12 @@ export interface ChainPort {
   }): Promise<Settled>
   /** Pay USDC to an account from Swipe's own balance, at most once for each `batch`. */
   creditOnce(batch: bigint, to: string, amount: bigint): Promise<Credited>
+  /** Build a USDC transfer out of an account; its owner signs the returned auth entries. */
+  prepareSend(terms: SendTerms): Promise<{ func: string; auth: string[]; latestLedger: number }>
+  /** What a classic (G...) account can take. */
+  classicRecipient(
+    address: string,
+  ): Promise<{ exists: boolean; takesUsdc: boolean; needsMemo: boolean }>
   /** USDC an account holds, in base units. */
   usdcOf(account: string): Promise<bigint>
   /** The wasm hash a contract runs ('sac' for an asset contract), or null if it doesn't exist. */

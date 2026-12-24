@@ -172,7 +172,12 @@ export function topupRoutes(deps: Deps, crypto: TopupProvider | null, naira: Nai
         units: a.units.toString(),
         expiresAt: a.expiresAt,
         details: JSON.stringify({
-          coin: { symbol: coin.symbol, chain: coin.chain },
+          coin: {
+            symbol: coin.symbol,
+            chain: coin.chain,
+            network: coin.network,
+            logo: coin.logo,
+          },
           send: a.send,
           address: a.address,
           memo: a.memo,

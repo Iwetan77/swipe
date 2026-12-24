@@ -311,6 +311,19 @@ export function payoutRoutes(deps: Deps) {
     if (row.status !== 'draft')
       throw new ApiError(409, 'already_sent', 'This payout has already been sent.')
     const lines = JSON.parse(row.lines) as PayoutLineRow[]
+    // The network pays a contract address nobody has deployed without a word, and the money is
+    // gone. A classic wallet that can't take the money refuses its own line instead.
+    const contractsPaid = [...new Set(lines.map((l) => l.to))].filter((a) => a.startsWith('C'))
+    const code = await Promise.all(contractsPaid.map((a) => deps.chain.contractWasm(a)))
+    const nowhere = contractsPaid.filter((_, i) => code[i] === null || code[i] === 'sac')
+    if (nowhere.length) {
+      const at = lines.flatMap((l, i) => (nowhere.includes(l.to) ? [i + 1] : []))
+      throw new ApiError(
+        422,
+        'no_such_account',
+        `There is no account at the address on line ${at.join(', ')}. Money sent there would be lost. Make the payout again without it.`,
+      )
+    }
     const call = await deps.chain.preparePayout(
       business.account,
       BigInt(row.batch),

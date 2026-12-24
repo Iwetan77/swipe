@@ -1,3 +1,4 @@
+import { StrKey } from '@stellar/stellar-sdk'
 import type { PayoutLineResult } from '@swipe/chain'
 import { describe, expect, it } from 'vitest'
 import { createApp } from '../src/app.js'
@@ -20,8 +21,12 @@ type Payout = {
   lines: { to: string; label: string | null; amount: string; result: string | null }[]
 }
 
-async function setup(results: { lines: PayoutLineResult[] } | null = null) {
+async function setup(
+  results: { lines: PayoutLineResult[] } | null = null,
+  code: string | null = null,
+) {
   const chain = fakeChain({
+    contractWasm: async () => code,
     readPayoutResults: async () => (results ? { ledger: 9, ...results } : null),
   })
   const app = createApp(testDeps(chain.chain))
@@ -111,6 +116,20 @@ describe('payouts', () => {
       { to: ADA, amount: 125_000_000n, reference: 0n },
       { to: BAYO, amount: 10_000_000_000n, reference: 1n },
     ])
+  })
+
+  it('will not pay a contract address where there is no account', async () => {
+    const NOWHERE = StrKey.encodeContract(Buffer.alloc(32, 9))
+    const csv = `${ADA},1\n${NOWHERE},2`
+    const lost = await setup()
+    const p = (await (await lost.post('/v1/payouts', { csv })).json()) as Payout
+    const res = await lost.post(`/v1/payouts/${p.id}/prepare`, {})
+    expect(res.status).toBe(422)
+    expect(JSON.stringify(await res.json())).toContain('line 2')
+    expect(lost.calls.some((c) => c.fn === 'preparePayout')).toBe(false)
+    const there = await setup(null, 'some-wallet')
+    const q = (await (await there.post('/v1/payouts', { csv })).json()) as Payout
+    expect((await there.post(`/v1/payouts/${q.id}/prepare`, {})).status).toBe(200)
   })
 
   it('records which lines were paid from the chain, and will not prepare it again', async () => {

@@ -3,6 +3,7 @@ import {
   ChainRejected,
   cancelInvoiceScoped,
   cctpNonceUsed,
+  classicRecipient,
   contracts,
   contractWasm,
   createInvoiceScoped,
@@ -18,6 +19,7 @@ import {
   prepareOwnerAction,
   preparePay,
   preparePayout,
+  prepareSend,
   readKeyRule,
   readPayoutResults,
   readSpendKey,
@@ -49,6 +51,17 @@ export const liveChain: ChainPort = {
     const sponsor = sponsorKeypair()
     if (!isMainnet) await ensureUsdc(sponsor, amount)
     return creditOnce(sponsor, batch, to, amount)
+  },
+
+  classicRecipient,
+
+  async prepareSend(terms) {
+    const call = await prepareSend(terms, sponsorKeypair().publicKey())
+    return {
+      func: call.func.toXdr('base64'),
+      auth: call.auth.map((a) => a.toXdr('base64')),
+      latestLedger: call.latestLedger,
+    }
   },
 
   usdcOf: (account) => tokenBalance(contracts.usdc, account, sponsorKeypair().publicKey()),

@@ -17,6 +17,7 @@ import { nairaRoutes, pickNaira } from './routes/naira.js'
 import { payoutRoutes } from './routes/payouts.js'
 import { productRoutes } from './routes/products.js'
 import { relayRoutes } from './routes/relay.js'
+import { sendRoutes } from './routes/sends.js'
 import { summaryRoutes } from './routes/summary.js'
 import { pickTopups, topupRoutes } from './routes/topups.js'
 import { type Facilitator, liveFacilitator, x402Routes } from './routes/x402.js'
@@ -78,6 +79,7 @@ export function createApp(
   app.route('/', nairaRoutes(deps, naira))
   const topups = deps.topups === undefined ? pickTopups(deps.now) : deps.topups
   app.route('/', topupRoutes(deps, topups, naira))
+  app.route('/', sendRoutes(deps))
   app.route('/', cctpRoutes(deps))
   app.route('/', summaryRoutes(deps))
   app.route('/', keyRoutes(deps))

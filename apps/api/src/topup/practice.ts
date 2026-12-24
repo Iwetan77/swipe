@@ -4,10 +4,42 @@ import { type Coin, coinAmount, type TopupProvider } from './provider.js'
 
 /** Real coins and prices to choose from, should the list be out of reach. */
 const FALLBACK: Coin[] = [
-  { id: 'btc', symbol: 'BTC', chain: 'Bitcoin', decimals: 8, price: 48_000 },
-  { id: 'eth', symbol: 'ETH', chain: 'Ethereum', decimals: 18, price: 2_000 },
-  { id: 'sol', symbol: 'SOL', chain: 'Solana', decimals: 9, price: 60 },
-  { id: 'tron-usdt', symbol: 'USDT', chain: 'Tron', decimals: 6, price: 1 },
+  {
+    id: 'btc',
+    symbol: 'BTC',
+    chain: 'Bitcoin',
+    network: 'btc',
+    logo: 'bitcoin',
+    decimals: 8,
+    price: 48_000,
+  },
+  {
+    id: 'eth',
+    symbol: 'ETH',
+    chain: 'Ethereum',
+    network: 'eth',
+    logo: 'ethereum',
+    decimals: 18,
+    price: 2_000,
+  },
+  {
+    id: 'sol',
+    symbol: 'SOL',
+    chain: 'Solana',
+    network: 'sol',
+    logo: 'solana',
+    decimals: 9,
+    price: 60,
+  },
+  {
+    id: 'tron-usdt',
+    symbol: 'USDT',
+    chain: 'Tron',
+    network: 'tron',
+    logo: 'tether',
+    decimals: 6,
+    price: 1,
+  },
 ]
 
 /**
