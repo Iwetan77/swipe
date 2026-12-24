@@ -10,6 +10,7 @@ import {
 } from '@stellar/stellar-sdk'
 import { contracts, network } from './network.js'
 import { invokeWithScopedKey } from './scoped-keys.js'
+import { type SendTerms, sendArgs } from './send.js'
 import { ChainRejected, invokeAs, server, simulate } from './submit.js'
 
 /** Error numbers from contracts/invoice-registry (stable). */
@@ -168,6 +169,30 @@ export async function tokenBalance(
   const sim = await simulate(tx)
   if (rpc.Api.isSimulationError(sim)) throw new Error(sim.error)
   return BigInt(scValToNative(returned(sim)) as bigint)
+}
+
+/**
+ * Build a send for the owner to sign: a plain USDC transfer out of their account. The simulation
+ * refuses what the token would refuse (not enough money, no USDC line on the other side).
+ */
+export async function prepareSend(t: SendTerms, feeSource: string) {
+  const tx = new TransactionBuilder(await server().getAccount(feeSource), {
+    fee: '1000000',
+    networkPassphrase: network.passphrase,
+  })
+    .addOperation(
+      Operation.invokeContractFunction({
+        contract: contracts.usdc,
+        function: 'transfer',
+        args: sendArgs(t),
+      }),
+    )
+    .setTimeout(60)
+    .build()
+  const sim = await simulate(tx)
+  if (rpc.Api.isSimulationError(sim)) throw new ChainRejected(sim.error)
+  const op = tx.operations[0] as Operation.InvokeHostFunction
+  return { func: op.func, auth: sim.result?.auth ?? [], latestLedger: sim.latestLedger }
 }
 
 /** Move a token from a classic account (which signs and pays its own fee). */

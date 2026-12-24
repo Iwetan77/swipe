@@ -15,6 +15,35 @@ export async function friendbot(address: string) {
   if (!res.ok && res.status !== 400) throw new Error(`friendbot ${res.status}`)
 }
 
+/** What a classic account can take: whether it exists, holds a USDC line, and insists on a memo. */
+export async function classicRecipient(
+  address: string,
+): Promise<{ exists: boolean; takesUsdc: boolean; needsMemo: boolean }> {
+  let account: Horizon.AccountResponse
+  try {
+    account = await horizon().loadAccount(address)
+  } catch (err) {
+    if ((err as { response?: { status?: number } }).response?.status !== 404) throw err
+    return { exists: false, takesUsdc: false, needsMemo: false }
+  }
+  const [code, issuer] = assets.usdc.split(':')
+  return {
+    exists: true,
+    // An account needs no line for a currency it issues itself.
+    takesUsdc:
+      address === issuer ||
+      account.balances.some(
+        (b) =>
+          'asset_code' in b &&
+          b.asset_code === code &&
+          b.asset_issuer === issuer &&
+          b.is_authorized !== false,
+      ),
+    // How exchanges say that money without a memo can't be credited to anyone (SEP-29).
+    needsMemo: account.data_attr?.['config.memo_required'] === 'MQ==',
+  }
+}
+
 /** USDC held by a classic account, in base units (0 if it has no trustline). */
 export async function usdcBalance(address: string): Promise<bigint> {
   const account = await horizon().loadAccount(address)
