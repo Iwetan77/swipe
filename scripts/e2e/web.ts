@@ -61,7 +61,8 @@ let code = 1
 try {
   if (!up) throw new Error('web app did not start')
   step('running the browser test')
-  const run = spawnSync('pnpm', ['exec', 'playwright', 'test'], {
+  // `pnpm e2e:web apps` runs only e2e/apps.spec.ts.
+  const run = spawnSync('pnpm', ['exec', 'playwright', 'test', ...process.argv.slice(2)], {
     stdio: 'inherit',
     env: { ...process.env, WEB_URL, API_URL },
   })
