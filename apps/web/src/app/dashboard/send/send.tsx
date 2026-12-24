@@ -4,13 +4,13 @@ import { Icon } from '@swipe/ui'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useState } from 'react'
-import { SendMoney } from '@/components/send-money'
 import { PageHead, useShopBusiness } from '@/components/shell'
+import { Withdraw } from '@/components/withdraw'
 import { api } from '@/lib/api'
 import { dollars } from '@/lib/format'
 import { connectAccount, holdsAccount } from '@/lib/wallet'
 
-/** The shop sends its takings on: to one person, right now. Many at once is a payout. */
+/** The shop's takings on their way out, to one place. Many people at once is a payout. */
 export function ShopSend() {
   const { account } = useShopBusiness()
   const router = useRouter()
@@ -32,17 +32,21 @@ export function ShopSend() {
         <Icon name="back" size={16} /> Today
       </Link>
       <PageHead
-        title="Send money"
-        sub={balance === null ? 'To one person, now' : `$${dollars(balance)} in your account`}
+        title="Move money out"
+        sub={
+          balance === null
+            ? 'To your bank, a crypto wallet or a person'
+            : `$${dollars(balance)} in your account`
+        }
       />
-      <section className="panel" aria-label="Send money">
+      <section className="panel" aria-label="Move money out">
         {here === false ? (
           <p>
             Only the owner’s passkey can send, and it isn’t on this device. Open this page on the
             one you set your shop up with.
           </p>
         ) : (
-          <SendMoney
+          <Withdraw
             account={account}
             balance={balance}
             open={open}
@@ -52,8 +56,7 @@ export function ShopSend() {
         )}
       </section>
       <p className="shop-send-also">
-        Paying several people? <Link href="/dashboard/payouts/new">Make a payout</Link>. To a
-        Nigerian bank? <Link href="/dashboard/cash-out">Cash out</Link>.
+        Paying several people? <Link href="/dashboard/payouts/new">Make a payout</Link>.
       </p>
     </div>
   )

@@ -248,7 +248,7 @@ export function Checkout({ id, askedBy }: { id: string; askedBy?: AskedBy }) {
             {way === 'dollars' && hasWallet && balance !== null && view.asset === 'USDC' ? (
               <Link
                 className="pay-balance"
-                href="/wallet?do=send"
+                href="/wallet?do=withdraw"
                 // Mid-payment there is nowhere else to be.
                 onClick={(e) => phase === 'busy' && e.preventDefault()}
               >
@@ -347,7 +347,7 @@ export function Checkout({ id, askedBy }: { id: string; askedBy?: AskedBy }) {
       {paid && hasWallet ? (
         <p className="pay-said">
           {balance !== null ? `$${dollars(balance)} left in your account. ` : ''}
-          <Link className="textlink" href="/wallet?do=send">
+          <Link className="textlink" href="/wallet?do=withdraw">
             Move your money
           </Link>
         </p>

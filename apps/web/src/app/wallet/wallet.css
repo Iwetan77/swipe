@@ -63,10 +63,12 @@
 
 .wallet-tabs {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, auto);
+  min-width: 0;
 }
 
 .wallet-tabs button {
   justify-content: center;
+  padding-inline: clamp(4px, 2vw, 16px);
   min-height: 44px;
 }

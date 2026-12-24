@@ -6,13 +6,12 @@ import { api, type Recipient, SwipeApiError } from '@/lib/api'
 import { NotLooking } from '@/lib/focus'
 import { dollars, shortAddress, txUrl } from '@/lib/format'
 import { AccountNotOpened, sendDollars, type Wallet } from '@/lib/wallet'
+import { AmountField, goodAmount, isShort } from './amount-field'
 import { Wallet as WalletIcon } from './icons'
 import { SwipeToPay } from './swipe'
 import './send-money.css'
 
 type Look = { address: string; who?: Recipient; problem?: string }
-
-const good = (amount: string) => /^\d{1,7}(\.\d{1,2})?$/.test(amount) && Number(amount) > 0
 
 /** An address on its own, or one inside a link from someone's Receive screen. */
 export function readAddress(typed: string): string {
@@ -87,10 +86,10 @@ export function SendMoney({
   }, [address, account])
 
   const who = look?.address === address ? look.who : undefined
-  const short = balance !== null && good(amount) && Number(amount) > Number(balance)
+  const short = isShort(amount, balance)
 
   async function send() {
-    if (!who || !good(amount)) return
+    if (!who || !goodAmount(amount)) return
     setError(null)
     setPhase('busy')
     setStep('Opening your account…')
@@ -165,51 +164,22 @@ export function SendMoney({
         </p>
       </div>
 
-      <div className="sendm-amount">
-        <div className="sendm-amount-top">
-          <label htmlFor={`${id}-amount`}>How much?</label>
-          {balance !== null && Number(balance) >= 0.01 ? (
-            <button
-              type="button"
-              onClick={() => setAmount((Math.floor(Number(balance) * 100) / 100).toFixed(2))}
-              disabled={phase === 'busy'}
-            >
-              All of it
-            </button>
-          ) : null}
-        </div>
-        <div className="sendm-amount-box">
-          <span aria-hidden="true">$</span>
-          <input
-            id={`${id}-amount`}
-            inputMode="decimal"
-            value={amount}
-            onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ''))}
-            placeholder="0"
-            autoComplete="off"
-            disabled={phase === 'busy'}
-          />
-        </div>
-        {short ? (
-          <p className="sendm-short">
-            You have ${dollars(balance ?? '0')}.
-            {onShort ? (
-              <button type="button" onClick={onShort}>
-                Add money
-              </button>
-            ) : null}
-          </p>
-        ) : null}
-      </div>
+      <AmountField
+        amount={amount}
+        onAmount={setAmount}
+        balance={balance}
+        busy={phase === 'busy'}
+        onShort={onShort}
+      />
 
       <SwipeToPay
-        label={good(amount) ? `Swipe to send $${dollars(amount)}` : 'Swipe to send'}
+        label={goodAmount(amount) ? `Swipe to send $${dollars(amount)}` : 'Swipe to send'}
         hint="Let go to send"
         verb="send this money"
         busyLabel={step}
         doneLabel="Sent"
         phase={phase}
-        disabled={!who || !good(amount) || short}
+        disabled={!who || !goodAmount(amount) || short}
         onCommit={send}
       />
       {error ? (
@@ -223,7 +193,8 @@ export function SendMoney({
   )
 }
 
-function words(err: unknown): string {
+/** What went wrong with money on its way out, without guessing that it stayed. */
+export function words(err: unknown): string {
   if (err instanceof SwipeApiError)
     // No answer is not a no: the money may have gone.
     return err.status >= 500

@@ -8,18 +8,18 @@ import { RechargeCard } from '@/components/card'
 import { CoinBurst } from '@/components/coin-burst'
 import { Fingerprint } from '@/components/icons'
 import { ReceiveMoney } from '@/components/receive-money'
-import { SendMoney } from '@/components/send-money'
 import { SwipeMark } from '@/components/swipe-mark'
+import { Withdraw } from '@/components/withdraw'
 import { api, SwipeApiError } from '@/lib/api'
 import { NotLooking } from '@/lib/focus'
 import { dollars } from '@/lib/format'
 import { connectAccount, createWallet, savedWallet } from '@/lib/wallet'
 import './wallet.css'
 
-type Tab = 'add' | 'send' | 'receive'
-const DO: Record<Tab, string> = { add: 'Add money', send: 'Send money', receive: 'Get money' }
+type Tab = 'add' | 'out' | 'receive'
+const DO: Record<Tab, string> = { add: 'Add money', out: 'Where to?', receive: 'Get money' }
 
-/** A person's own Swipe account on this device: what's in it, and adding, sending or getting more. */
+/** A person's own Swipe account on this device: what's in it, and adding, taking out or getting more. */
 export function WalletPage() {
   const [account, setAccount] = useState<string | null | undefined>(undefined)
   const [balance, setBalance] = useState<string | null>(null)
@@ -34,11 +34,11 @@ export function WalletPage() {
     setAccount(savedWallet()?.contractId ?? null)
     // Opened from someone's Receive code: they are who to send to.
     const asked = new URLSearchParams(location.search)
-    if (asked.get('do') === 'send') setTab('send')
+    if (asked.get('do') === 'withdraw') setTab('out')
     const theirs = asked.get('to')
     if (theirs) {
       setTo(theirs)
-      setTab('send')
+      setTab('out')
     }
   }, [])
 
@@ -95,7 +95,7 @@ export function WalletPage() {
           <p>
             {to
               ? 'Someone wants you to send them money. Make a Swipe account first: it takes a moment.'
-              : 'Make a Swipe account, add money any way you like, then pay any Swipe shop or send it to anyone.'}
+              : 'Make a Swipe account, add money any way you like, pay any Swipe shop, and take it out whenever you want.'}
           </p>
           <button type="button" className="btn btn-primary btn-tall" onClick={make} disabled={busy}>
             {busy ? 'Making your account…' : 'Make my account'}
@@ -127,15 +127,15 @@ export function WalletPage() {
               <legend className="vh">What to do</legend>
               {(Object.keys(DO) as Tab[]).map((t) => (
                 <button key={t} type="button" aria-pressed={tab === t} onClick={() => setTab(t)}>
-                  {t === 'add' ? 'Add' : t === 'send' ? 'Send' : 'Receive'}
+                  {t === 'add' ? 'Add' : t === 'out' ? 'Withdraw' : 'Receive'}
                 </button>
               ))}
             </fieldset>
             <h2>{DO[tab]}</h2>
             {!account ? null : tab === 'add' ? (
               <AddMoney account={account} onAdded={added} />
-            ) : tab === 'send' ? (
-              <SendMoney
+            ) : tab === 'out' ? (
+              <Withdraw
                 account={account}
                 balance={balance}
                 open={() => connectAccount(account)}

@@ -274,7 +274,9 @@ test('charge takes a payment, checkout pays by swipe, tape updates live', async 
   const shopAccount = await ownerPage.evaluate(
     () => JSON.parse(localStorage.getItem('swipe.shops') as string)[0].contractId as string,
   )
-  await payPage.getByRole('button', { name: 'Send', exact: true }).click()
+  await payPage.getByRole('button', { name: 'Withdraw', exact: true }).click()
+  await payPage.screenshot({ path: `${SHOTS}/wallet-withdraw-390.png`, fullPage: true })
+  await payPage.getByRole('button', { name: /Someone on Swipe/ }).click()
   const whoTo = payPage.getByLabel('Who to?')
   await whoTo.fill('CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD2KM')
   await expect(payPage.locator('.sendm-who')).toContainText('Money sent there is lost', {
@@ -288,6 +290,41 @@ test('charge takes a payment, checkout pays by swipe, tape updates live', async 
   await swipe(payPage)
   await expect(payPage.getByText('$1.00 sent.')).toBeVisible({ timeout: 120_000 })
   await balanceIs(payPage.locator('.wallet .rcard-denom'), '5.75')
+
+  // ---- And takes some out to a bank: the dollars leave, and it says nothing arrives yet ----
+  await payPage.getByRole('button', { name: 'Somewhere else' }).click()
+  await payPage.getByRole('button', { name: /My bank/ }).click()
+  await payPage.getByLabel('Which bank?').selectOption({ label: 'Access Bank' })
+  await payPage.getByLabel('Account number').fill('0123456789')
+  await expect(payPage.locator('.sendm-found')).toContainText('6789', { timeout: 30_000 })
+  await payPage.getByLabel('How much?').fill('2')
+  await expect(payPage.locator('.out-gets')).toContainText('₦3,069.00', { timeout: 30_000 })
+  await payPage.screenshot({ path: `${SHOTS}/wallet-bank-390.png`, fullPage: true })
+  await swipe(payPage)
+  await expect(payPage.getByText('$2.00 withdrawn.')).toBeVisible({ timeout: 120_000 })
+  await expect(payPage.getByText(/won’t reach Access Bank 6789/)).toBeVisible()
+  await balanceIs(payPage.locator('.wallet .rcard-denom'), '3.75')
+
+  // ---- To a wallet on another network: a wrong kind of address is refused before it's signed ----
+  await payPage.getByRole('button', { name: 'Somewhere else' }).click()
+  await payPage.getByRole('button', { name: /A crypto wallet/ }).click()
+  await payPage
+    .getByRole('button', { name: /Bitcoin/ })
+    .first()
+    .click()
+  await payPage
+    .getByLabel('Your Bitcoin address')
+    .fill('0x52908400098527886E0F7030069857D2E4169EE7')
+  await payPage.getByLabel('How much?').fill('1.5')
+  await swipe(payPage)
+  await expect(payPage.getByText(/That is not a Bitcoin address/)).toBeVisible({ timeout: 60_000 })
+  await payPage
+    .getByLabel('Your Bitcoin address')
+    .fill('bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq')
+  await payPage.screenshot({ path: `${SHOTS}/wallet-crypto-390.png`, fullPage: true })
+  await swipe(payPage)
+  await expect(payPage.getByText('$1.50 withdrawn.')).toBeVisible({ timeout: 120_000 })
+  await balanceIs(payPage.locator('.wallet .rcard-denom'), '2.25')
   await deskPage.goto('/dashboard/payments')
   await deskPage.locator('.row').filter({ hasText: '$3.50' }).first().click()
   await expect(deskPage.getByText(/Paid in naira, ₦/)).toBeVisible()

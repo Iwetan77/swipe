@@ -56,16 +56,6 @@
   outline-offset: 2px;
 }
 
-.field select {
-  min-height: 54px;
-  padding: 0 14px;
-  border: var(--outline);
-  border-radius: var(--radius);
-  background: var(--white);
-  color: var(--ink);
-  font: inherit;
-}
-
 .cashout-holder {
   display: flex;
   align-items: center;

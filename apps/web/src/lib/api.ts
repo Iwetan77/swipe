@@ -118,6 +118,32 @@ export interface Topup {
   expires_at: string
 }
 
+/** What a withdrawal can go to. */
+export interface WithdrawOptions {
+  available: boolean
+  /** The dollars leave, and nothing reaches the bank or the other network yet. */
+  preview: boolean
+  coins: Coin[]
+  banks: { code: string; name: string }[]
+  min: string
+  max: string
+}
+
+/** Money on its way out of a Swipe account, to a bank or another network. */
+export interface Withdrawal {
+  id: string
+  method: 'crypto' | 'bank'
+  status: 'waiting' | 'sending' | 'sent' | 'done' | 'failed'
+  preview: boolean
+  amount: string
+  coin?: { symbol: string; chain: string; network: string; logo: string | null }
+  address?: string
+  gets?: string
+  bank?: { name: string; account_number: string; account_name: string }
+  ngn?: string
+  tx: string | null
+}
+
 export interface CheckoutView {
   id: string
   status: Intent['status']

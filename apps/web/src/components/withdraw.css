@@ -1,0 +1,174 @@
+/* Withdraw: where the money goes, then how much and what arrives. */
+
+.out,
+.out-where {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+}
+
+.out-where {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.out-ways {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.out-ways button,
+.out-coin {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 76px;
+  padding: 12px 14px;
+  border: var(--outline);
+  border-radius: var(--radius);
+  background: var(--white);
+  color: var(--ink);
+  text-align: left;
+  transition:
+    transform 120ms var(--ease-out),
+    background-color 120ms var(--ease-out);
+}
+
+.out-ways button:active:not([disabled]),
+.out-coin:active {
+  transform: scale(0.98);
+  background: var(--gold-soft);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .out-ways button:hover:not([disabled]),
+  .out-coin:hover {
+    background: var(--gold-soft);
+  }
+}
+
+.out-ways button[disabled] {
+  border-color: var(--hair);
+  color: var(--ink-2);
+}
+
+.out-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+  background: var(--gold);
+  color: #16120e;
+}
+
+.out-ways li:nth-child(2) .out-icon {
+  background: var(--tang-soft);
+}
+
+.out-ways li:nth-child(3) .out-icon {
+  background: var(--green);
+  color: #fff;
+}
+
+.out-way {
+  min-width: 0;
+  margin-right: auto;
+}
+
+.out-way strong,
+.out-way small {
+  display: block;
+}
+
+.out-way strong {
+  font-family: var(--display);
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.out-way small {
+  color: var(--ink-2);
+  font-size: 14px;
+}
+
+.out-back,
+.out-retry,
+.out-change {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.out-back {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 6px;
+  min-height: 44px;
+  margin: -10px 0;
+  padding: 0 8px 0 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 700;
+}
+
+.out-retry {
+  min-height: 44px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.out-change {
+  font-size: 15px;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-decoration-color: var(--tang);
+  text-underline-offset: 4px;
+}
+
+.out-ask {
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.out-gets {
+  display: grid;
+  gap: 2px;
+  padding-top: 14px;
+  border-top: 2px dashed var(--hair);
+  color: var(--ink-2);
+  font-size: 15px;
+}
+
+.out-gets strong {
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: clamp(26px, 8vw, 34px);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.out-preview {
+  padding: 12px 14px;
+  border: 2px dashed var(--ink);
+  border-radius: 14px;
+  background: var(--gold-soft);
+  font-size: 15px;
+}

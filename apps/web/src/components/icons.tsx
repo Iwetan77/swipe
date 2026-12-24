@@ -64,6 +64,11 @@ export const Wallet = (p: P) => (
     <circle cx="16" cy="13.5" r="1" fill="currentColor" stroke="none" />
   </Svg>
 )
+export const Bank = (p: P) => (
+  <Svg {...p}>
+    <path d="M3.5 9.5L12 4l8.5 5.5zM5.5 9.5v8M10 9.5v8M14 9.5v8M18.5 9.5v8M3.5 20h17M4.5 17.5h15" />
+  </Svg>
+)
 export const Plus = (p: P) => (
   <Svg {...p}>
     <path d="M12 5v14M5 12h14" />

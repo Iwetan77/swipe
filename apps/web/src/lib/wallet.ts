@@ -17,7 +17,7 @@ import {
   LocalStorageAdapter,
   type SmartAccountKit,
 } from 'smart-account-kit'
-import { api, SwipeApiError } from './api'
+import { api, SwipeApiError, type Withdrawal } from './api'
 import { patientPasskeys } from './focus'
 
 /*
@@ -250,24 +250,14 @@ export async function signAndSend(
   return (await relay(call.func, signed)).hash
 }
 
-/**
- * Send dollars from an account, signed with its passkey. The prepared call is checked against
- * what the person asked for before the passkey is touched. Returns the transaction hash.
- */
-export async function sendDollars(
-  wallet: Wallet,
-  send: { to: string; amount: string },
-  say: (step: string) => void,
-): Promise<string> {
-  say('Preparing…')
-  const call = await api<{ func: string; auth: string[]; latest_ledger: number }>(
-    '/v1/sends/prepare',
-    { method: 'POST', json: { account: wallet.contractId, ...send } },
-  )
-  const [whole = '0', part = ''] = send.amount.split('.')
+type Prepared = { func: string; auth: string[]; latest_ledger: number }
+
+/** Sign a prepared transfer, once it is known to be exactly what the person asked for. */
+async function signSend(wallet: Wallet, call: Prepared, to: string, amount: string) {
+  const [whole = '0', part = ''] = amount.split('.')
   const terms = {
     from: wallet.contractId,
-    to: send.to,
+    to,
     amount: BigInt(`${whole}${part.padEnd(7, '0')}`),
   }
   const func = xdr.HostFunction.fromXdr(call.func, 'base64')
@@ -280,8 +270,58 @@ export async function sendDollars(
       'That didn’t match what you asked for. Nothing was sent.',
     )
   }
+  return signPayment(wallet, call.auth, call.latest_ledger)
+}
+
+/**
+ * Send dollars from an account, signed with its passkey. The prepared call is checked against
+ * what the person asked for before the passkey is touched. Returns the transaction hash.
+ */
+export async function sendDollars(
+  wallet: Wallet,
+  send: { to: string; amount: string },
+  say: (step: string) => void,
+): Promise<string> {
+  say('Preparing…')
+  const call = await api<Prepared>('/v1/sends/prepare', {
+    method: 'POST',
+    json: { account: wallet.contractId, ...send },
+  })
   say('Confirm it’s you…')
-  const signed = await signPayment(wallet, call.auth, call.latest_ledger)
+  const signed = await signSend(wallet, call, send.to, send.amount)
   say('Sending…')
   return (await relay(call.func, signed)).hash
+}
+
+/**
+ * Withdraw from an account to a bank or another network, signed with its passkey. `agrees` is
+ * asked whether what will arrive is still what the person was shown, before they sign.
+ */
+export async function withdrawDollars(
+  wallet: Wallet,
+  ask: { amount: string } & (
+    | { method: 'crypto'; coin: string; address: string }
+    | { method: 'bank'; bank_code: string; account_number: string }
+  ),
+  agrees: (w: Withdrawal) => boolean,
+  say: (step: string) => void,
+): Promise<Withdrawal> {
+  say('Preparing…')
+  const w = await api<Withdrawal & Prepared & { pay_to: string }>('/v1/withdrawals', {
+    method: 'POST',
+    json: { account: wallet.contractId, ...ask },
+  })
+  if (!agrees(w))
+    throw new SwipeApiError(
+      409,
+      'price_moved',
+      'The price just moved, so nothing was sent. Look at the new amount and swipe again.',
+    )
+  say('Confirm it’s you…')
+  const signed = await signSend(wallet, w, w.pay_to, ask.amount)
+  say('Sending…')
+  return api<Withdrawal>(`/v1/withdrawals/${w.id}/submit`, {
+    method: 'POST',
+    json: { func: w.func, auth: signed },
+  })
 }

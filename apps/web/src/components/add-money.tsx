@@ -1,10 +1,11 @@
 'use client'
 
 import { Icon } from '@swipe/ui'
-import { useCallback, useEffect, useId, useMemo, useState } from 'react'
+import { useCallback, useEffect, useId, useState } from 'react'
 import { api, type Coin, type Coins, SwipeApiError, type Topup } from '@/lib/api'
 import { clock, dollars, grouped, isTestnet } from '@/lib/format'
 import { CoinLogo } from './coin-logo'
+import { CoinPicker } from './coin-picker'
 import { CopyValue } from './copy'
 import { Check } from './icons'
 import { Qr } from './qr'
@@ -12,7 +13,6 @@ import './add-money.css'
 
 type Way = 'crypto' | 'naira' | 'stellar'
 const QUICK = ['5', '10', '20', '50']
-const SHOWN = 8
 
 /** People leave to send the money and come back, so the one they started is kept. */
 const openKey = (account: string) => `swipe.topup.${account}`
@@ -59,7 +59,6 @@ export function AddMoney({
   const [way, setWay] = useState<Way>('crypto')
   const [amount, setAmount] = useState(suggest)
   const [coin, setCoin] = useState<Coin | null>(null)
-  const [search, setSearch] = useState('')
   const [topup, setTopup] = useState<Topup | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -79,15 +78,6 @@ export function AddMoney({
         () => remember.set(account, null),
       )
   }, [account, naira])
-
-  const found = useMemo(() => {
-    const words = search.trim().toLowerCase().split(/\s+/).filter(Boolean)
-    const all = coins?.data ?? []
-    if (!words.length) return all.slice(0, SHOWN)
-    return all
-      .filter((c) => words.every((w) => `${c.symbol} ${c.chain}`.toLowerCase().includes(w)))
-      .slice(0, 24)
-  }, [coins, search])
 
   const ref = topup?.id
   const done = topup ? over(topup) : true
@@ -208,42 +198,7 @@ export function AddMoney({
           </div>
 
           {way === 'crypto' ? (
-            <div className="addm-coins">
-              <label className="vh" htmlFor={`${id}-search`}>
-                Find a coin or a network
-              </label>
-              <input
-                id={`${id}-search`}
-                type="search"
-                className="addm-search"
-                placeholder={`Search ${coins?.data.length ?? ''} coins, like “USDT Tron”`}
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                autoComplete="off"
-              />
-              {found.length ? (
-                <ul>
-                  {found.map((c) => (
-                    <li key={c.id}>
-                      <button
-                        type="button"
-                        aria-pressed={coin?.id === c.id}
-                        onClick={() => setCoin(c)}
-                      >
-                        <CoinLogo logo={c.logo} network={c.network} symbol={c.symbol} />
-                        <span className="addm-coin-name">
-                          <strong>{c.symbol}</strong>
-                          <small>{c.chain}</small>
-                        </span>
-                        {coin?.id === c.id ? <Check size={18} /> : null}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="hint">No coin by that name. Try its short name, like BTC.</p>
-              )}
-            </div>
+            <CoinPicker coins={coins?.data ?? []} coin={coin} onPick={setCoin} />
           ) : (
             <p className="addm-lead">
               Send naira from any Nigerian bank app. It arrives here as dollars.

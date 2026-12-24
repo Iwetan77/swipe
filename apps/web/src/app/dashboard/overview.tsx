@@ -183,7 +183,7 @@ export function Overview() {
         </p>
         <div className="ov-account-do">
           <Link href="/dashboard/send" className="btn btn-primary btn-small">
-            <Icon name="arrow" size={18} /> Send money
+            <Icon name="arrow" size={18} /> Withdraw
           </Link>
           <Link href="/dashboard/add-money" className="btn btn-quiet btn-small">
             <Icon name="plus" size={18} /> Add money
