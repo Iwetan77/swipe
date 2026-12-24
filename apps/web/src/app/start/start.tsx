@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { CopyValue } from '@/components/copy'
 import { Check, Fingerprint } from '@/components/icons'
 import { SwipeMark } from '@/components/swipe-mark'
@@ -17,6 +17,12 @@ type Step = 'name' | 'account' | 'invoicing' | 'done'
 
 export function Start() {
   const router = useRouter()
+  /** Someone came from the Developers page for a key, so that is where they go back to. */
+  const [forKeys, setForKeys] = useState(false)
+  useEffect(
+    () => setForKeys(new URLSearchParams(window.location.search).get('for') === 'developers'),
+    [],
+  )
   const existing = useBusiness()
   const [name, setName] = useState('')
   const [step, setStep] = useState<Step>('name')
@@ -78,7 +84,7 @@ export function Start() {
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ api_key: signInKey.trim() }),
     })
-    if (res.ok) router.push('/dashboard')
+    if (res.ok) router.push(forKeys ? '/developers' : '/dashboard')
     else setError('That key is not a Swipe business key.')
   }
 
@@ -118,8 +124,8 @@ export function Start() {
                 <CopyValue label="Secret key" value={apiKey} display={`${apiKey.slice(0, 12)}…`} />
               </div>
             ) : null}
-            <Link className="btn btn-primary btn-block" href="/charge">
-              Take a payment
+            <Link className="btn btn-primary btn-block" href={forKeys ? '/developers' : '/charge'}>
+              {forKeys ? 'Get your app’s key' : 'Take a payment'}
             </Link>
           </section>
         ) : (
