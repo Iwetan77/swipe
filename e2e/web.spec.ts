@@ -287,6 +287,9 @@ test('charge takes a payment, checkout pays by swipe, tape updates live', async 
   await swipe(payPage)
   await expect(payPage.locator('.paid-word')).toBeVisible({ timeout: 240_000 })
   await balanceIs(payPage.locator('.pay-left'), '6.75')
+  // Paid, and curious: the way to the home page.
+  await payPage.getByRole('link', { name: 'Visit Swipe’s home page' }).click()
+  await expect(payPage).toHaveURL(/:\d+\/$/)
   await payPage.goto('/wallet')
   await expect(payPage.getByRole('heading', { name: 'Add money' })).toBeVisible()
   await balanceIs(payPage.locator('.wallet .rcard-denom'), '6.75')
@@ -465,6 +468,10 @@ test('charge takes a payment, checkout pays by swipe, tape updates live', async 
   await keys.getByRole('link', { name: 'Settings' }).click()
   await expect(keys.locator('.settings-net-row').first()).toBeVisible()
   await keys.screenshot({ path: `${SHOTS}/settings-390.png` })
+  // The same button closes them again.
+  await keys.getByRole('link', { name: 'Close settings' }).click()
+  await expect(keys).toHaveURL(/\/dashboard$/)
+  await expect(keys.getByRole('link', { name: 'Settings', exact: true })).toBeVisible()
 
   // ---- Invoices: billed to one person, paid by another through a 24-hour link ----
   await deskPage.goto('/dashboard/invoices')
