@@ -34,6 +34,9 @@ export function intentJson(i: Intent) {
     paid_tx: i.paidTx,
     paid_via: i.paidVia,
     payer: i.payer,
+    success_url: i.successUrl,
+    cancel_url: i.cancelUrl,
+    metadata: i.metadata ? (JSON.parse(i.metadata) as Record<string, string>) : {},
   }
 }
 

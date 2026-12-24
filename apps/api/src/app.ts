@@ -13,6 +13,7 @@ import { checkoutRoutes } from './routes/checkout.js'
 import { intentRoutes } from './routes/intents.js'
 import { invoiceRoutes, payLinkRoutes } from './routes/invoices.js'
 import { keyRoutes } from './routes/keys.js'
+import { linkRoutes, publicLinkRoutes } from './routes/links.js'
 import { nairaRoutes, pickNaira } from './routes/naira.js'
 import { payoutRoutes } from './routes/payouts.js'
 import { productRoutes } from './routes/products.js'
@@ -73,6 +74,8 @@ export function createApp(
   app.route('/', intentRoutes(deps))
   app.route('/', invoiceRoutes(deps))
   app.route('/', payLinkRoutes(deps))
+  app.route('/', linkRoutes(deps))
+  app.route('/', publicLinkRoutes(deps))
   app.route('/', payoutRoutes(deps))
   app.route('/', cashOutRoutes(deps, deps.offramp))
   app.route('/', dayaWebhookRoutes(deps))

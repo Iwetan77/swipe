@@ -29,4 +29,6 @@ export interface Deps {
 
 export type Business = typeof businesses.$inferSelect
 
-export type Env = { Variables: { business: Business } }
+export type Env = {
+  Variables: { business: Business /** Signed in with an app's key. */; app: boolean }
+}

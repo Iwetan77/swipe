@@ -16,3 +16,16 @@ export const newInvoiceId = () => randomBytes(8).readBigUInt64BE() & 0x7fff_ffff
 
 /** A someone-else-pays link id: 128 random bits, since the link alone opens the checkout. */
 export const newPayLinkId = () => `pl_${randomBytes(16).toString('base64url')}`
+
+/** The end of a payment link's address: "logo-design-k3v9x". Readable, and not guessable in order. */
+export const newSlug = (title: string) => {
+  const words = title
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f'’]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .slice(0, 40)
+    .replace(/^-+|-+$/g, '')
+  const tail = Array.from(randomBytes(6), (b) => 'abcdefghjkmnpqrstvwxyz23456789'[b % 30]).join('')
+  return words ? `${words}-${tail}` : tail
+}

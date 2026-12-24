@@ -16,6 +16,18 @@ import {
 import { ApiError } from '../errors.js'
 import { newId, newInvoiceId, sha256 } from '../ids.js'
 import { intentJson } from '../serialize.js'
+import { linkOf } from './links.js'
+
+/** A page of the business's app: https, or plain http on the developer's own machine. */
+const ReturnUrl = z
+  .string()
+  .max(1000)
+  .refine((v) => {
+    const u = URL.canParse(v) ? new URL(v) : null
+    if (!u || u.username || u.password) return false
+    const local = ['localhost', '127.0.0.1', '[::1]'].includes(u.hostname)
+    return u.protocol === 'https:' || (u.protocol === 'http:' && local)
+  }, 'must be a full https:// address')
 
 const Create = z
   .object({
@@ -29,6 +41,15 @@ const Create = z
     amount: z.string().optional(),
     asset: z.enum(['USDC', 'EURC']).optional(),
     description: z.string().trim().max(200).optional(),
+    /** Where checkout sends the customer once paid; `payment_intent=pi_...` is added to it. */
+    success_url: ReturnUrl.optional(),
+    /** Where "Go back" on checkout leads, for a customer who changes their mind. */
+    cancel_url: ReturnUrl.optional(),
+    /** Your own labels, like an order number. They come back in the API and in webhooks. */
+    metadata: z
+      .record(z.string().min(1).max(40), z.string().max(500))
+      .refine((m) => Object.keys(m).length <= 20, 'at most 20 keys')
+      .optional(),
   })
   .refine((b) => Boolean(b.items) !== Boolean(b.amount), 'send either items or amount, not both')
 
@@ -60,50 +81,17 @@ export function intentRoutes(deps: Deps) {
     if (replay) return replayOrConflict(c, replay, requestHash)
 
     const priced = await price(deps, business, body)
-    const now = deps.now()
-    const invoiceId = newInvoiceId()
-    const expiresAt = now + Number(process.env.INTENT_TTL_SECONDS ?? 1800) * 1000
-    const row = {
-      id: newId('pi'),
-      businessId: business.id,
-      invoiceId: invoiceId.toString(),
-      asset: priced.asset,
-      token: TOKENS[priced.asset](),
-      amount: priced.amount.toString(),
+    const { row, created } = await openIntent(deps, business, {
+      ...priced,
       description: body.description ?? null,
-      items: priced.items ? JSON.stringify(priced.items) : null,
-      payTo: payToAddress(business.account, invoiceId),
-      status: 'requires_payment' as const,
-      onChain: false,
-      idempotencyKey: key,
+      key,
       requestHash,
-      createdAt: now,
-      expiresAt,
-      paidAt: null,
-      paidTx: null,
-      paidLedger: null,
-      payer: null,
-      paidVia: null,
-    }
-    try {
-      await deps.db.insert(paymentIntents).values(row)
-    } catch (err) {
-      // Two requests with the same key raced; the loser answers like a retry.
-      if (!isUniqueViolation(err)) throw err
-      const winner = await findByKey(deps, business.id, key)
-      if (winner) return replayOrConflict(c, winner, requestHash)
-      throw err
-    }
-
-    // Put the invoice in the registry so Swipe checkout can pay it. If the chain is slow or
-    // down, the intent still works for wallet payments, and checkout retries this step.
-    const onChain = await registerOnChain(deps, business, row).catch((err: Error) => {
-      console.warn(`invoice ${row.id} not yet in the registry: ${err.message}`)
-      return false
+      successUrl: body.success_url,
+      cancelUrl: body.cancel_url,
+      metadata: body.metadata,
     })
-    const created = { ...row, onChain }
-    deps.publish(business.id, { type: 'payment_intent.created', data: intentJson(created) })
-    return c.json(intentJson(created), 201)
+    if (!created) return replayOrConflict(c, row, requestHash)
+    return c.json(intentJson(row), 201)
   })
 
   app.get('/v1/payment_intents', async (c) => {
@@ -151,6 +139,7 @@ export function intentRoutes(deps: Deps) {
       naira: naira
         ? { status: naira.status, live: naira.live, ngn: naira.ngn, rate: naira.rate }
         : null,
+      link: await linkOf(deps, row.id),
     })
   })
 
@@ -305,13 +294,89 @@ async function price(deps: Deps, business: Business, body: z.infer<typeof Create
   return { amount, asset: asset ?? ('USDC' as const), items }
 }
 
-/** Create the registry invoice for an intent and mark it on-chain. */
-export async function registerOnChain(
+/**
+ * Open a payment: save it, put its invoice in the registry, and tell the dashboard. When the same
+ * key has already opened one, that one comes back with `created: false`.
+ */
+export async function openIntent(
   deps: Deps,
   business: Business,
-  row: IntentRow,
-): Promise<boolean> {
-  if (row.onChain) return true
+  p: {
+    amount: bigint
+    asset: 'USDC' | 'EURC'
+    items: unknown[] | null
+    description: string | null
+    key: string
+    requestHash: string
+    successUrl?: string
+    cancelUrl?: string
+    metadata?: Record<string, string>
+    /** Answer at once and put the invoice in the registry meanwhile; checkout waits for it. */
+    quick?: boolean
+  },
+): Promise<{ row: IntentRow; created: boolean }> {
+  const now = deps.now()
+  const invoiceId = newInvoiceId()
+  const row: IntentRow = {
+    id: newId('pi'),
+    businessId: business.id,
+    invoiceId: invoiceId.toString(),
+    asset: p.asset,
+    token: TOKENS[p.asset](),
+    amount: p.amount.toString(),
+    description: p.description,
+    items: p.items ? JSON.stringify(p.items) : null,
+    payTo: payToAddress(business.account, invoiceId),
+    status: 'requires_payment',
+    onChain: false,
+    idempotencyKey: p.key,
+    requestHash: p.requestHash,
+    createdAt: now,
+    expiresAt: now + Number(process.env.INTENT_TTL_SECONDS ?? 1800) * 1000,
+    paidAt: null,
+    paidTx: null,
+    paidLedger: null,
+    payer: null,
+    paidVia: null,
+    successUrl: p.successUrl ?? null,
+    cancelUrl: p.cancelUrl ?? null,
+    metadata: p.metadata ? JSON.stringify(p.metadata) : null,
+  }
+  try {
+    await deps.db.insert(paymentIntents).values(row)
+  } catch (err) {
+    // Two requests with the same key raced; the loser answers like a retry.
+    if (!isUniqueViolation(err)) throw err
+    const winner = await findByKey(deps, business.id, p.key)
+    if (winner) return { row: winner, created: false }
+    throw err
+  }
+
+  // Put the invoice in the registry so Swipe checkout can pay it. If the chain is slow or
+  // down, the intent still works for wallet payments, and checkout retries this step.
+  const registering = registerOnChain(deps, business, row).catch((err: Error) => {
+    console.warn(`invoice ${row.id} not yet in the registry: ${err.message}`)
+    return false
+  })
+  const opened = { ...row, onChain: p.quick ? false : await registering }
+  deps.publish(business.id, { type: 'payment_intent.created', data: intentJson(opened) })
+  return { row: opened, created: true }
+}
+
+/** Invoices on their way into the registry, so a checkout opened meanwhile waits for the same one. */
+const registering = new Map<string, Promise<boolean>>()
+
+/** Create the registry invoice for an intent and mark it on-chain. */
+export function registerOnChain(deps: Deps, business: Business, row: IntentRow): Promise<boolean> {
+  if (row.onChain) return Promise.resolve(true)
+  const already = registering.get(row.id)
+  if (already) return already
+  const mine = register(deps, business, row).finally(() => registering.delete(row.id))
+  registering.set(row.id, mine)
+  return mine
+}
+
+async function register(deps: Deps, business: Business, row: IntentRow): Promise<boolean> {
   if (business.invoicingRuleId === null) return false
   await deps.chain.createInvoice(
     {

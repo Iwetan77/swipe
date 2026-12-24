@@ -68,6 +68,11 @@ export const paymentIntents = sqliteTable(
     paidLedger: integer('paid_ledger'),
     payer: text('payer'),
     paidVia: text('paid_via', { enum: ['registry', 'transfer'] }),
+    /** Where the business's app wants the customer sent after paying, or after giving up. */
+    successUrl: text('success_url'),
+    cancelUrl: text('cancel_url'),
+    /** JSON the business's app attached, e.g. its own order number. Only the business sees it. */
+    metadata: text('metadata'),
   },
   (t) => [
     uniqueIndex('intent_idempotency').on(t.businessId, t.idempotencyKey),
@@ -344,4 +349,44 @@ export const withdrawals = sqliteTable('withdrawals', {
   expiresAt: integer('expires_at').notNull(),
   createdAt: integer('created_at').notNull(),
   updatedAt: integer('updated_at').notNull(),
+})
+
+/** A secret key for one of the business's own apps. Only its hash is kept. */
+export const appKeys = sqliteTable('app_keys', {
+  id: text('id').primaryKey(),
+  businessId: text('business_id').notNull(),
+  name: text('name').notNull(),
+  keyHash: text('key_hash').notNull().unique(),
+  /** Its last four characters, to tell keys apart. */
+  hint: text('hint').notNull(),
+  createdAt: integer('created_at').notNull(),
+  usedAt: integer('used_at'),
+})
+
+/** A payment link: one address a business shares anywhere and is paid at again and again. */
+export const links = sqliteTable(
+  'links',
+  {
+    id: text('id').primaryKey(),
+    businessId: text('business_id').notNull(),
+    /** The end of the link's address: the title in plain letters and a few random ones. */
+    slug: text('slug').notNull().unique(),
+    title: text('title').notNull(),
+    note: text('note'),
+    /** Base units, or null when the customer types the amount. */
+    amount: text('amount'),
+    asset: text('asset', { enum: ['USDC', 'EURC'] }).notNull(),
+    askName: integer('ask_name', { mode: 'boolean' }).notNull(),
+    active: integer('active', { mode: 'boolean' }).notNull(),
+    idempotencyKey: text('idempotency_key').notNull(),
+    createdAt: integer('created_at').notNull(),
+  },
+  (t) => [uniqueIndex('link_idempotency').on(t.businessId, t.idempotencyKey)],
+)
+
+/** Which link a payment came through, and the name its payer gave. */
+export const linkPayments = sqliteTable('link_payments', {
+  intentId: text('intent_id').primaryKey(),
+  linkId: text('link_id').notNull(),
+  payerName: text('payer_name'),
 })

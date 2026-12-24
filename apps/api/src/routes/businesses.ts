@@ -1,12 +1,12 @@
 import { Keypair, StrKey } from '@stellar/stellar-sdk'
 import { contracts, smartAccounts } from '@swipe/chain'
-import { and, eq, isNotNull, ne } from 'drizzle-orm'
+import { and, desc, eq, isNotNull, ne } from 'drizzle-orm'
 import { Hono } from 'hono'
 import { z } from 'zod'
-import { requireBusiness } from '../auth.js'
+import { requireBusiness, requireOwnKey } from '../auth.js'
 import { clientIp } from '../client-ip.js'
 import type { Deps, Env } from '../context.js'
-import { businesses } from '../db/schema.js'
+import { appKeys, businesses } from '../db/schema.js'
 import { ApiError } from '../errors.js'
 import { newApiKey, newId, newWebhookSecret, sha256 } from '../ids.js'
 import { rateLimit } from '../relay.js'
@@ -20,6 +20,7 @@ const Register = z.object({
 })
 
 const Activate = z.object({ rule_id: z.number().int().nonnegative() })
+const AppKey = z.object({ name: z.string().trim().min(1).max(60) })
 const Update = z.object({
   webhook_url: z.url().nullable().optional(),
   name: z.string().trim().min(1).max(80).optional(),
@@ -82,7 +83,56 @@ export function businessRoutes(deps: Deps) {
 
   app.get('/v1/business', (c) => c.json(businessJson(c.get('business'))))
 
-  app.patch('/v1/business', async (c) => {
+  /** The secret that signs this business's webhooks, so its app can check they are Swipe's. */
+  app.get('/v1/business/webhook_secret', requireOwnKey, (c) =>
+    c.json({ webhook_secret: c.get('business').webhookSecret }),
+  )
+
+  /** Keys for the business's own apps. Each is shown once, and can be ended on its own. */
+  app.get('/v1/business/app_keys', requireOwnKey, async (c) => {
+    const rows = await deps.db
+      .select()
+      .from(appKeys)
+      .where(eq(appKeys.businessId, c.get('business').id))
+      .orderBy(desc(appKeys.createdAt))
+    return c.json({ data: rows.map(appKeyJson) })
+  })
+
+  app.post('/v1/business/app_keys', requireOwnKey, async (c) => {
+    const { name } = AppKey.parse(await c.req.json())
+    const business = c.get('business')
+    const have = await deps.db
+      .select({ id: appKeys.id })
+      .from(appKeys)
+      .where(eq(appKeys.businessId, business.id))
+    if (have.length >= 20)
+      throw new ApiError(409, 'too_many_keys', 'You have 20 app keys. End one you don’t use first.')
+    const secret = newApiKey()
+    const row = {
+      id: newId('ak'),
+      businessId: business.id,
+      name,
+      keyHash: sha256(secret),
+      hint: secret.slice(-4),
+      createdAt: deps.now(),
+      usedAt: null,
+    }
+    await deps.db.insert(appKeys).values(row)
+    return c.json({ ...appKeyJson(row), secret }, 201)
+  })
+
+  app.delete('/v1/business/app_keys/:id', requireOwnKey, async (c) => {
+    const mine = and(
+      eq(appKeys.id, c.req.param('id')),
+      eq(appKeys.businessId, c.get('business').id),
+    )
+    const [row] = await deps.db.select().from(appKeys).where(mine)
+    if (!row) throw new ApiError(404, 'not_found', 'No such key.')
+    await deps.db.delete(appKeys).where(mine)
+    return c.json({ id: row.id, deleted: true })
+  })
+
+  app.patch('/v1/business', requireOwnKey, async (c) => {
     const body = Update.parse(await c.req.json())
     const b = c.get('business')
     await deps.db
@@ -132,6 +182,15 @@ export function businessRoutes(deps: Deps) {
 
   return app
 }
+
+const appKeyJson = (k: typeof appKeys.$inferSelect) => ({
+  id: k.id,
+  object: 'app_key' as const,
+  name: k.name,
+  hint: k.hint,
+  created_at: new Date(k.createdAt).toISOString(),
+  used_at: k.usedAt === null ? null : new Date(k.usedAt).toISOString(),
+})
 
 function businessJson(b: Env['Variables']['business']) {
   return {

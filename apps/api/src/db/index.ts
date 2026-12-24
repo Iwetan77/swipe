@@ -15,6 +15,7 @@ export function openDb(path: string) {
   const sqlite = new DatabaseSync(path)
   sqlite.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;')
   sqlite.exec(readFileSync(new URL('./migrate.sql', import.meta.url), 'utf8'))
+  addColumns(sqlite)
 
   const db = drizzle(
     async (sql, params, method) => {
@@ -38,6 +39,20 @@ export function openDb(path: string) {
     { schema },
   )
   return Object.assign(db, { sqlite })
+}
+
+/** Columns added to a table after databases with it were already in use. */
+const ADDED: [table: string, column: string, type: string][] = [
+  ['payment_intents', 'success_url', 'TEXT'],
+  ['payment_intents', 'cancel_url', 'TEXT'],
+  ['payment_intents', 'metadata', 'TEXT'],
+]
+
+function addColumns(sqlite: DatabaseSync) {
+  for (const [table, column, type] of ADDED) {
+    const has = sqlite.prepare(`SELECT 1 FROM pragma_table_info('${table}') WHERE name = ?`)
+    if (!has.get(column)) sqlite.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${type}`)
+  }
 }
 
 export type Db = ReturnType<typeof openDb>

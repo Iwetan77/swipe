@@ -258,3 +258,40 @@ CREATE TABLE IF NOT EXISTS withdrawals (
   updated_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS withdrawals_account ON withdrawals (account);
+
+-- Extra secret keys for the business's own apps, beside the one its browser signs in with. An app
+-- key takes payments like the first one, but can't make, list or end keys.
+CREATE TABLE IF NOT EXISTS app_keys (
+  id TEXT PRIMARY KEY,
+  business_id TEXT NOT NULL REFERENCES businesses(id),
+  name TEXT NOT NULL,
+  key_hash TEXT NOT NULL UNIQUE,
+  hint TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  used_at INTEGER
+);
+CREATE INDEX IF NOT EXISTS app_keys_business ON app_keys (business_id);
+
+-- A payment link: one address a business can put anywhere and be paid at again and again. Every
+-- payment through it is its own payment intent, joined by link_payments. No amount means the
+-- customer types it.
+CREATE TABLE IF NOT EXISTS links (
+  id TEXT PRIMARY KEY,
+  business_id TEXT NOT NULL REFERENCES businesses(id),
+  slug TEXT NOT NULL UNIQUE,
+  title TEXT NOT NULL,
+  note TEXT,
+  amount TEXT,
+  asset TEXT NOT NULL,
+  ask_name INTEGER NOT NULL,
+  active INTEGER NOT NULL,
+  idempotency_key TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  UNIQUE (business_id, idempotency_key)
+);
+CREATE TABLE IF NOT EXISTS link_payments (
+  intent_id TEXT PRIMARY KEY REFERENCES payment_intents(id),
+  link_id TEXT NOT NULL REFERENCES links(id),
+  payer_name TEXT
+);
+CREATE INDEX IF NOT EXISTS link_payments_link ON link_payments (link_id);

@@ -46,6 +46,9 @@ export function checkoutRoutes(deps: Deps, takesNaira = false) {
       business: { name: business.name, account: business.account },
       registry: contracts.invoiceRegistry,
       invoice_id: j.invoice_id,
+      // Back to the app that sent the customer here. The success page is only told once paid.
+      success_url: j.status === 'paid' && j.success_url ? paidUrl(j.success_url, j.id) : null,
+      cancel_url: j.cancel_url,
       // Whether the customer can pay this one in naira.
       naira: takesNaira && j.asset === 'USDC',
       // Set when this payment is an invoice: who it's billed to and what for.
@@ -105,6 +108,12 @@ export function checkoutRoutes(deps: Deps, takesNaira = false) {
   })
 
   return app
+}
+
+const paidUrl = (to: string, id: string) => {
+  const u = new URL(to)
+  u.searchParams.set('payment_intent', id)
+  return u.toString()
 }
 
 type Intent = typeof paymentIntents.$inferSelect

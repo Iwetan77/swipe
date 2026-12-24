@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm'
 import { createMiddleware } from 'hono/factory'
 import type { Deps, Env } from './context.js'
-import { businesses } from './db/schema.js'
+import { appKeys, businesses } from './db/schema.js'
 import { ApiError } from './errors.js'
 import { sha256 } from './ids.js'
 
@@ -16,14 +16,32 @@ export const requireBusiness = (deps: Deps) =>
         'unauthorized',
         'Send your secret key as "Authorization: Bearer sk_...".',
       )
-    const [business] = await deps.db
-      .select()
-      .from(businesses)
-      .where(eq(businesses.apiKeyHash, sha256(key)))
+    const hash = sha256(key)
+    let [business] = await deps.db.select().from(businesses).where(eq(businesses.apiKeyHash, hash))
+    c.set('app', !business)
+    if (!business) {
+      const [app] = await deps.db.select().from(appKeys).where(eq(appKeys.keyHash, hash))
+      if (app) {
+        ;[business] = await deps.db
+          .select()
+          .from(businesses)
+          .where(eq(businesses.id, app.businessId))
+        // Once an hour is enough to tell a key in use from a forgotten one.
+        if (deps.now() - (app.usedAt ?? 0) > 3_600_000)
+          await deps.db.update(appKeys).set({ usedAt: deps.now() }).where(eq(appKeys.id, app.id))
+      }
+    }
     if (!business) throw new ApiError(401, 'unauthorized', 'That API key is not valid.')
     c.set('business', business)
     await next()
   })
+
+/** Only the business itself, signed in with its own first key: not one of its apps. */
+export const requireOwnKey = createMiddleware<Env>(async (c, next) => {
+  if (c.get('app'))
+    throw new ApiError(403, 'app_key', 'An app’s key can’t do this. Sign in to Swipe instead.')
+  await next()
+})
 
 /** Routes that move money or issue invoices need the business's invoicing key to be on-chain. */
 export function requireActive(business: Env['Variables']['business']) {
