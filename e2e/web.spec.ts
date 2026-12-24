@@ -529,6 +529,24 @@ test('charge takes a payment, checkout pays by swipe, tape updates live', async 
   await payPage.unroute(slowBalance)
   await expect(payPage.getByText('Uncle, could you cover the bread?')).toBeVisible()
   await payPage.screenshot({ path: `${SHOTS}/invoice-pay-for-someone-390.png` })
+  // They close the check: told so, and nothing is sent. Next time the phone refuses at once,
+  // before anyone could have answered: Swipe asks again by itself, and it's paid.
+  await payPage.evaluate(() => {
+    const c = navigator.credentials
+    const real = c.get.bind(c)
+    const no = () => new DOMException('The operation is not allowed.', 'NotAllowedError')
+    let asked = 0
+    c.get = async (options) => {
+      asked += 1
+      if (asked === 1) await new Promise((r) => setTimeout(r, 1200))
+      if (asked <= 2) throw no()
+      return real(options)
+    }
+  })
+  await swipe(payPage)
+  await expect(payPage.getByText('check was closed before it finished')).toBeVisible()
+  await payPage.screenshot({ path: `${SHOTS}/checkout-check-closed-390.png` })
+  await payPage.waitForTimeout(800) // the thumb springs home
   await swipe(payPage)
   await expect(payPage.locator('.paid-word')).toBeVisible({ timeout: 240_000 })
 
