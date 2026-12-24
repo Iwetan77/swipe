@@ -22,7 +22,7 @@ export async function createPasskeyAccount(
     xdr.SorobanAuthorizationEntry.fromXdr(a, 'base64'),
   )
   const deploy = await submitSponsored(func, auth, sponsor)
-  await recordDeployment(kit, created.credentialId, deploy)
+  await recordDeployment(kit, { ...created, hash: deploy.hash, ledger: deploy.ledger })
   await kit.connectWallet({ credentialId: created.credentialId, contractId: created.contractId })
   return { contractId: created.contractId, credentialId: created.credentialId, deploy }
 }

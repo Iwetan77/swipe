@@ -44,21 +44,45 @@ export function passkeyKit(
 /** The storage each kit was built with, so we can record a deployment we submitted ourselves. */
 const stores = new WeakMap<SmartAccountKit, StorageAdapter>()
 
+/** What it takes to open an account again: its passkey, and the transaction that created it. */
+export interface AccountBirth {
+  credentialId: string
+  contractId: string
+  publicKey: Uint8Array
+  hash: string
+  ledger?: number
+}
+
 /**
  * The kit records a deployment itself when it submits one; when a sponsor submitted it, record
  * it here. With it stored, connecting verifies the wallet's birth from this transaction instead
- * of waiting for an indexer to catch up.
+ * of waiting for an indexer to catch up; without it, the kit will not open the account at all.
+ *
+ * So the record is written whole, not patched: it is put back if the browser dropped it, and the
+ * ledger is read from the chain if nobody passed it on. Nothing here is trusted by the kit, which
+ * checks it against the transaction itself.
  */
-export async function recordDeployment(
-  kit: SmartAccountKit,
-  credentialId: string,
-  deploy: { hash: string; ledger?: number },
-) {
-  await stores.get(kit)?.update(credentialId, {
+export async function recordDeployment(kit: SmartAccountKit, born: AccountBirth) {
+  const store = stores.get(kit)
+  if (!store) return
+  const held = await store.get(born.credentialId)
+  let ledger = born.ledger ?? held?.creationLedger
+  if (ledger === undefined) {
+    const tx = await kit.rpc.getTransaction(born.hash)
+    if (tx.status === 'SUCCESS') ledger = tx.ledger
+  }
+  await store.save({
+    createdAt: Date.now(),
+    isPrimary: true,
+    ...held,
+    credentialId: born.credentialId,
+    contractId: born.contractId,
+    publicKey: held?.publicKey ?? born.publicKey,
+    birthWasmHash: held?.birthWasmHash ?? smartAccounts.accountWasmHash,
     deploymentStatus: 'deployed',
-    deploymentTransactionHash: deploy.hash,
-    creationTransactionHash: deploy.hash,
-    creationLedger: deploy.ledger,
+    deploymentTransactionHash: born.hash,
+    creationTransactionHash: born.hash,
+    creationLedger: ledger,
   })
 }
 
