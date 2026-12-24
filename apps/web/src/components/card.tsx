@@ -1,7 +1,15 @@
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { dollars, serial } from '@/lib/format'
 import { CoinLogo } from './coin-logo'
 import { Check } from './icons'
+
+/**
+ * About how wide an amount is, in ems, "$" included: figures are even-width, commas and the point
+ * are narrow. The card divides its own width by this, so $1,234,567.89 shrinks to fit on one line.
+ * Takes "1234.5" or "1,234.5": both are shown the same way.
+ */
+export const wideness = (amount: string) =>
+  [...dollars(amount.replaceAll(',', ''))].reduce((w, c) => w + (/\d/.test(c) ? 0.54 : 0.24), 0.3)
 
 /**
  * A payment as a recharge card: the denomination you can read across a counter, a serial that
@@ -41,7 +49,11 @@ export function RechargeCard(props: {
           <span className="vh">{props.asset}</span>
           <span className="rcard-issuer">{props.issuer}</span>
         </header>
-        <p className="rcard-denom" id={props.labelledBy}>
+        <p
+          className="rcard-denom"
+          id={props.labelledBy}
+          style={{ '--wide': wideness(props.amount) } as CSSProperties}
+        >
           <span className="rcard-cur">$</span>
           {props.denom ?? dollars(props.amount)}
         </p>

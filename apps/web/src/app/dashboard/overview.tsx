@@ -2,8 +2,8 @@
 
 import { Icon, Odometer } from '@swipe/ui'
 import Link from 'next/link'
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { RechargeCard } from '@/components/card'
+import { type CSSProperties, useCallback, useEffect, useRef, useState } from 'react'
+import { RechargeCard, wideness } from '@/components/card'
 import { CopyValue } from '@/components/copy'
 import { DayChart } from '@/components/day-chart'
 import { useShopBusiness } from '@/components/shell'
@@ -115,7 +115,7 @@ export function Overview() {
             </li>
             <li>
               <span>Average</span>
-              <strong>${average}</strong>
+              <strong style={{ '--wide': wideness(average) } as CSSProperties}>${average}</strong>
             </li>
             <li>
               <span>Network fees</span>

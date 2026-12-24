@@ -348,7 +348,7 @@
 }
 
 .ov .rcard-denom {
-  font-size: clamp(76px, 10vw, 132px);
+  --denom: clamp(76px, 10vw, 132px);
 }
 
 .ov .rcard-denom .odo-sep {
@@ -365,6 +365,7 @@
 }
 
 .ov-stats li {
+  container-type: inline-size;
   display: grid;
   align-content: space-between;
   gap: 2px;
@@ -382,7 +383,8 @@
 
 .ov-stats strong {
   font-family: var(--display);
-  font-size: 26px;
+  /* These figures are set wider than the card's, hence the extra quarter. */
+  font-size: min(var(--stat, 26px), calc(80cqi / var(--wide, 1)));
   font-weight: 800;
   letter-spacing: -0.02em;
 }
@@ -906,7 +908,7 @@
   }
 
   .ov-stats strong {
-    font-size: 20px;
+    --stat: 20px;
   }
 
   .dc-bars {
@@ -1191,5 +1193,18 @@
   .dc-tip,
   .rail-charge {
     transition: none;
+  }
+}
+
+/* On the smallest phones three boxes abreast are too tight, so each becomes a line. */
+@media (max-width: 359px) {
+  .ov-stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ov-stats li {
+    grid-template-columns: auto auto;
+    align-items: baseline;
+    justify-content: space-between;
   }
 }
