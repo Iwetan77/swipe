@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { dollars, serial } from '@/lib/format'
+import { CoinLogo } from './coin-logo'
 import { Check } from './icons'
 
 /**
@@ -31,7 +32,13 @@ export function RechargeCard(props: {
     >
       <div className="rcard-face">
         <header className="rcard-top">
-          <span className="rcard-tab">{props.asset}</span>
+          <CoinLogo
+            logo={props.asset === 'EURC' ? 'euro-coin' : 'usd-coin'}
+            network="stellar"
+            symbol={props.asset}
+            size={32}
+          />
+          <span className="vh">{props.asset}</span>
           <span className="rcard-issuer">{props.issuer}</span>
         </header>
         <p className="rcard-denom" id={props.labelledBy}>

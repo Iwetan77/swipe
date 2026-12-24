@@ -115,10 +115,9 @@
 .addm-coins li button {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  gap: 12px;
   width: 100%;
-  min-height: 58px;
+  min-height: 62px;
   padding: 8px 12px;
   border: 2px solid var(--hair);
   border-radius: 14px;
@@ -130,6 +129,25 @@
 .addm-coins li [aria-pressed="true"] {
   border-color: var(--ink);
   background: var(--gold);
+}
+
+.addm-coin-name {
+  min-width: 0;
+  margin-right: auto;
+}
+
+.addm-coins li [aria-pressed="true"] {
+  --coinl-on: var(--gold);
+}
+
+.addm-coins li button > svg {
+  flex: none;
+}
+
+.addm-stellar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
 }
 
 .addm-coins li strong,
@@ -168,6 +186,9 @@
   letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
+  display: flex;
+  align-items: center;
+  gap: 14px;
 }
 
 .addm-net {

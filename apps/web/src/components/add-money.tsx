@@ -4,6 +4,7 @@ import { Icon } from '@swipe/ui'
 import { useCallback, useEffect, useId, useMemo, useState } from 'react'
 import { api, type Coin, type Coins, SwipeApiError, type Topup } from '@/lib/api'
 import { clock, dollars, isTestnet } from '@/lib/format'
+import { CoinLogo } from './coin-logo'
 import { CopyValue } from './copy'
 import { Check } from './icons'
 import { Qr } from './qr'
@@ -168,9 +169,12 @@ export function AddMoney({
 
       {way === 'stellar' ? (
         <>
-          <p className="addm-lead">
-            Send USDC{isTestnet ? ' on testnet' : ''} from any Stellar wallet to this address. It
-            lands in seconds.
+          <p className="addm-lead addm-stellar">
+            <CoinLogo logo="usd-coin" network="stellar" symbol="USDC" />
+            <span>
+              Send USDC{isTestnet ? ' on testnet' : ''} from any Stellar wallet to this address. It
+              lands in seconds.
+            </span>
           </p>
           <Qr value={account} label="QR code of your Swipe account’s address" size={184} />
           <CopyValue label="Your Swipe account" value={account} />
@@ -226,7 +230,8 @@ export function AddMoney({
                         aria-pressed={coin?.id === c.id}
                         onClick={() => setCoin(c)}
                       >
-                        <span>
+                        <CoinLogo logo={c.logo} network={c.network} symbol={c.symbol} />
+                        <span className="addm-coin-name">
                           <strong>{c.symbol}</strong>
                           <small>{c.chain}</small>
                         </span>
@@ -329,6 +334,14 @@ function Following({
       <p className="addm-sum">
         <span>Send</span>
         <strong>
+          {t.coin ? (
+            <CoinLogo
+              logo={t.coin.logo}
+              network={t.coin.network}
+              symbol={t.coin.symbol}
+              size={36}
+            />
+          ) : null}
           {t.method === 'naira' ? `₦${dollars(t.ngn ?? '0')}` : `${t.send} ${t.coin?.symbol}`}
         </strong>
         <span>to add about ${dollars(t.amount)}</span>

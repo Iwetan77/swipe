@@ -1,0 +1,36 @@
+.coinl {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: var(--coinl);
+  height: var(--coinl);
+}
+
+.coinl > img:first-child,
+.coinl-letter {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+}
+
+.coinl-letter {
+  border: 2px solid var(--ink);
+  background: var(--gold);
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: calc(var(--coinl) * 0.48);
+  font-weight: 800;
+}
+
+/* The ring is the colour of whatever the logo sits on, so the badge reads as cut out of it. */
+.coinl .coinl-net {
+  position: absolute;
+  right: calc(var(--coinl) * -0.12);
+  bottom: calc(var(--coinl) * -0.08);
+  width: calc(var(--coinl) * 0.48);
+  height: calc(var(--coinl) * 0.48);
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--coinl-on, var(--white));
+}
