@@ -79,3 +79,14 @@ export const Plus = (p: P) => (
     <path d="M12 5v14M5 12h14" />
   </Svg>
 )
+export const Sun = (p: P) => (
+  <Svg {...p}>
+    <circle cx="12" cy="12" r="4" />
+    <path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6L7 7M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4" />
+  </Svg>
+)
+export const Moon = (p: P) => (
+  <Svg {...p}>
+    <path d="M20 13.5A8 8 0 0 1 10.5 4a8 8 0 1 0 9.5 9.5z" />
+  </Svg>
+)

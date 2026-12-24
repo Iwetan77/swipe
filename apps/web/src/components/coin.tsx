@@ -9,14 +9,14 @@ export function Coin({ size = 64, className }: { size?: number; className?: stri
       aria-hidden="true"
       focusable="false"
     >
-      <circle cx="32" cy="34.5" r="26" fill="var(--ink)" />
-      <circle cx="32" cy="31" r="26" fill="var(--gold)" stroke="var(--ink)" strokeWidth="3" />
+      <circle cx="32" cy="34.5" r="26" fill="#16120e" />
+      <circle cx="32" cy="31" r="26" fill="#ffc93c" stroke="#16120e" strokeWidth="3" />
       <circle
         cx="32"
         cy="31"
         r="19"
         fill="none"
-        stroke="var(--ink)"
+        stroke="#16120e"
         strokeWidth="2"
         strokeDasharray="0.1 4.4"
         strokeLinecap="round"
