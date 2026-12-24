@@ -439,6 +439,11 @@ export default async function Home() {
                 but no app, no seed phrase and no coins for fees. A first-time payer makes an
                 account with a fingerprint or face.
               </Question>
+              <Question q="What if my customer’s account is empty?">
+                They add money on the spot: any of the usual coins, like Bitcoin, Solana or USDT, a
+                naira bank transfer, or USDC from a Stellar wallet. It arrives as dollars, and they
+                carry on paying.
+              </Question>
               <Question q="What does it cost?">
                 Nothing. Swipe pays every network fee, for you and for whoever pays you.
               </Question>
@@ -476,6 +481,7 @@ export default async function Home() {
               <Link href="/start">Open your shop</Link>
               <Link href="/charge">Take a payment</Link>
               <Link href="/dashboard">See today’s takings</Link>
+              <Link href="/wallet">Your own money</Link>
             </div>
             <div data-reveal="rise">
               <h3>Build with it</h3>
