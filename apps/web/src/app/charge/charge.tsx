@@ -161,11 +161,9 @@ export function Charge() {
         <SwipeMark />
         <span>Charge</span>
       </Link>
-      <div className="charge-top-end">
-        <Link className="round" href="/dashboard" aria-label="Close and go to today">
-          <Icon name="close" size={20} />
-        </Link>
-      </div>
+      <Link href="/dashboard" className="charge-home">
+        <Icon name="home" size={18} /> Home
+      </Link>
     </header>
   )
 

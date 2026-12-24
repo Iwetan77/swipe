@@ -28,11 +28,25 @@
   font-size: 18px;
 }
 
-.charge-top-end {
-  display: flex;
+.charge-home {
+  display: inline-flex;
   align-items: center;
-  gap: 10px;
-  margin-left: auto;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px 0 12px;
+  border: 2px solid rgb(255 247 236 / 0.22);
+  border-radius: 14px;
+  background: var(--night-2);
+  color: inherit;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 16px;
+  text-decoration: none;
+  transition: transform 120ms var(--ease-out);
+}
+
+.charge-home:active {
+  transform: scale(0.97);
 }
 
 .charge-main {
