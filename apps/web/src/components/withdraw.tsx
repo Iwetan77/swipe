@@ -15,6 +15,15 @@ import './withdraw.css'
 
 type Way = 'bank' | 'crypto' | 'person'
 
+const NONE: WithdrawOptions = {
+  available: false,
+  preview: true,
+  coins: [],
+  banks: [],
+  min: '0',
+  max: '0',
+}
+
 const naira = (s: string) =>
   `₦${Number(s).toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 
@@ -49,7 +58,10 @@ export function Withdraw(props: Props) {
   }, [props.to])
   const load = useCallback(() => {
     setFailed(false)
-    api<WithdrawOptions>('/v1/withdrawals/options').then(setOptions, () => setFailed(true))
+    api<WithdrawOptions>('/v1/withdrawals/options').then(setOptions, (err) =>
+      // A server without this route can't do it yet; anything else is worth another try.
+      err instanceof SwipeApiError && err.status === 404 ? setOptions(NONE) : setFailed(true),
+    )
   }, [])
   useEffect(load, [load])
 
