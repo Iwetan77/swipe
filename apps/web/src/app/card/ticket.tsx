@@ -18,8 +18,8 @@ export interface Ticket {
   /** Someone asking another person to pay it for them. */
   asker?: { name: string; note: string | null } | null
   state: 'open' | 'paid' | 'closed'
-  /** On the swipe bar. */
-  verb?: string
+  /** On the swipe bar, or beside the tick once it's paid. */
+  bar?: string
   /** The colour of the app it was opened from, which isn't dressed as Swipe. */
   colour?: string
 }
@@ -50,9 +50,7 @@ function scene({ state, colour }: Ticket) {
       ? `<path d="M${x + thumb} ${y}H${x + w - 28}a28 28 0 0 1 28 28V${y + h - 28}a28 28 0 0 1-28 28H${x + thumb}z" fill="${INK}"/>
          <path d="M${x + 70} ${y + 34}H${x + thumb - 150}M${x + 150} ${y + 52}H${x + thumb - 110}M${x + 100} ${y + 70}H${x + thumb - 170}" stroke="${INK}" stroke-width="7" stroke-linecap="round" opacity=".28"/>
          <path d="M${x + w - 100} ${y + 36}l16 16-16 16M${x + w - 72} ${y + 36}l16 16-16 16" fill="none" stroke="${contrast(top, INK) > 3.5 ? top : PAPER}" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>`
-      : state === 'paid'
-        ? `<path d="M${x + 372} ${y + 53}l20 20 36-42" fill="none" stroke="${PAPER}" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>`
-        : ''
+      : ''
   const coin =
     colour || state === 'closed'
       ? ''
@@ -85,9 +83,8 @@ export function TicketCard(t: Ticket) {
   const under = t.asker
     ? [t.asker.note ? `“${t.asker.note}”` : null, t.who].filter(Boolean).join('  ·  ')
     : t.note
-  const said = { open: t.verb ?? 'Swipe to pay', paid: 'Paid', closed: 'This one has closed' }[
-    t.state
-  ]
+  const said =
+    t.bar ?? { open: 'Swipe to pay', paid: 'Paid', closed: 'This one has closed' }[t.state]
   return (
     <div style={{ display: 'flex', width: '100%', height: '100%', position: 'relative' }}>
       {/* biome-ignore lint/performance/noImgElement: a drawing inside a drawing, not a page */}
@@ -163,6 +160,19 @@ export function TicketCard(t: Ticket) {
             color: t.state === 'closed' ? INK : PAPER,
           }}
         >
+          {t.state === 'paid' ? (
+            // biome-ignore lint/a11y/noSvgWithoutTitle: part of one picture, which has its own words
+            <svg width="60" height="60" viewBox="0 0 24 24" style={{ marginRight: 14 }}>
+              <path
+                d="M4 12.5l5.5 5.5L20 6.5"
+                fill="none"
+                stroke={PAPER}
+                strokeWidth="4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          ) : null}
           {said}
         </div>
       </div>

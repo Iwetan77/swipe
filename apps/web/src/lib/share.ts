@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 
 /** What a chat app shows for a pay link: its own ticket, and words that read as a request. */
 export function shareAs(
-  kind: 'pay' | 'l' | 'p' | 'to',
+  kind: 'pay' | 'l' | 'p' | 'to' | 'receipt',
   id: string,
   network: string | undefined,
   words: { title: string; description: string },

@@ -32,8 +32,16 @@ const money = (v: { amount: string | null; asset: string }) =>
 const checkoutState = (s: CheckoutView['status']) =>
   s === 'paid' ? 'paid' : s === 'requires_payment' ? 'open' : 'closed'
 
+const day = (iso: string) =>
+  new Date(iso).toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  })
+
 async function ticketFor(kind: string, id: string, network?: string): Promise<Ticket | null> {
-  if (kind === 'pay') {
+  if (kind === 'pay' || kind === 'receipt') {
     const v = await readPublic<CheckoutView>(`/v1/checkout/${id}`, network)
     return (
       v && {
@@ -42,6 +50,7 @@ async function ticketFor(kind: string, id: string, network?: string): Promise<Ti
         note: v.description,
         state: checkoutState(v.status),
         colour: v.appearance?.color,
+        bar: kind === 'receipt' && v.paid_at ? `Paid on ${day(v.paid_at)}` : undefined,
       }
     )
   }
@@ -72,7 +81,7 @@ async function ticketFor(kind: string, id: string, network?: string): Promise<Ti
       who: 'Got something for me?',
       amount: 'Send me money',
       state: 'open',
-      verb: 'Swipe to send',
+      bar: 'Swipe to send',
     }
   return null
 }
