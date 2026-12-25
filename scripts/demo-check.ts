@@ -76,8 +76,11 @@ async function swipe<T>(...args: string[]): Promise<T> {
   console.log(`demo-check: swipe ${args[0]}`)
   return JSON.parse(stdout) as T
 }
-const today = await swipe<{ summary: { today: { count: number } } }>('today')
-check(today.summary.today.count >= 0, `  ${today.summary.today.count} payments today`)
+const today = await swipe<{ summary: { all_time: { count: number } } }>('today')
+check(
+  today.summary.all_time.count >= paid.data.length,
+  `  ${today.summary.all_time.count} payments so far`,
+)
 check(Array.isArray((await swipe<{ data: unknown[] }>('keys')).data), '  its keys')
 const due = new Date(Date.now() + 7 * 86_400_000).toISOString().slice(0, 10)
 const bill = await swipe<{ number: string; amount: string }>(

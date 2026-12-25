@@ -9,6 +9,7 @@ repo="${1:-https://github.com/Iwetan77/swipe.git}"
 export DEMO_API_PORT="${DEMO_API_PORT:-18787}"
 export DEMO_WEB_PORT="${DEMO_WEB_PORT:-13000}"
 export DEMO_SHOP_PORT="${DEMO_SHOP_PORT:-18790}"
+export DEMO_STORE_PORT="${DEMO_STORE_PORT:-14100}"
 # Nothing from this shell may stand in for what a new machine doesn't have.
 unset SWIPE_SPONSOR_SECRET SWIPE_DEPLOYER_SECRET OZ_RELAYER_API_KEY SWIPE_API_KEY SWIPE_KEY
 

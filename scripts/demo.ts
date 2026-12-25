@@ -56,6 +56,22 @@ say('testnet keys')
 const sponsor = await testnetKey('SWIPE_SPONSOR_SECRET')
 await testnetKey('SWIPE_DEPLOYER_SECRET')
 
+// Another app on one of these ports would answer for ours, and the demo would point at it.
+for (const [port, what] of [
+  [API_PORT, 'DEMO_API_PORT'],
+  [WEB_PORT, 'DEMO_WEB_PORT'],
+  [SHOP_PORT, 'DEMO_SHOP_PORT'],
+  [STORE_PORT, 'DEMO_STORE_PORT'],
+] as const) {
+  const taken = await fetch(`http://localhost:${port}/`).then(
+    () => true,
+    () => false,
+  )
+  if (!taken) continue
+  console.error(`demo: something is already running on port ${port}. Stop it, or set ${what}.`)
+  process.exit(1)
+}
+
 const children: ChildProcess[] = []
 const stop = () => {
   for (const c of children) c.kill('SIGTERM')

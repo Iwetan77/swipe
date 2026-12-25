@@ -20,7 +20,7 @@ import {
   txUrl,
   VirtualPasskey,
 } from '@swipe/chain'
-import { Swipe } from '@swipe/sdk'
+import { Swipe, toBaseUnits } from '@swipe/sdk'
 import { createPublicClient, createWalletClient, erc20Abi, http, parseAbi } from 'viem'
 import { privateKeyToAccount } from 'viem/accounts'
 import { baseSepolia } from 'viem/chains'
@@ -165,6 +165,10 @@ const arrived = after - before
 check(
   arrived > 0n && Number(arrived) / 1e7 === Number(claim.amount),
   `the business holds $${claim.amount} more USDC on Stellar (fee $${claim.fee})`,
+)
+check(
+  arrived + toBaseUnits(claim.fee ?? '0') === AMOUNT * 10n,
+  'what arrived and the fee add up to the $0.50 that was burned',
 )
 recordTx(
   'cctpIn',
