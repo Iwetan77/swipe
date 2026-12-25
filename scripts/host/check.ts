@@ -3,7 +3,7 @@
  *
  *   - the API is healthy, on testnet, and its watcher is following the chain;
  *   - the web app answers, reaches that API, and never says where it runs;
- *   - a new business charges $1, a new customer gets test dollars and pays through the web app's
+ *   - a new business charges $1 in a look of its own, a new customer gets test dollars and pays through the web app's
  *     own address, and the charge turns paid from the chain.
  *
  * It leaves that one business and payment behind. The passkeys are software ones, so it proves
@@ -64,12 +64,15 @@ const added = await addScopedKey(
 )
 const shop = new Swipe({ apiKey: reg.api_key, baseUrl: api })
 await shop.business.activate(added.ruleId)
+const look = { color: '#1f5a43', theme: 'light', radius: 10 } as const
 const charge = await shop.paymentIntents.create(
-  { amount: '1', description: 'Live check' },
+  { amount: '1', description: 'Live check', appearance: look },
   { idempotencyKey: `check-${Date.now()}` },
 )
 check(charge.checkout_url.startsWith(`${web}/pay/`), `a charge: ${charge.checkout_url}`)
-check((await fetch(charge.checkout_url)).ok, 'its checkout opens')
+const checkout = await fetch(charge.checkout_url)
+check(checkout.ok, 'its checkout opens')
+check((await checkout.text()).includes(`--brand:${look.color}`), 'it wears the look the app chose')
 
 const kit = passkeyKit(new VirtualPasskey())
 const customer = await createPasskeyAccount(kit, `payer-${Date.now()}`, sponsor)
