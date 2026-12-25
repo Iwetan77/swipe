@@ -300,9 +300,9 @@
   grid-template-areas:
     "head tape"
     "total tape"
-    "balance tape"
     "setup tape"
-    "chart tape";
+    "chart tape"
+    "move tape";
   grid-template-rows: auto auto auto auto 1fr;
   column-gap: 40px;
   row-gap: 24px;
@@ -314,8 +314,8 @@
   grid-template-areas:
     "head tape"
     "total tape"
-    "balance tape"
-    "chart tape";
+    "chart tape"
+    "move tape";
   grid-template-rows: auto auto auto 1fr;
 }
 
@@ -362,47 +362,6 @@
 
 .ov .rcard-denom .odo-sep {
   margin: 0 -0.02em;
-}
-
-/* What the shop has right now, with the two things to do with it. */
-.ov-balance {
-  grid-area: balance;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 14px 24px;
-  padding: 18px 22px 20px;
-  border: var(--outline);
-  border-radius: var(--radius-card);
-  background: var(--white);
-}
-
-.ov-balance h2 {
-  font-family: var(--sans);
-  font-size: 16px;
-  font-weight: 700;
-  letter-spacing: 0;
-}
-
-.ov-balance-sum {
-  display: flex;
-  margin-top: 6px;
-  font-family: var(--display);
-  font-size: clamp(44px, 5vw, 60px);
-  font-weight: 800;
-  line-height: 1;
-  letter-spacing: -0.035em;
-  white-space: nowrap;
-}
-
-.ov-balance-wait {
-  opacity: 0.18;
-}
-
-.ov-balance-do {
-  display: flex;
-  gap: 12px;
 }
 
 .ov-stats {
@@ -698,6 +657,94 @@
   }
 }
 
+/* ---------- Money out, money in ---------- */
+
+.ov-move {
+  grid-area: move;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.ov-move h2 {
+  grid-column: 1 / -1;
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+}
+
+/* Gold takes it out, green puts it in. The same in light and dark. */
+.ov-move-to {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  padding: 18px 20px 20px;
+  border: var(--outline);
+  border-radius: var(--radius-card);
+  background: var(--gold);
+  color: var(--night);
+  box-shadow: var(--lip);
+  text-decoration: none;
+  touch-action: manipulation;
+  transition:
+    transform 90ms var(--ease-out),
+    box-shadow 90ms var(--ease-out);
+}
+
+.ov-move-to[data-way="in"] {
+  background: #0b7a45;
+  color: var(--on-night);
+}
+
+.ov-move-to:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--lip-ink);
+}
+
+.ov-move-to strong {
+  font-family: var(--display);
+  font-size: clamp(22px, 2.4vw, 30px);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  word-spacing: 0.08em;
+}
+
+.ov-move-to > span:last-child {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.ov-move-icon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin-bottom: 26px;
+  border: 2.5px solid #16120e;
+  border-radius: 50%;
+  background: #fffdf9;
+  color: #16120e;
+  transition: transform 180ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ov-move-to[data-way="out"]:hover .ov-move-icon {
+    transform: translateX(6px);
+  }
+
+  .ov-move-to[data-way="in"]:hover .ov-move-icon {
+    transform: translateY(-4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ov-move-icon {
+    transition: none;
+  }
+}
+
 /* ---------- The live tape ---------- */
 
 .tape {
@@ -898,16 +945,15 @@
 }
 
 @media (max-width: 999px) {
-  /* The balance comes first here, so it and the day's total both show before any scrolling. */
   .ov {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas:
       "head"
-      "balance"
       "total"
       "setup"
       "tape"
-      "chart";
+      "chart"
+      "move";
     grid-template-rows: none;
   }
 
@@ -915,10 +961,10 @@
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas:
       "head"
-      "balance"
       "total"
       "tape"
-      "chart";
+      "chart"
+      "move";
     grid-template-rows: none;
   }
 
@@ -936,17 +982,6 @@
 }
 
 @media (max-width: 520px) {
-  .ov-balance-do {
-    flex: 1 1 100%;
-    gap: 10px;
-  }
-
-  .ov-balance-do .btn {
-    flex: 1;
-    padding-inline: 10px;
-    white-space: nowrap;
-  }
-
   .ov-stats {
     gap: 6px;
   }
@@ -1246,8 +1281,16 @@
 
 /* On the smallest phones three boxes abreast are too tight, so each becomes a line. */
 @media (max-width: 359px) {
-  .ov-balance-do .btn svg {
-    display: none;
+  .ov-move {
+    gap: 10px;
+  }
+
+  .ov-move-to {
+    padding: 14px 12px 16px;
+  }
+
+  .ov-move-to strong {
+    font-size: 21px;
   }
 
   .ov-stats {

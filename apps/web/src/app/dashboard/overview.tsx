@@ -8,7 +8,7 @@ import { DayChart } from '@/components/day-chart'
 import { useShopBusiness } from '@/components/shell'
 import { Tape } from '@/components/tape'
 import { type Arrival, api, type Intent, type Summary } from '@/lib/api'
-import { ago, dollars, hourName, units } from '@/lib/format'
+import { ago, hourName, units } from '@/lib/format'
 import { useEvents } from '@/lib/session'
 
 /**
@@ -21,7 +21,6 @@ export function Overview() {
   const [intents, setIntents] = useState<Intent[]>([])
   const [arrivals, setArrivals] = useState<Arrival[]>([])
   const [connected, setConnected] = useState(true)
-  const [balance, setBalance] = useState<string | null>(null)
   const [fresh, setFresh] = useState<Set<string>>(new Set())
   const seen = useRef<Set<string> | null>(null)
   const [, setNow] = useState(0)
@@ -60,17 +59,6 @@ export function Overview() {
     useCallback(() => void tick(), [tick]),
     true,
   )
-
-  // Read again whenever a payment or money from another chain lands, so it rolls with the total.
-  const paid = summary?.all_time.count
-  const came = arrivals.map((a) => a.status).join()
-  // biome-ignore lint/correctness/useExhaustiveDependencies: what landed is why it is read again
-  useEffect(() => {
-    api<{ amount: string }>(`/v1/accounts/${business.account}/balance`).then(
-      (b) => setBalance(b.amount),
-      () => {},
-    )
-  }, [business.account, paid, came])
 
   const date = new Date().toLocaleDateString('en-GB', {
     weekday: 'long',
@@ -151,28 +139,6 @@ export function Overview() {
         </RechargeCard>
       </div>
 
-      <section className="ov-balance" aria-labelledby="balance-h">
-        <div>
-          <h2 id="balance-h">In your account</h2>
-          <p className="ov-balance-sum" aria-busy={balance === null}>
-            <span>$</span>
-            {balance === null ? (
-              <span className="ov-balance-wait">0.00</span>
-            ) : (
-              <Odometer value={dollars(balance)} />
-            )}
-          </p>
-        </div>
-        <div className="ov-balance-do">
-          <Link href="/dashboard/send" className="btn btn-primary">
-            <Icon name="arrow" size={18} /> Withdraw
-          </Link>
-          <Link href="/dashboard/add-money" className="btn btn-quiet">
-            <Icon name="plus" size={18} /> Add money
-          </Link>
-        </div>
-      </section>
-
       {next ? (
         <section className="setup" aria-label="Get set up">
           <p>
@@ -204,6 +170,24 @@ export function Overview() {
       ) : null}
 
       <DayChart summary={summary} />
+
+      <section className="ov-move" aria-labelledby="move-h">
+        <h2 id="move-h">Move money</h2>
+        <Link href="/dashboard/send" className="ov-move-to" data-way="out">
+          <span className="ov-move-icon" aria-hidden="true">
+            <Icon name="arrow" size={26} />
+          </span>
+          <strong>Withdraw</strong>
+          <span>To a bank or a wallet</span>
+        </Link>
+        <Link href="/dashboard/add-money" className="ov-move-to" data-way="in">
+          <span className="ov-move-icon" aria-hidden="true">
+            <Icon name="plus" size={26} />
+          </span>
+          <strong>Add money</strong>
+          <span>From crypto or naira</span>
+        </Link>
+      </section>
 
       <Tape intents={intents} arrivals={arrivals} fresh={fresh} connected={connected} />
     </div>
