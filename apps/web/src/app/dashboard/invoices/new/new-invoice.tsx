@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation'
 import { useId, useMemo, useRef, useState } from 'react'
 import { PageHead } from '@/components/shell'
 import { api, type Invoice, SwipeApiError } from '@/lib/api'
+import { useAttempt } from '@/lib/attempt'
 import { typedAmount, units } from '@/lib/format'
 
 type Line = { key: number; description: string; quantity: string; unit: string }
@@ -39,8 +40,7 @@ export function NewInvoice() {
   const [memo, setMemo] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  // One key per attempt: a double tap or a retry after a timeout makes one invoice, not two.
-  const attempt = useRef(crypto.randomUUID())
+  const attempt = useAttempt()
 
   // The total of every line, or null while any line isn't a number yet.
   const total = useMemo(() => {
@@ -63,28 +63,28 @@ export function NewInvoice() {
     if (!ready || busy) return
     setBusy(true)
     setError(null)
+    const json = {
+      customer: { name: customer.trim(), ...(email.trim() ? { email: email.trim() } : {}) },
+      lines: lines.map((l) => ({
+        description: l.description.trim(),
+        quantity: Number(l.quantity),
+        unit_amount: l.unit.trim(),
+      })),
+      asset,
+      due_date: due,
+      ...(memo.trim() ? { memo: memo.trim() } : {}),
+    }
     try {
       const inv = await api<Invoice>('/v1/invoices', {
         method: 'POST',
-        headers: { 'idempotency-key': attempt.current },
-        json: {
-          customer: { name: customer.trim(), ...(email.trim() ? { email: email.trim() } : {}) },
-          lines: lines.map((l) => ({
-            description: l.description.trim(),
-            quantity: Number(l.quantity),
-            unit_amount: l.unit.trim(),
-          })),
-          asset,
-          due_date: due,
-          ...(memo.trim() ? { memo: memo.trim() } : {}),
-        },
+        headers: { 'idempotency-key': attempt.keyFor(json) },
+        json,
       })
       router.push(`/dashboard/invoices/${inv.id}`)
     } catch (err) {
       setError(
         err instanceof SwipeApiError ? err.message : 'Could not send the invoice. Try again.',
       )
-      attempt.current = crypto.randomUUID()
       setBusy(false)
     }
   }

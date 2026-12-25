@@ -3,17 +3,18 @@
 import { Icon } from '@swipe/ui'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useId, useRef, useState } from 'react'
+import { useId, useState } from 'react'
 import { goodAmount } from '@/components/amount-field'
 import { PageHead } from '@/components/shell'
 import { api, type Intent, type PaymentLink, SwipeApiError } from '@/lib/api'
+import { useAttempt } from '@/lib/attempt'
 import { sign, typedAmount } from '@/lib/format'
 import '@/components/send-money.css'
 
 export function NewLink() {
   const id = useId()
   const router = useRouter()
-  const attempt = useRef(crypto.randomUUID())
+  const attempt = useAttempt()
   const [title, setTitle] = useState('')
   const [fixed, setFixed] = useState(true)
   const [amount, setAmount] = useState('')
@@ -29,22 +30,22 @@ export function NewLink() {
     if (!ready || busy) return
     setBusy(true)
     setError(null)
+    const json = {
+      title: title.trim(),
+      asset,
+      ask_name: askName,
+      ...(fixed ? { amount } : {}),
+      ...(note.trim() ? { note: note.trim() } : {}),
+    }
     try {
       const link = await api<PaymentLink>('/v1/links', {
         method: 'POST',
-        headers: { 'idempotency-key': attempt.current },
-        json: {
-          title: title.trim(),
-          asset,
-          ask_name: askName,
-          ...(fixed ? { amount } : {}),
-          ...(note.trim() ? { note: note.trim() } : {}),
-        },
+        headers: { 'idempotency-key': attempt.keyFor(json) },
+        json,
       })
       router.push(`/dashboard/links/${link.id}`)
     } catch (err) {
       setError(err instanceof SwipeApiError ? err.message : 'Could not make the link. Try again.')
-      attempt.current = crypto.randomUUID()
       setBusy(false)
     }
   }

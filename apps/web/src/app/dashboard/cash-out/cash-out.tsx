@@ -2,10 +2,12 @@
 
 import { Icon } from '@swipe/ui'
 import Link from 'next/link'
-import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useState } from 'react'
 import { PageHead } from '@/components/shell'
 import { api, type CashOut, type CashOutQuote, SwipeApiError } from '@/lib/api'
+import { useAttempt } from '@/lib/attempt'
 import { dollars, typedAmount } from '@/lib/format'
+import { untilLoaded, useKeepAsking } from '@/lib/until-loaded'
 
 const naira = (s: string) =>
   `₦${Number(s).toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
@@ -35,19 +37,32 @@ export function CashOutPage() {
   const [quote, setQuote] = useState<CashOutQuote | { error: string } | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const attempt = useRef(crypto.randomUUID())
+  const attempt = useAttempt()
 
   const load = useCallback(async () => {
     const l = await api<{ data: CashOut[] }>('/v1/cash_outs').catch(() => null)
     if (l) setList(l.data)
   }, [])
   useEffect(() => {
-    void api<{ data: { code: string; name: string }[] }>('/v1/cash_outs/banks').then((b) =>
-      setBanks(b.data),
-    )
-    void api<Provider>('/v1/cash_outs/provider').then(setProvider)
+    const stop = [
+      untilLoaded(
+        () => api<{ data: { code: string; name: string }[] }>('/v1/cash_outs/banks'),
+        (b) => setBanks(b.data),
+        () => {},
+      ),
+      untilLoaded(
+        () => api<Provider>('/v1/cash_outs/provider'),
+        setProvider,
+        () => {},
+      ),
+    ]
     void load()
+    return () => {
+      for (const s of stop) s()
+    }
   }, [load])
+  const moving = list?.some((c) => c.state !== 'paid' && c.state !== 'failed')
+  useKeepAsking(load, list === null || moving === true, 5000)
 
   // Name the account holder as soon as there's a bank and 10 digits.
   useEffect(() => {
@@ -88,18 +103,20 @@ export function CashOutPage() {
     if (!ready) return
     setBusy(true)
     setError(null)
+    const json = { amount, bank_code: bank, account_number: account }
     try {
       await api<CashOut>('/v1/cash_outs', {
         method: 'POST',
-        headers: { 'idempotency-key': attempt.current },
-        json: { amount, bank_code: bank, account_number: account },
+        headers: { 'idempotency-key': attempt.keyFor(json) },
+        json,
       })
-      attempt.current = crypto.randomUUID()
+      attempt.done()
       setAmount('')
       await load()
     } catch (err) {
-      setError(errText(err, 'The cash-out did not start. Nothing moved; try again.'))
-      attempt.current = crypto.randomUUID()
+      // No answer is not a no. The same key goes with the next try, so it can't start twice.
+      setError(errText(err, 'We didn’t get an answer. Check the list below, or try again.'))
+      void load()
     } finally {
       setBusy(false)
     }
