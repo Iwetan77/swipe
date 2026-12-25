@@ -65,10 +65,12 @@ test('a customer shakes their phone to pay', async ({ browser }) => {
   await customer.getByRole('button', { name: 'Shake to pay instead' }).click()
   await expect(customer.getByText('Or shake to pay')).toBeVisible()
 
-  // A fresh page, not touched once: shake, and it is paid.
+  // A fresh page, not touched once: one shake, there and back, and it is paid.
   await customer.reload()
   await expect(customer.locator('.swipe[data-ready]')).toBeVisible()
-  await sway(customer, 25, 2500)
+  await sway(customer, 3, 1500)
+  await expect(customer.getByText('Or shake to pay')).toBeVisible()
+  await sway(customer, 25, 250)
   await expect(customer.locator('.swipe')).toHaveAttribute('data-phase', 'busy')
   await expect(customer.getByText('You can close this page.')).toBeVisible({ timeout: 240_000 })
   await expect(owner.locator('.paid-word')).toBeVisible({ timeout: 60_000 })
