@@ -18,6 +18,18 @@ export function toBaseUnits(amount: string, decimals = STELLAR_DECIMALS): bigint
   return BigInt(whole) * 10n ** BigInt(decimals) + BigInt(frac.padEnd(decimals, '0') || '0')
 }
 
+const WRITTEN = /^[$€]?\s?(\d+|\d{1,3}(?:,\d{3})+)(\.\d+)?$/
+
+/**
+ * An amount as people write it in a sheet, as a plain decimal: "$1,200.50" → "1200.50". Null when
+ * it could mean two things: "12,50" and "1.200,00" are never guessed at.
+ */
+export function readAmount(written: string): string | null {
+  const m = WRITTEN.exec(written.trim())
+  if (!m?.[1]) return null
+  return m[1].replaceAll(',', '').replace(/^0+(?=\d)/, '') + (m[2] ?? '')
+}
+
 /** 125000000n → "12.5". The shortest exact decimal; no rounding ever happens. */
 export function fromBaseUnits(units: bigint, decimals = STELLAR_DECIMALS): string {
   const negative = units < 0n

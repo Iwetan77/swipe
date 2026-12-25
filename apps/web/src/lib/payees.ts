@@ -1,4 +1,4 @@
-import { toBaseUnits } from '@swipe/sdk/money'
+import { readAmount, toBaseUnits } from '@swipe/sdk/money'
 
 /** Someone on a payout: what the owner typed, before anything is checked. */
 export interface Payee {
@@ -13,7 +13,11 @@ export const MAX_PAYEES = 60
 const ADDRESS = /^[GC][A-Z2-7]{55}$/i
 /** Long enough to be a try at an address, even one with a letter missing. */
 const NEARLY = /^[GC][A-Z0-9]{24,}$/i
-const NUMBER = /^[$€]?\s?[\d,]*\.?\d+$/
+const NUMBER = /^[$€]?\s?\d[\d.,\s]*$/
+/** Headings that name the amount, the surest first. Whole words: "Payee" is not the pay. */
+const HEADINGS = [/\bamount\b/i, /\b(salary|wages?|pay)\b/i, /\btotal\b/i]
+/** "1.200" is twelve hundred in half the world and one dollar twenty in the other half. */
+const EITHER = /^[$€]?\s?[1-9]\d{0,2}\.\d{3}$/
 
 export const isAddress = (to: string) => ADDRESS.test(to)
 
@@ -60,21 +64,29 @@ function cellsOf(line: string): string[] {
 export function readList(text: string): Payee[] {
   const rows = text.split(/\r?\n/).filter((l) => l.trim())
   let amountAt = -1
+  let columns = 0
   const first = cellsOf(rows[0] ?? '')
   if (!first.some((c) => NUMBER.test(c) || NEARLY.test(addressIn(c)))) {
-    amountAt = first.findIndex((c) => /amount|pay|salary|wage|total/i.test(c))
+    for (const h of HEADINGS) if (amountAt < 0) amountAt = first.findIndex((c) => h.test(c))
+    columns = first.length
     rows.shift()
   }
   return rows.map((row) => {
     const cells = cellsOf(row)
     const toAt = cells.findIndex((c) => NEARLY.test(addressIn(c)))
     const payAt = amountAt >= 0 ? amountAt : cells.findIndex((c, i) => i !== toAt && NUMBER.test(c))
-    // "1,200.00" without quotes comes apart at its comma. Leave it for the owner to fill in.
-    const cut = !row.includes('\t') && /^\d{3}(\.\d+)?$/.test(cells[payAt + 1] ?? '')
+    const said = cells[payAt] ?? ''
+    // "1,200.00" or "12,50" without quotes comes apart at its comma. Leave it for the owner to
+    // fill in, like any amount that could be read two ways.
+    const cut =
+      cells.length !== columns &&
+      !row.includes('\t') &&
+      /^[$€]?\s?\d+$/.test(said) &&
+      /^\d+(\.\d+)?$/.test(cells[payAt + 1] ?? '')
     return {
       ...blank(),
       to: addressIn(cells[toAt] ?? ''),
-      amount: cut ? '' : (cells[payAt] ?? '').replace(/[^\d.]/g, ''),
+      amount: cut || EITHER.test(said) ? '' : (readAmount(said) ?? ''),
       name: cells
         .filter((c, i) => c && i !== toAt && i !== payAt && !(cut && i === payAt + 1))
         .join(', ')

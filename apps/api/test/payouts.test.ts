@@ -1,7 +1,8 @@
 import { StrKey } from '@stellar/stellar-sdk'
-import type { PayoutLineResult } from '@swipe/chain'
+import { ChainRejected, type PayoutLineResult } from '@swipe/chain'
 import { describe, expect, it } from 'vitest'
 import { createApp } from '../src/app.js'
+import type { ChainPort } from '../src/chain-port.js'
 import { parseCsv } from '../src/routes/payouts.js'
 import { ACCOUNT, fakeChain, testDeps } from './helpers.js'
 
@@ -24,12 +25,14 @@ type Payout = {
 async function setup(
   results: { lines: PayoutLineResult[] } | null = null,
   code: string | null = null,
+  more: { chain?: Partial<ChainPort>; now?: () => number } = {},
 ) {
   const chain = fakeChain({
     contractWasm: async () => code,
     readPayoutResults: async () => (results ? { ledger: 9, ...results } : null),
+    ...more.chain,
   })
-  const app = createApp(testDeps(chain.chain))
+  const app = createApp(testDeps(chain.chain, more.now))
   const reg = await app.request('/v1/businesses', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
@@ -85,6 +88,17 @@ describe('payouts', () => {
     expect(error.message).toContain("Row 4: that is this business's own account.")
     const list = (await (await call('/v1/payouts')).json()) as { data: unknown[] }
     expect(list.data).toHaveLength(0)
+  })
+
+  it('never pays an amount that could mean two things', async () => {
+    const { post } = await setup()
+    for (const row of [`${ADA},"12,50"`, `${ADA},12,50`, `${ADA},1,200.00`, `${ADA};1.200,00`]) {
+      const res = await post('/v1/payouts', { csv: row })
+      expect(res.status, row).toBe(422)
+      expect(JSON.stringify(await res.json())).toContain('is not an amount like 12.50')
+    }
+    const numbered = await post('/v1/payouts', { csv: `address,amount,no\n${ADA},12,1042` })
+    expect(((await numbered.json()) as Payout).amount).toBe('12')
   })
 
   it('refuses more people than one batch can pay', async () => {
@@ -151,6 +165,55 @@ describe('payouts', () => {
     expect((await post(`/v1/payouts/${p.id}/prepare`, {})).status).toBe(409)
     const got = (await (await call(`/v1/payouts/${p.id}`)).json()) as Payout
     expect(got.status).toBe('settled')
+  })
+
+  const BOTH = {
+    lines: [
+      { index: 0, to: ADA, amount: 125_000_000n, reference: 0n, paid: true },
+      { index: 1, to: BAYO, amount: 10_000_000_000n, reference: 1n, paid: true },
+    ],
+  }
+
+  it('finds a payout that went out though nobody said so', async () => {
+    let ran = false
+    const { post, call } = await setup(BOTH, null, {
+      chain: { findPayout: async () => (ran ? { hash: TX } : null) },
+    })
+    const p = (await (await post('/v1/payouts', { csv: CSV })).json()) as Payout
+    await post(`/v1/payouts/${p.id}/prepare`, {})
+    const get = async () => (await (await call(`/v1/payouts/${p.id}`)).json()) as Payout
+    expect((await get()).status).toBe('draft')
+    ran = true
+    expect(await get()).toMatchObject({ status: 'settled', paid_count: 2 })
+  })
+
+  it('says so when a payout already went out, and never gives it to be signed again', async () => {
+    const { post, call } = await setup(BOTH, null, {
+      chain: {
+        findPayout: async () => ({ hash: TX }),
+        preparePayout: async () => {
+          throw new ChainRejected('HostError: Error(Contract, #1)')
+        },
+      },
+    })
+    const p = (await (await post('/v1/payouts', { csv: CSV })).json()) as Payout
+    const res = await post(`/v1/payouts/${p.id}/prepare`, {})
+    expect(res.status).toBe(409)
+    expect(JSON.stringify(await res.json())).toContain('already went out')
+    const got = (await (await call(`/v1/payouts/${p.id}`)).json()) as Payout
+    expect(got.status).toBe('settled')
+  })
+
+  it('goes back to draft once a sent payout can no longer land', async () => {
+    const clock = { now: Date.UTC(2027, 0, 15) }
+    const { post, call } = await setup(null, null, { now: () => clock.now })
+    const p = (await (await post('/v1/payouts', { csv: CSV })).json()) as Payout
+    await post(`/v1/payouts/${p.id}/sent`, { tx: TX })
+    const status = async () => ((await (await call(`/v1/payouts/${p.id}`)).json()) as Payout).status
+    clock.now += 5 * 60_000
+    expect(await status()).toBe('sent')
+    clock.now += 6 * 60_000
+    expect(await status()).toBe('draft')
   })
 
   it('goes back to draft when the transaction paid nobody in this batch', async () => {

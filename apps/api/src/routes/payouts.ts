@@ -1,6 +1,6 @@
 import { StrKey } from '@stellar/stellar-sdk'
-import { MAX_PAYOUT_LINES } from '@swipe/chain'
-import { fromBaseUnits, toBaseUnits } from '@swipe/sdk'
+import { alreadyRun, ChainRejected, MAX_PAYOUT_LINES } from '@swipe/chain'
+import { fromBaseUnits, readAmount, toBaseUnits } from '@swipe/sdk'
 import { and, desc, eq, sql } from 'drizzle-orm'
 import { Hono } from 'hono'
 import { z } from 'zod'
@@ -10,6 +10,7 @@ import type { Deps, Env } from '../context.js'
 import { isUniqueViolation, type PayoutLineRow, payouts } from '../db/index.js'
 import { ApiError } from '../errors.js'
 import { newId, sha256 } from '../ids.js'
+import { refusal } from './checkout.js'
 import { stableJson, TOKENS } from './intents.js'
 
 /*
@@ -41,12 +42,17 @@ const Sent = z.object({ tx: z.string().regex(/^[0-9a-f]{64}$/, 'tx must be a tra
 
 type PayoutRow = typeof payouts.$inferSelect
 
+/** Longer than an owner's approval stays good: after this, one that hasn't landed never will. */
+const SIGNED_MS = 10 * 60_000
+
 /** Split CSV text into rows of cells. Handles quoted cells ("Ada, Lagos") and blank lines. */
 export function parseCsv(text: string): { row: number; cells: string[] }[] {
   const out: { row: number; cells: string[] }[] = []
   text.split(/\r?\n/).forEach((raw, i) => {
     if (!raw.trim()) return
     const cells: string[] = []
+    // One separator per line: a sheet with ; between its columns has commas inside its numbers.
+    const between = ['\t', ';', ','].find((d) => raw.includes(d))
     let cell = ''
     let quoted = false
     for (let j = 0; j < raw.length; j++) {
@@ -58,7 +64,7 @@ export function parseCsv(text: string): { row: number; cells: string[] }[] {
         } else if (ch === '"') quoted = false
         else cell += ch
       } else if (ch === '"') quoted = true
-      else if (ch === ',' || ch === ';' || ch === '\t') {
+      else if (ch === between) {
         cells.push(cell.trim())
         cell = ''
       } else cell += ch
@@ -95,7 +101,7 @@ export function checkLines(
     }
     let units: bigint
     try {
-      units = toBaseUnits(l.amount.replace(/^\$|,/g, ''))
+      units = toBaseUnits(readAmount(l.amount) ?? '')
     } catch {
       problems.push(`${at}: "${l.amount}" is not an amount like 12.50.`)
       continue
@@ -128,16 +134,25 @@ export function checkLines(
 function csvLines(csv: string) {
   const rows = parseCsv(csv)
   const first = rows[0]
+  let columns = 0
   if (first && !isPayee(first.cells[0]?.toUpperCase() ?? '')) {
     const head = first.cells.join(' ').toLowerCase()
-    if (/address|wallet|account|to\b|amount|name/.test(head)) rows.shift()
+    if (/address|wallet|account|to\b|amount|name/.test(head)) {
+      rows.shift()
+      columns = first.cells.length
+    }
   }
-  return rows.map(({ row, cells }) => ({
-    row,
-    to: cells[0] ?? '',
-    amount: cells[1] ?? '',
-    label: cells.slice(2).join(', ') || undefined,
-  }))
+  return rows.map(({ row, cells }) => {
+    const [to = '', amount = '', next = ''] = cells
+    // "1,200.00" or "12,50" without quotes comes apart at its comma. Say so; never pay the "1".
+    const cut = cells.length !== columns && /^\$?\d+$/.test(amount) && /^\d+(\.\d+)?$/.test(next)
+    return {
+      row,
+      to,
+      amount: cut ? `${amount}, ${next}` : amount,
+      label: cells.slice(2).join(', ') || undefined,
+    }
+  })
 }
 
 const iso = (ms: number | null) => (ms === null ? null : new Date(ms).toISOString())
@@ -193,18 +208,54 @@ export function payoutRoutes(deps: Deps) {
   }
 
   /**
+   * A payout the owner was given to sign, that nobody has reported sent. The page may have closed
+   * or the network gone quiet after it went out, so the chain is asked before it is called unsent:
+   * an owner who believes it never went would pay everyone again.
+   */
+  const recover = async (row: PayoutRow, account: string, sure = false): Promise<PayoutRow> => {
+    if (row.status !== 'draft' || !(sure || row.preparedAt !== null)) return row
+    const since = row.preparedAt ?? row.createdAt
+    let ran: { hash: string | null } | null
+    try {
+      ran = await deps.chain.findPayout(account, BigInt(row.batch), since)
+    } catch {
+      return row
+    }
+    if (!ran && deps.now() - since > SIGNED_MS) {
+      // The approval has run out and nothing went: it is unsent for certain, so stop asking.
+      await deps.db.update(payouts).set({ preparedAt: null }).where(eq(payouts.id, row.id))
+      return { ...row, preparedAt: null }
+    }
+    if (!ran?.hash) return row
+    const sent = { status: 'sent' as const, txHash: ran.hash, sentAt: deps.now() }
+    await deps.db.update(payouts).set(sent).where(eq(payouts.id, row.id))
+    return { ...row, ...sent }
+  }
+
+  /**
    * A sent payout whose results aren't in yet: read them from the chain. Every line in the batch
    * must have its event; a transaction that failed, or wasn't this batch, leaves the payout
    * sent with nothing paid, and the owner can try again.
    */
-  const settle = async (row: PayoutRow, account: string): Promise<PayoutRow> => {
+  const settle = async (given: PayoutRow, account: string): Promise<PayoutRow> => {
+    const row = await recover(given, account)
     if (row.status !== 'sent' || !row.txHash) return row
     const read = await deps.chain.readPayoutResults(row.txHash, account, BigInt(row.batch))
-    if (!read) return row
+    // The network has never heard of it, long after it could still land: it didn't go.
+    const lost =
+      !read &&
+      deps.now() - (row.sentAt ?? 0) > SIGNED_MS &&
+      !(await deps.chain.findPayout(account, BigInt(row.batch), row.createdAt).catch(() => true))
+    if (!read && !lost) return row
     const lines = JSON.parse(row.lines) as PayoutLineRow[]
-    if (read.lines.length !== lines.length) {
+    if (!read || read.lines.length !== lines.length) {
       // Not this batch, or it failed as a whole: nobody was paid. Back to draft to sign again.
-      const back = { status: 'draft' as const, txHash: null, sentAt: null }
+      const back = {
+        status: 'draft' as const,
+        txHash: null,
+        sentAt: null,
+        preparedAt: null,
+      }
       await deps.db.update(payouts).set(back).where(eq(payouts.id, row.id))
       return { ...row, ...back }
     }
@@ -274,6 +325,7 @@ export function payoutRoutes(deps: Deps) {
         createdAt: deps.now(),
         sentAt: null,
         settledAt: null,
+        preparedAt: null,
       }
       try {
         await deps.db.insert(payouts).values(row)
@@ -324,12 +376,27 @@ export function payoutRoutes(deps: Deps) {
         `There is no account at the address on line ${at.join(', ')}. Money sent there would be lost. Make the payout again without it.`,
       )
     }
-    const call = await deps.chain.preparePayout(
-      business.account,
-      BigInt(row.batch),
-      row.token,
-      lines.map((l, i) => ({ to: l.to, amount: BigInt(l.amount_units), reference: BigInt(i) })),
-    )
+    let call: Awaited<ReturnType<typeof deps.chain.preparePayout>>
+    try {
+      call = await deps.chain.preparePayout(
+        business.account,
+        BigInt(row.batch),
+        row.token,
+        lines.map((l, i) => ({ to: l.to, amount: BigInt(l.amount_units), reference: BigInt(i) })),
+      )
+    } catch (err) {
+      if (alreadyRun(err)) {
+        await settle(await recover(row, business.account, true), business.account)
+        throw new ApiError(
+          409,
+          'already_sent',
+          'This payout already went out. Don’t make it again.',
+        )
+      }
+      if (err instanceof ChainRejected) throw new ApiError(422, 'refused', refusal(err.message))
+      throw err
+    }
+    await deps.db.update(payouts).set({ preparedAt: deps.now() }).where(eq(payouts.id, row.id))
     return c.json({ func: call.func, auth: call.auth, latest_ledger: call.latestLedger })
   })
 

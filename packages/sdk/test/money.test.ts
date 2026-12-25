@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatDollars, fromBaseUnits, toBaseUnits } from '../src/money.js'
+import { formatDollars, fromBaseUnits, readAmount, toBaseUnits } from '../src/money.js'
 
 describe('money', () => {
   it('parses decimals into integer base units', () => {
@@ -23,5 +23,21 @@ describe('money', () => {
     expect(formatDollars(125_000_000n)).toBe('$12.50')
     expect(formatDollars(0n)).toBe('$0.00')
     expect(formatDollars(-10_000_000n)).toBe('-$1.00')
+  })
+})
+
+describe('readAmount', () => {
+  it('reads amounts as people write them, and never guesses', () => {
+    const read = (...a: string[]) => a.map(readAmount)
+    expect(read('12.50', '$1,200.50', '1,200', '1000', '$ 5')).toEqual([
+      '12.50',
+      '1200.50',
+      '1200',
+      '1000',
+      '5',
+    ])
+    expect(read('12,50', '1.200,00', '1,20,000', '', '-5', '5 dollars')).toEqual(
+      Array(6).fill(null),
+    )
   })
 })
