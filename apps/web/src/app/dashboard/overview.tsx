@@ -6,6 +6,7 @@ import { type CSSProperties, useCallback, useEffect, useRef, useState } from 're
 import { RechargeCard, wideness } from '@/components/card'
 import { CopyValue } from '@/components/copy'
 import { DayChart } from '@/components/day-chart'
+import { Landed } from '@/components/landed'
 import { useShopBusiness } from '@/components/shell'
 import { Tape } from '@/components/tape'
 import { type Arrival, api, type Intent, type Summary } from '@/lib/api'
@@ -173,14 +174,13 @@ export function Overview() {
       <DayChart summary={summary} />
 
       <section className="ov-account" aria-labelledby="account-h">
-        <h2 id="account-h">Where the money lands</h2>
-        <CopyValue label="Your Swipe account" value={business.account} />
+        <h2 id="account-h">Your money lands here</h2>
         <p className="ov-account-note">
           <span className="dot-ok" aria-hidden="true" />
-          {business.activated
-            ? 'Swipe can issue invoices for this account. It cannot move your money.'
-            : 'Swipe cannot issue invoices yet. Finish setting up.'}
+          Every payment goes straight into this account.
         </p>
+        <Landed at={summary.last_paid_at} />
+        <CopyValue label="Your Swipe account" value={business.account} />
         <div className="ov-account-do">
           <Link href="/dashboard/send" className="btn btn-primary btn-small">
             <Icon name="arrow" size={18} /> Withdraw
