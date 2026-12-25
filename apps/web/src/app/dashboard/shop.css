@@ -292,12 +292,6 @@
   font-weight: 700;
 }
 
-.ov-account-do {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-
 /* ---------- Today ---------- */
 
 .ov {
@@ -306,13 +300,23 @@
   grid-template-areas:
     "head tape"
     "total tape"
+    "balance tape"
     "setup tape"
-    "chart tape"
-    "account tape";
+    "chart tape";
   grid-template-rows: auto auto auto auto 1fr;
   column-gap: 40px;
   row-gap: 24px;
   align-items: start;
+}
+
+/* Once a shop is set up, that row is gone, and its gap with it. */
+.ov:not(:has(.setup)) {
+  grid-template-areas:
+    "head tape"
+    "total tape"
+    "balance tape"
+    "chart tape";
+  grid-template-rows: auto auto auto 1fr;
 }
 
 .ov-head {
@@ -358,6 +362,47 @@
 
 .ov .rcard-denom .odo-sep {
   margin: 0 -0.02em;
+}
+
+/* What the shop has right now, with the two things to do with it. */
+.ov-balance {
+  grid-area: balance;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px 24px;
+  padding: 18px 22px 20px;
+  border: var(--outline);
+  border-radius: var(--radius-card);
+  background: var(--white);
+}
+
+.ov-balance h2 {
+  font-family: var(--sans);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+.ov-balance-sum {
+  display: flex;
+  margin-top: 6px;
+  font-family: var(--display);
+  font-size: clamp(44px, 5vw, 60px);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.035em;
+  white-space: nowrap;
+}
+
+.ov-balance-wait {
+  opacity: 0.18;
+}
+
+.ov-balance-do {
+  display: flex;
+  gap: 12px;
 }
 
 .ov-stats {
@@ -653,31 +698,6 @@
   }
 }
 
-/* ---------- Where the money lands ---------- */
-
-.ov-account {
-  grid-area: account;
-  display: grid;
-  gap: 12px;
-  padding: 20px 22px;
-  border: var(--outline);
-  border-radius: var(--radius-card);
-  background: var(--white);
-}
-
-.ov-account h2 {
-  font-size: 22px;
-  font-weight: 800;
-  letter-spacing: -0.025em;
-}
-
-.ov-account-note {
-  display: flex;
-  gap: 10px;
-  color: var(--ink-2);
-  font-size: 15px;
-}
-
 /* ---------- The live tape ---------- */
 
 .tape {
@@ -878,15 +898,27 @@
 }
 
 @media (max-width: 999px) {
+  /* The balance comes first here, so it and the day's total both show before any scrolling. */
   .ov {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas:
       "head"
+      "balance"
       "total"
       "setup"
       "tape"
-      "chart"
-      "account";
+      "chart";
+    grid-template-rows: none;
+  }
+
+  .ov:not(:has(.setup)) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "head"
+      "balance"
+      "total"
+      "tape"
+      "chart";
     grid-template-rows: none;
   }
 
@@ -904,6 +936,17 @@
 }
 
 @media (max-width: 520px) {
+  .ov-balance-do {
+    flex: 1 1 100%;
+    gap: 10px;
+  }
+
+  .ov-balance-do .btn {
+    flex: 1;
+    padding-inline: 10px;
+    white-space: nowrap;
+  }
+
   .ov-stats {
     gap: 6px;
   }
