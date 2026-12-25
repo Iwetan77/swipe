@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from 'react'
 import { PayLoading, PayNotice } from '@/components/pay-sheet'
-import { api, type PayLinkView, SwipeApiError } from '@/lib/api'
+import { api, type PayLinkView } from '@/lib/api'
 import { dollars } from '@/lib/format'
+import { untilLoaded } from '@/lib/until-loaded'
 import { Checkout } from '../../pay/[id]/checkout'
 import '../../pay/pay.css'
 
@@ -15,13 +16,15 @@ export function PayForSomeone({ link }: { link: string }) {
   const [view, setView] = useState<PayLinkView | null>(null)
   const [missing, setMissing] = useState(false)
 
-  useEffect(() => {
-    api<PayLinkView>(`/v1/pay_links/${link}`)
-      .then(setView)
-      .catch((err) => {
-        if (err instanceof SwipeApiError && err.status === 404) setMissing(true)
-      })
-  }, [link])
+  useEffect(
+    () =>
+      untilLoaded(
+        () => api<PayLinkView>(`/v1/pay_links/${link}`),
+        setView,
+        () => setMissing(true),
+      ),
+    [link],
+  )
 
   if (view?.checkout)
     return <Checkout id={view.checkout} askedBy={{ name: view.from_name, note: view.note }} />

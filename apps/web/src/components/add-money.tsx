@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useId, useState } from 'react'
 import { api, type Coin, type Coins, SwipeApiError, type Topup } from '@/lib/api'
 import { clock, dollars, grouped, isTestnet } from '@/lib/format'
+import { untilLoaded } from '@/lib/until-loaded'
 import { CoinLogo } from './coin-logo'
 import { CoinPicker } from './coin-picker'
 import { CopyValue } from './copy'
@@ -72,11 +73,13 @@ export function AddMoney({
       () => setError('The list of coins did not load. Check your connection and reload.'),
     )
     const open = remember.get(account)
-    if (open)
-      api<Topup>(`/v1/topups/${open}`).then(
-        (t) => (over(t) ? remember.set(account, null) : setTopup(t)),
-        () => remember.set(account, null),
-      )
+    if (!open) return
+    const forget = () => remember.set(account, null)
+    return untilLoaded(
+      () => api<Topup>(`/v1/topups/${open}`),
+      (t) => (over(t) ? forget() : setTopup(t)),
+      forget,
+    )
   }, [account, naira])
 
   const ref = topup?.id

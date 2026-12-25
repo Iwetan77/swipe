@@ -6,28 +6,11 @@ import { CoinPicker } from '@/components/coin-picker'
 import { SendCoin } from '@/components/send-coin'
 import { api, type Coin, type Coins, type CryptoPayment, SwipeApiError } from '@/lib/api'
 import { clock, grouped } from '@/lib/format'
+import { startedCrypto } from '@/lib/started'
 
 /** The coins are on their way, or were: the customer must not pay this charge a second way. */
 export const cryptoSent = (p: CryptoPayment | null) =>
   p !== null && ['arriving', 'settling', 'settled', 'returning'].includes(p.status)
-
-/** People leave to send the coins and come back, so the payment they started is kept. */
-const key = (id: string) => `swipe.crypto.${id}`
-export const startedCrypto = {
-  get: (id: string) => {
-    try {
-      return localStorage.getItem(key(id))
-    } catch {
-      return null
-    }
-  },
-  set: (id: string, payment: string | null) => {
-    try {
-      if (payment) localStorage.setItem(key(id), payment)
-      else localStorage.removeItem(key(id))
-    } catch {}
-  },
-}
 
 /** "about a minute", "about 12 minutes". */
 const usually = (seconds: number) => {

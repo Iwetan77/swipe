@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { CopyValue } from '@/components/copy'
 import { api, type NairaPayment, SwipeApiError } from '@/lib/api'
 import { clock, dollars } from '@/lib/format'
+import { startedNaira } from '@/lib/started'
 
 /** The bank has the money, or had it: the customer must not pay this charge a second way. */
 export const nairaSent = (n: NairaPayment | null) =>
@@ -51,7 +52,9 @@ export function PayNaira({
     setBusy(true)
     setError(null)
     try {
-      onChange(await api<NairaPayment>(path, { method: 'POST', json: {} }))
+      const now = await api<NairaPayment>(path, { method: 'POST', json: {} })
+      startedNaira.set(id, now.id)
+      onChange(now)
     } catch (err) {
       setError(err instanceof SwipeApiError ? err.message : 'Something went wrong. Try again.')
     } finally {

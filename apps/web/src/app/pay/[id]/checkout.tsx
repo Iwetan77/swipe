@@ -21,9 +21,11 @@ import {
 import { NotChecked } from '@/lib/focus'
 import { dollars, grouped, isTestnet, shortAddress, sign, txUrl } from '@/lib/format'
 import { type HostApp, hostApp, tellHost } from '@/lib/host-app'
+import { startedCrypto, startedNaira } from '@/lib/started'
+import { untilLoaded } from '@/lib/until-loaded'
 import { connectSaved, createWallet, savedWallet, signPayment, type Wallet } from '@/lib/wallet'
 import { AskSomeone, InvoiceDetails } from './invoice-parts'
-import { cryptoSent, PayCrypto, startedCrypto } from './pay-crypto'
+import { cryptoSent, PayCrypto } from './pay-crypto'
 import { nairaSent, PayNaira } from './pay-naira'
 import '../pay.css'
 
@@ -84,12 +86,14 @@ export function Checkout({
     setHasWallet(savedWallet()?.contractId ?? null)
   }, [load])
 
-  // Keep looking while the card is open: a wallet payment can land at any moment.
+  // Keep looking while the card is open: a wallet payment can land at any moment, even one sent
+  // just before the time ran out. And one dropped request must not leave the page loading forever.
+  const status = missing ? 'missing' : (view?.status ?? 'loading')
   useEffect(() => {
-    if (view?.status !== 'requires_payment') return
-    const t = setInterval(load, phase === 'busy' ? 1500 : 4000)
+    if (!['loading', 'requires_payment', 'expired'].includes(status)) return
+    const t = setInterval(load, phase === 'busy' ? 1500 : status === 'expired' ? 10_000 : 4000)
     return () => clearInterval(t)
-  }, [view, phase, load])
+  }, [status, phase, load])
 
   useEffect(() => {
     if (view?.status === 'paid') setPhase('done')
@@ -101,13 +105,31 @@ export function Checkout({
   useEffect(() => {
     const started = startedCrypto.get(id)
     if (!started) return
-    api<CryptoPayment>(`/v1/crypto/${started}`).then(
+    const forget = () => startedCrypto.set(id, null)
+    return untilLoaded(
+      () => api<CryptoPayment>(`/v1/crypto/${started}`),
       (p) => {
-        if (p.status === 'expired') return startedCrypto.set(id, null)
+        if (p.status === 'expired') return forget()
         setCrypto(p)
         setWay('crypto')
       },
-      () => startedCrypto.set(id, null),
+      forget,
+    )
+  }, [id])
+
+  // The same for naira, which they send from their bank's app.
+  useEffect(() => {
+    const started = startedNaira.get(id)
+    if (!started) return
+    const forget = () => startedNaira.set(id, null)
+    return untilLoaded(
+      () => api<NairaPayment>(`/v1/naira/${started}`),
+      (n) => {
+        if (n.status === 'expired' || n.status === 'failed') return forget()
+        setNaira(n)
+        setWay('naira')
+      },
+      forget,
     )
   }, [id])
 
