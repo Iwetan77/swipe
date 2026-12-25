@@ -31,6 +31,8 @@ export interface PaymentIntent {
   paid_tx: string | null
   paid_via: 'registry' | 'transfer' | null
   payer: string | null
+  /** How much of it has gone back to the customer. */
+  amount_refunded: string
   success_url: string | null
   cancel_url: string | null
   /** Your own labels, as you sent them. */
@@ -42,6 +44,28 @@ export interface PaymentIntent {
   naira?: { status: string; live: boolean; ngn: string; rate: string } | null
   /** On one payment (not in lists): the coin the customer sent, when they paid with crypto. */
   crypto?: { status: string; live: boolean; sent: string; symbol: string; chain: string } | null
+}
+
+/** Money going back to a customer. Your app asks for it; the business's owner sends it. */
+export interface Refund {
+  id: string
+  object: 'refund'
+  payment_intent: string
+  /** The extra payment it returns (its event_id); null when it returns the charge's own. */
+  payment: string | null
+  status: 'requested' | 'sending' | 'refunded' | 'canceled'
+  amount: string
+  amount_units: string
+  asset: 'USDC' | 'EURC'
+  reason: string | null
+  to: string | null
+  /** Why the last try didn't go through. */
+  problem: string | null
+  tx: string | null
+  /** Where the owner approves it. */
+  dashboard_url: string
+  created_at: string
+  refunded_at: string | null
 }
 
 /** How checkout looks, so it matches the app your customer came from. */
@@ -487,6 +511,32 @@ export class Swipe {
         await new Promise((r) => setTimeout(r, everyMs))
       }
     },
+  }
+
+  /**
+   * Refunds. Asking moves nothing: the money is in the business's own account, so its owner sends
+   * it back with a swipe on their dashboard. Then your webhook hears `refund.sent`.
+   */
+  readonly refunds = {
+    create: (
+      body: {
+        payment_intent: string
+        /** Leave it out for all that's left. */
+        amount?: string
+        /** An extra payment to return instead: its `event_id` from `paymentIntents.payments`. */
+        payment?: string
+        /** Shown to the owner, and kept with the payment. */
+        reason?: string
+      },
+      opts: { idempotencyKey: string },
+    ) => this.call<Refund>('POST', '/v1/refunds', { body, idempotencyKey: opts.idempotencyKey }),
+    retrieve: (id: string) => this.call<Refund>('GET', `/v1/refunds/${id}`),
+    list: (q: { payment_intent?: string; status?: Refund['status'] } = {}) => {
+      const qs = new URLSearchParams(q as Record<string, string>).toString()
+      return this.call<{ data: Refund[] }>('GET', `/v1/refunds${qs ? `?${qs}` : ''}`)
+    },
+    /** Withdraw a request the owner hasn't sent yet. */
+    cancel: (id: string) => this.call<Refund>('POST', `/v1/refunds/${id}/cancel`),
   }
 
   /** Links that take payments from any number of people, with no code on your side. */

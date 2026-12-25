@@ -88,6 +88,23 @@ Swipe keeps trying for about 17 hours until your server answers with a 2xx, so t
 arrive twice: marking an order paid must be safe to repeat. Working on a laptop Swipe can't reach?
 Ask instead: `await swipe.paymentIntents.retrieve(id)`.
 
+## Giving money back
+
+Your customers' money is in your own account, so nothing but your passkey can send it back. Your
+app asks, and you approve with a swipe:
+
+```ts
+await swipe.refunds.create(
+  { payment_intent: id, amount: '2.50', reason: 'One mug was broken' }, // leave out amount for all of it
+  { idempotencyKey: `refund-${order.id}` },
+)
+```
+
+It waits on your Payments page. When you swipe, the money goes back to the account that paid and
+your webhook hears `refund.sent`. If the customer paid in naira or another coin, dollars can't go
+straight back, so Swipe asks you for their address first. An app's key can never send a refund or
+choose where one goes.
+
 ## What to rely on
 
 | It says "paid"                                         | Trust it?                                                                                                  |

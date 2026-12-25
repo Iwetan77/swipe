@@ -15,7 +15,7 @@ export const DEFAULT_TOLERANCE_SECONDS = 300
 
 export interface WebhookEvent<T = unknown> {
   id: string
-  type: 'payment_intent.paid' | (string & {})
+  type: 'payment_intent.paid' | 'refund.sent' | (string & {})
   created: number
   data: T
 }
