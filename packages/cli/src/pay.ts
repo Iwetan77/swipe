@@ -6,9 +6,10 @@ import {
   smartAccountX402Signer,
   x402Network,
 } from '@swipe/chain'
+import { toBaseUnits } from '@swipe/sdk'
 import { x402Client, x402HTTPClient } from '@x402/core/client'
 import type { PaymentRequirements } from '@x402/core/types'
-import { decodePaymentResponseHeader, wrapFetchWithPayment } from '@x402/fetch'
+import { decodePaymentResponseHeader } from '@x402/fetch'
 import { ExactStellarScheme } from '@x402/stellar/exact/client'
 import { Challenge, Credential, Receipt } from 'mppx'
 
@@ -132,17 +133,18 @@ export async function pay(o: {
     smartAccountX402Signer({ account: key.account, ruleId: key.rule_id, secret: o.secret }),
     { url: network.rpcUrl },
   )
-  const http = new x402HTTPClient(new x402Client().register(x402Network, scheme))
+  const client = new x402Client().register(x402Network, scheme)
+  const http = new x402HTTPClient(client)
   const firstBody = await first.json().catch(() => undefined)
 
   // What the endpoint offers: an x402 `exact` payment, an MPP `stellar` charge, or both.
+  let x402Asked: ReturnType<typeof http.getPaymentRequiredResponse> | undefined
   let x402Offer: PaymentRequirements | undefined
   try {
-    x402Offer = http
-      .getPaymentRequiredResponse((h) => first.headers.get(h), firstBody)
-      .accepts.find(
-        (a) => a.scheme === 'exact' && a.network === x402Network && a.asset === key.token,
-      )
+    x402Asked = http.getPaymentRequiredResponse((h) => first.headers.get(h), firstBody)
+    x402Offer = x402Asked.accepts.find(
+      (a) => a.scheme === 'exact' && a.network === x402Network && a.asset === key.token,
+    )
   } catch {}
   let mppOffer: ReturnType<typeof Challenge.fromResponseList>[number] | undefined
   try {
@@ -184,7 +186,7 @@ export async function pay(o: {
   log(
     `${o.url} costs $${units(r.amount)} ${key.asset}, paid to ${r.payTo} (${via === 'mpp' ? 'MPP' : 'x402'})`,
   )
-  if (o.max && BigInt(r.amount) > BigInt(Math.round(Number(o.max) * 100)) * 100_000n)
+  if (o.max !== undefined && BigInt(r.amount) > toBaseUnits(o.max))
     throw new PayRefused(`It costs more than your --max of ${o.max}.`)
 
   const payment = {
@@ -241,7 +243,18 @@ export async function pay(o: {
     }
   }
 
-  const paid = await wrapFetchWithPayment(fetch, http)(o.url, init)
+  if (!x402Asked) throw new PayRefused('The endpoint did not say how to pay it.')
+  // Signed once, from the offer checked above. Asking again could bring back a higher price.
+  // The library stops at a dollar unless told otherwise. This key's limits are on the chain, so
+  // here its cap is the price just checked, and only in the key's own currency.
+  client.setSpendControls({
+    allowedAssets: [{ network: x402Network, asset: key.token, maxAmountPerPayment: r.amount }],
+  })
+  const payload = await http.createPaymentPayload({ ...x402Asked, accepts: [r] })
+  const headers = new Headers(init.headers)
+  for (const [name, value] of Object.entries(http.encodePaymentSignatureHeader(payload)))
+    headers.set(name, value)
+  const paid = await fetch(o.url, { ...init, headers })
   if (paid.status === 402) {
     // Paid but still refused: the endpoint (or its facilitator) says why in the 402 itself.
     const again = http.getPaymentRequiredResponse(
