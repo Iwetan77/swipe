@@ -201,7 +201,8 @@ export function invoiceRoutes(deps: Deps) {
 
     const now = deps.now()
     const dueAt = Date.parse(`${body.due_date}T23:59:59.999Z`)
-    if (Number.isNaN(dueAt))
+    // 31 February parses, as a day in March.
+    if (Number.isNaN(dueAt) || new Date(dueAt).toISOString().slice(0, 10) !== body.due_date)
       throw new ApiError(400, 'invalid_due_date', 'That due date is not a real day.')
     if (dueAt < now) throw new ApiError(400, 'invalid_due_date', 'The due date has already passed.')
     if (dueAt > now + 366 * DAY)
