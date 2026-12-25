@@ -2,6 +2,7 @@
  * Uses a running `pnpm demo` the way a judge would, and fails if anything is off:
  *
  *   - the API's health endpoint and the web app answer;
+ *   - the example shop takes an order;
  *   - the seeded bakery has its trading;
  *   - the bakery bills a customer, drafts a payout and reads its keys and takings from the CLI;
  *   - the bakery charges $1.50 with the CLI (`swipe charge --wait`); a first-time customer makes
@@ -35,6 +36,18 @@ function check(ok: unknown, what: string): asserts ok {
 const health = (await (await fetch(`${API_URL}/health`)).json()) as { ok?: boolean }
 check(health.ok, 'the API is healthy')
 check((await fetch(`${WEB_URL}/`)).ok, 'the web app answers')
+const store = `http://localhost:${process.env.DEMO_STORE_PORT ?? 4100}`
+const order = (await (
+  await fetch(`${store}/orders`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ product: 'mug' }),
+  })
+).json()) as { checkout_url?: string }
+check(
+  order.checkout_url && (await fetch(order.checkout_url)).ok,
+  'the example shop takes an order and its checkout opens',
+)
 
 const { apiKey } = JSON.parse(readFileSync('data/demo.json', 'utf8')) as { apiKey: string }
 const bakery = new Swipe({ apiKey, baseUrl: API_URL })

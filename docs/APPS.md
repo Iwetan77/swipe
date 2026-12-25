@@ -4,6 +4,7 @@ Your customer presses **Pay** on your site. Swipe's checkout opens in a small wi
 swipe, the window closes, and your page carries on. The money lands in your Swipe account.
 
 There is a working shop in [`examples/shop`](../examples/shop): one server file and one page.
+`pnpm demo` opens it at http://localhost:4100, ready to buy from.
 
 ## No code
 

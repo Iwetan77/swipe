@@ -8,7 +8,9 @@
  *      customer pays three charges by passkey, one invoice is paid and one is open, and a
  *      payout pays one person and is refused for another. Every one is a real testnet
  *      transaction. A naira cash-out goes through the sandbox provider (no money moves);
- *   4. prints where to look, and the bakery's key to sign in with.
+ *   4. opens the example shop (examples/shop) with a business of its own, taking payments through
+ *      this Swipe;
+ *   5. prints where to look, and the bakery's key to sign in with.
  *
  * The bakery's owner passkey lives in this script, not in your browser, so its keys and
  * payouts can't be signed from the dashboard. Make your own business at /start to try those
@@ -39,6 +41,8 @@ const API_URL = `http://localhost:${API_PORT}`
 const WEB_URL = `http://localhost:${WEB_PORT}`
 const SHOP_PORT = Number(process.env.DEMO_SHOP_PORT ?? 8790)
 const SHOP_URL = `http://localhost:${SHOP_PORT}`
+const STORE_PORT = Number(process.env.DEMO_STORE_PORT ?? 4100)
+const STORE_URL = `http://localhost:${STORE_PORT}`
 const SEED_FILE = 'data/demo.json'
 const say = (s: string) => console.log(`demo: ${s}`)
 
@@ -119,7 +123,12 @@ start(
 )
 await waitFor(`${WEB_URL}/`, 'the web app')
 
-type Seed = { apiKey: string; account: string }
+type Seed = {
+  apiKey: string
+  account: string
+  /** The example shop's business. */
+  store?: { apiKey: string; webhookSecret: string }
+}
 let seed: Seed | null = existsSync(SEED_FILE)
   ? (JSON.parse(readFileSync(SEED_FILE, 'utf8')) as Seed)
   : null
@@ -142,6 +151,27 @@ if (!seed) {
   writeFileSync(SEED_FILE, JSON.stringify(seed, null, 2))
 }
 
+if (!seed.store) {
+  say('opening Corner Goods, the example shop (once)')
+  try {
+    const { reg } = await openBusiness('Corner Goods', `${STORE_URL}/webhooks/swipe`)
+    seed.store = { apiKey: reg.api_key, webhookSecret: reg.webhook_secret }
+  } catch (err) {
+    console.error(`demo: Corner Goods failed: ${err instanceof Error ? err.message : err}`)
+    stop()
+    process.exit(1)
+  }
+  writeFileSync(SEED_FILE, JSON.stringify(seed, null, 2))
+}
+start('store', process.execPath, ['--import', 'tsx', 'examples/shop/server.ts'], {
+  SWIPE_API_KEY: seed.store.apiKey,
+  SWIPE_WEBHOOK_SECRET: seed.store.webhookSecret,
+  SWIPE_URL: WEB_URL,
+  SWIPE_API_URL: API_URL,
+  PORT: String(STORE_PORT),
+})
+await waitFor(`${STORE_URL}/`, 'the example shop')
+
 // The bakery sells its price list to agents: x402 routes a presenter's agent key can pay.
 const bakery = new Swipe({ apiKey: seed.apiKey, baseUrl: API_URL })
 const shop = new Hono()
@@ -158,6 +188,7 @@ Swipe is running on Stellar testnet.
   Web          ${WEB_URL}
   Charge       ${WEB_URL}/charge
   API          ${API_URL}
+  A shop that uses Swipe  ${STORE_URL}
 
   Ada's Bakery (seeded): open ${WEB_URL}/start, open "Already have a Swipe business key?", paste
     ${seed.apiKey}
@@ -178,14 +209,12 @@ Swipe is running on Stellar testnet.
 Ctrl-C stops it. The bakery stays in data/demo.db for next time.
 `)
 
-/** A day's trading for the bakery, every payment a real testnet transaction. */
-async function seedBakery(): Promise<Seed> {
-  // The customer spends $12.65 in all: three orders and an invoice.
-  await ensureUsdc(sponsor, 300_000_000n)
+/** A business whose owner is a passkey account on testnet, ready to take payments. */
+async function openBusiness(name: string, webhookUrl?: string) {
   const ownerKit = passkeyKit(new VirtualPasskey())
-  const owner = await createPasskeyAccount(ownerKit, `ada-${Date.now()}`, sponsor)
+  const owner = await createPasskeyAccount(ownerKit, `${name}-${Date.now()}`, sponsor)
   const reg = await Swipe.register(
-    { name: "Ada's Bakery", account: owner.contractId },
+    { name, account: owner.contractId, webhook_url: webhookUrl },
     { baseUrl: API_URL },
   )
   const rule = await addScopedKey(
@@ -197,6 +226,14 @@ async function seedBakery(): Promise<Seed> {
   )
   const swipe = new Swipe({ apiKey: reg.api_key, baseUrl: API_URL })
   await swipe.business.activate(rule.ruleId)
+  return { reg, swipe, owner, ownerKit }
+}
+
+/** A day's trading for the bakery, every payment a real testnet transaction. */
+async function seedBakery(): Promise<Seed> {
+  // The customer spends $12.65 in all: three orders and an invoice.
+  await ensureUsdc(sponsor, 300_000_000n)
+  const { reg, swipe, owner, ownerKit } = await openBusiness("Ada's Bakery")
   await transferFrom(sponsor, contracts.usdc, owner.contractId, 10_000_000n)
   say('  business ready')
 

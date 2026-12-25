@@ -25,6 +25,10 @@ starts the API on :8787 and the web app on :3000. The first time, it also seeds 
 It also serves two routes the bakery sells to agents over x402: `/prices` for $0.05 and
 `/orders` for $0.15, on :8790.
 
+It opens **Corner Goods** too, an ordinary shop that takes payments with Swipe, on :4100. Press Buy:
+Swipe's checkout opens over the shop in the shop's own green, you pay, and the shop says thank you.
+Its code is [`examples/shop`](examples/shop): one server file and one page.
+
 The payments, the invoice and the payout are real testnet transactions. The bakery stays in
 `data/demo.db`, so later runs start in seconds. Add `--no-build` to skip the build.
 
