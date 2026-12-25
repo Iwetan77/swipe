@@ -16,13 +16,17 @@ async function setup(over: Partial<ChainPort> = {}) {
     ...over,
   })
   const app = createApp(testDeps(chain))
-  const post = (path: string, body: unknown) =>
+  const post = (path: string, body: unknown, headers: Record<string, string> = {}) =>
     app.request(path, {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      headers: { 'content-type': 'application/json', ...headers },
       body: JSON.stringify(body),
     })
-  await post('/v1/businesses', { name: 'Ada’s Bakery', account: SHOP })
+  await post('/v1/businesses', { name: 'Not Ada', account: SHOP })
+  const reg = await post('/v1/businesses', { name: 'Ada’s Bakery', account: SHOP })
+  const { api_key } = (await reg.json()) as { api_key: string }
+  await post('/v1/business/activate', { rule_id: 1 }, { authorization: `Bearer ${api_key}` })
+  await post('/v1/businesses', { name: 'Not Ada either', account: SHOP })
   const send = async (to: string, amount = '5') => {
     const res = await post('/v1/sends/prepare', { account: ACCOUNT, to, amount })
     return { status: res.status, body: (await res.json()) as Record<string, never> }

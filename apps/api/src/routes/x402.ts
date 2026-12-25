@@ -10,7 +10,7 @@ import type {
 } from '@x402/core/types'
 import { createEd25519Signer } from '@x402/stellar'
 import { ExactStellarScheme } from '@x402/stellar/exact/facilitator'
-import { eq } from 'drizzle-orm'
+import { desc, eq } from 'drizzle-orm'
 import { Hono } from 'hono'
 import { z } from 'zod'
 import { clientIp } from '../client-ip.js'
@@ -114,6 +114,8 @@ export function x402Routes(deps: Deps, make: () => Facilitator = liveFacilitator
       .select({ id: businesses.id })
       .from(businesses)
       .where(eq(businesses.account, r.payTo))
+      // A business that proved the account is its own comes before any that only claimed it.
+      .orderBy(desc(businesses.invoicingRuleId))
       .limit(1)
     if (!merchant)
       throw new ApiError(

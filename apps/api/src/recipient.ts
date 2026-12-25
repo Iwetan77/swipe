@@ -1,6 +1,6 @@
 import { StrKey } from '@stellar/stellar-sdk'
 import { accountOf, contracts, smartAccounts } from '@swipe/chain'
-import { eq } from 'drizzle-orm'
+import { and, eq, isNotNull } from 'drizzle-orm'
 import type { Deps } from './context.js'
 import { businesses } from './db/schema.js'
 import { ApiError } from './errors.js'
@@ -34,10 +34,11 @@ export async function readRecipient(deps: Deps, address: string): Promise<Recipi
         'not_a_wallet',
         'There is no Swipe account at that address. Money sent there is lost.',
       )
+    // Anyone can say an account is theirs. Its name is shown only once they have proved it.
     const [shop] = await deps.db
       .select({ name: businesses.name })
       .from(businesses)
-      .where(eq(businesses.account, account))
+      .where(and(eq(businesses.account, account), isNotNull(businesses.invoicingRuleId)))
     return { account, kind: 'swipe', name: shop?.name ?? null }
   }
   const them = await deps.chain.classicRecipient(account)

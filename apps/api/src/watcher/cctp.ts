@@ -6,7 +6,7 @@ import {
   toStellarUnits,
   viaForwarder,
 } from '@swipe/chain'
-import { eq, inArray } from 'drizzle-orm'
+import { desc, eq, inArray } from 'drizzle-orm'
 import type { Deps } from '../context.js'
 import { isUniqueViolation } from '../db/index.js'
 import { businesses, cctpClaims } from '../db/schema.js'
@@ -46,6 +46,8 @@ export function startCctpWatcher(deps: Deps, opts: { intervalMs: number }) {
         .select({ id: businesses.id, account: businesses.account })
         .from(businesses)
         .where(inArray(businesses.account, accounts))
+        // A business that proved the account is its own comes before any that only claimed it.
+        .orderBy(desc(businesses.invoicingRuleId))
       for (const b of burns) {
         const biz = ours.find((o) => o.account === b.forwardTo)
         if (!biz) continue
