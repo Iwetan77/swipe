@@ -114,6 +114,7 @@ test('an app and a payment link take payments', async ({ browser }) => {
   // It opens in the shop's own green and corners, as the shop's code asks.
   await expect(first.locator('.pay')).toHaveCSS('background-color', 'rgb(31, 90, 67)')
   await expect(first.locator('.swipe-thumb')).toHaveCSS('border-radius', '10px')
+  await expect(first.locator('.pay-ticket')).toHaveCount(0)
   // So does the box Swipe shows over the shop's page meanwhile.
   const show = page.getByRole('button', { name: 'Show the window' })
   await expect(show).toHaveCSS('background-color', 'rgb(31, 90, 67)')
@@ -190,12 +191,18 @@ test('an app and a payment link take payments', async ({ browser }) => {
 
   await small.goto(url as string)
   await expect(small).toHaveTitle('Pay Corner Goods · Swipe')
+  // A link the shop made in Swipe opens as Swipe's ticket. Over someone's site, it stays plain.
+  await expect(small.locator('.pay-ticket .rcard')).toContainText('Pottery class')
+  await small.goto(`${url}?from=app`)
+  await expect(small.locator('.pay')).toContainText('Pottery class')
+  await expect(small.locator('.pay-ticket')).toHaveCount(0)
+  await small.goto(url as string)
   await small.getByLabel('Your name').fill('Ama')
   await small.screenshot({ path: `${SHOTS}/link-390.png` })
   await small.getByRole('button', { name: 'Continue to pay $1.75' }).click()
   await expect(small.getByText('Swipe to pay $1.75')).toBeVisible()
   await swipe(small)
-  await expect(small.locator('.pay-paid')).toBeVisible({ timeout: 240_000 })
+  await expect(small.locator('.paid-word')).toBeVisible({ timeout: 240_000 })
 
   // It turns up on the open page by itself.
   await expect(owner.locator('.link-row')).toContainText('Ama', { timeout: 60_000 })
@@ -231,7 +238,7 @@ test('an app and a payment link take payments', async ({ browser }) => {
   await expect(kofi.getByText('Your money is in. Swipe to pay.')).toBeVisible({ timeout: 120_000 })
   await balanceIs(kofi.locator('.pay-balance'), '5.00')
   await swipe(kofi)
-  await expect(kofi.locator('.pay-paid')).toBeVisible({ timeout: 240_000 })
+  await expect(kofi.locator('.paid-word')).toBeVisible({ timeout: 240_000 })
   await balanceIs(kofi.locator('.pay-left'), '3.25')
   await fresh.close()
 
