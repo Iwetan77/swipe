@@ -1,7 +1,7 @@
-import { isMainnet, type SpendKeyState } from '@swipe/chain'
+import { contracts, isMainnet, type SpendKeyState } from '@swipe/chain'
 import { fromBaseUnits } from '@swipe/sdk'
 import { config } from './config.js'
-import type { approvalRequests, paymentIntents, products, spendKeys } from './db/schema.js'
+import type { approvalRequests, paymentIntents, products, refunds, spendKeys } from './db/schema.js'
 
 // A payment link names its network when it isn't testnet, so any browser opens it on the right one.
 export const checkoutNetwork = isMainnet ? '?network=mainnet' : ''
@@ -28,6 +28,8 @@ export function intentJson(i: Intent) {
     status: i.status,
     amount: fromBaseUnits(BigInt(i.amount)),
     amount_units: i.amount,
+    /** How much of it has gone back to the customer. */
+    amount_refunded: fromBaseUnits(BigInt(i.refunded ?? '0')),
     asset: i.asset,
     token: i.token,
     description: i.description,
@@ -45,6 +47,29 @@ export function intentJson(i: Intent) {
     cancel_url: i.cancelUrl,
     metadata: i.metadata ? (JSON.parse(i.metadata) as Record<string, string>) : {},
     appearance: i.appearance ? (JSON.parse(i.appearance) as Appearance) : null,
+  }
+}
+
+/** The public shape of a refund. */
+export function refundJson(r: typeof refunds.$inferSelect) {
+  return {
+    id: r.id,
+    object: 'refund' as const,
+    payment_intent: r.intentId,
+    /** The extra payment it returns; null when it returns the charge's own payment. */
+    payment: r.eventId,
+    status: r.status,
+    amount: fromBaseUnits(BigInt(r.amount)),
+    amount_units: r.amount,
+    asset: r.token === contracts.eurc ? ('EURC' as const) : ('USDC' as const),
+    reason: r.reason,
+    to: r.to,
+    problem: r.problem,
+    tx: r.tx,
+    /** Where the owner approves it. */
+    dashboard_url: `${config.webUrl}/dashboard/payments/${r.intentId}`,
+    created_at: iso(r.createdAt),
+    refunded_at: iso(r.refundedAt),
   }
 }
 

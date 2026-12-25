@@ -286,6 +286,32 @@ CREATE TABLE IF NOT EXISTS withdrawals (
 );
 CREATE INDEX IF NOT EXISTS withdrawals_account ON withdrawals (account);
 
+-- Money going back to a customer. Asking for one moves nothing: the owner's passkey sends it, from
+-- the business's own account. event_id names an extra payment (one the charge didn't need); without
+-- it the refund is for the payment itself, and counts towards how much of it is left to refund.
+CREATE TABLE IF NOT EXISTS refunds (
+  id TEXT PRIMARY KEY,
+  business_id TEXT NOT NULL REFERENCES businesses(id),
+  intent_id TEXT NOT NULL REFERENCES payment_intents(id),
+  event_id TEXT,
+  token TEXT NOT NULL,
+  amount TEXT NOT NULL,
+  reason TEXT,
+  status TEXT NOT NULL CHECK (status IN ('requested', 'sending', 'refunded', 'canceled')),
+  "to" TEXT,
+  signed TEXT,
+  tx TEXT,
+  problem TEXT,
+  idempotency_key TEXT NOT NULL,
+  request_hash TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL,
+  refunded_at INTEGER,
+  UNIQUE (business_id, idempotency_key)
+);
+CREATE INDEX IF NOT EXISTS refunds_intent ON refunds (intent_id);
+CREATE INDEX IF NOT EXISTS refunds_status ON refunds (status);
+
 -- Extra secret keys for the business's own apps, beside the one its browser signs in with. An app
 -- key takes payments like the first one, but can't make, list or end keys.
 CREATE TABLE IF NOT EXISTS app_keys (

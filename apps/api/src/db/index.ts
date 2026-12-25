@@ -48,6 +48,7 @@ const ADDED: [table: string, column: string, type: string][] = [
   ['payment_intents', 'metadata', 'TEXT'],
   ['payment_intents', 'appearance', 'TEXT'],
   ['payment_intents', 'settled_by', 'TEXT'],
+  ['payment_intents', 'refunded', 'TEXT'],
   ['payouts', 'prepared_at', 'INTEGER'],
   ['withdrawals', 'signed', 'TEXT'],
 ]

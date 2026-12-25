@@ -77,6 +77,8 @@ export const paymentIntents = sqliteTable(
     appearance: text('appearance'),
     /** The naira or coin payment Swipe paid this charge for. Set once, before the money moves. */
     settledBy: text('settled_by'),
+    /** How much of it has gone back to the customer, in base units. Null when nothing has. */
+    refunded: text('refunded'),
   },
   (t) => [
     uniqueIndex('intent_idempotency').on(t.businessId, t.idempotencyKey),
@@ -110,6 +112,7 @@ export const webhookDeliveries = sqliteTable(
   {
     id: text('id').primaryKey(),
     businessId: text('business_id').notNull(),
+    /** What it is about: a payment intent, or a refund (re_...). */
     intentId: text('intent_id').notNull(),
     type: text('type').notNull(),
     payload: text('payload').notNull(),
@@ -385,6 +388,32 @@ export const withdrawals = sqliteTable('withdrawals', {
   expiresAt: integer('expires_at').notNull(),
   createdAt: integer('created_at').notNull(),
   updatedAt: integer('updated_at').notNull(),
+})
+
+/** Money going back to a customer. Only the owner's passkey sends it. */
+export const refunds = sqliteTable('refunds', {
+  id: text('id').primaryKey(),
+  businessId: text('business_id').notNull(),
+  intentId: text('intent_id').notNull(),
+  /** The extra payment it returns (chain_payments.event_id); null for the charge's own payment. */
+  eventId: text('event_id'),
+  token: text('token').notNull(),
+  amount: text('amount').notNull(),
+  reason: text('reason'),
+  /** requested: waiting for the owner. sending: signed, on its way to the chain. */
+  status: text('status', { enum: ['requested', 'sending', 'refunded', 'canceled'] }).notNull(),
+  /** Where it goes. Set when the owner is given it to sign. */
+  to: text('to'),
+  /** The signed call as it was sent, to find it on the chain if its answer never came. */
+  signed: text('signed'),
+  tx: text('tx'),
+  /** Why the last try didn't go through, in words for the owner. */
+  problem: text('problem'),
+  idempotencyKey: text('idempotency_key').notNull(),
+  requestHash: text('request_hash').notNull(),
+  createdAt: integer('created_at').notNull(),
+  updatedAt: integer('updated_at').notNull(),
+  refundedAt: integer('refunded_at'),
 })
 
 /** A secret key for one of the business's own apps. Only its hash is kept. */

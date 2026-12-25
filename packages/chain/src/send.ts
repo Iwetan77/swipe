@@ -2,11 +2,13 @@ import { Address, nativeToScVal, StrKey, type xdr } from '@stellar/stellar-sdk'
 import { parsePayTo } from './muxed.js'
 import { contracts } from './network.js'
 
-/** One person sending USDC out of their account. `to` may carry an id (an M... or W... address). */
+/** One person sending dollars (or euros) out of their account. `to` may carry an id (an M... or W... address). */
 export interface SendTerms {
   from: string
   to: string
   amount: bigint
+  /** The token's contract. USDC when left out. */
+  token?: string
 }
 
 /** The account an address pays: itself, or the one inside an M... or W... address. */
@@ -39,7 +41,7 @@ export function isSend(
 ): boolean {
   const args = sendArgs(terms)
   const isTransfer = (call: xdr.InvokeContractArgs) =>
-    Address.fromScAddress(call.contractAddress).toString() === contracts.usdc &&
+    Address.fromScAddress(call.contractAddress).toString() === (terms.token ?? contracts.usdc) &&
     String(call.functionName) === 'transfer' &&
     sameArgs(call.args, args)
   if (func.type !== 'hostFunctionTypeInvokeContract' || !isTransfer(func.invokeContract))

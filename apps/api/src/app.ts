@@ -18,6 +18,7 @@ import { linkRoutes, publicLinkRoutes } from './routes/links.js'
 import { nairaRoutes, pickNaira } from './routes/naira.js'
 import { payoutRoutes } from './routes/payouts.js'
 import { productRoutes } from './routes/products.js'
+import { refundRoutes } from './routes/refunds.js'
 import { relayRoutes } from './routes/relay.js'
 import { sendRoutes } from './routes/sends.js'
 import { summaryRoutes } from './routes/summary.js'
@@ -73,6 +74,7 @@ export function createApp(
   app.route('/', businessRoutes(deps))
   app.route('/', productRoutes(deps))
   app.route('/', intentRoutes(deps))
+  app.route('/', refundRoutes(deps))
   app.route('/', invoiceRoutes(deps))
   app.route('/', payLinkRoutes(deps))
   app.route('/', linkRoutes(deps))

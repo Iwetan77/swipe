@@ -182,7 +182,7 @@ export async function prepareSend(t: SendTerms, feeSource: string) {
   })
     .addOperation(
       Operation.invokeContractFunction({
-        contract: contracts.usdc,
+        contract: t.token ?? contracts.usdc,
         function: 'transfer',
         args: sendArgs(t),
       }),

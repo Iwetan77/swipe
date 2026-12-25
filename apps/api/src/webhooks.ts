@@ -2,9 +2,9 @@ import { SIGNATURE_HEADER, signWebhook } from '@swipe/sdk'
 import { and, asc, eq, isNull, lt, lte } from 'drizzle-orm'
 import { isHosted } from './config.js'
 import type { Deps } from './context.js'
-import { businesses, paymentIntents, webhookDeliveries } from './db/schema.js'
+import { businesses, paymentIntents, refunds, webhookDeliveries } from './db/schema.js'
 import { type PostWebhook, postToAnyUrl, postToPublicUrl } from './public-fetch.js'
-import { intentJson } from './serialize.js'
+import { intentJson, refundJson } from './serialize.js'
 
 /** Give up after this many attempts (~17 hours of backoff in total). */
 export const MAX_ATTEMPTS = 17
@@ -13,8 +13,8 @@ export const MAX_ATTEMPTS = 17
 export const backoffSeconds = (attempt: number) => Math.min(2 ** attempt, 4 * 3600)
 
 /**
- * Delivers queued webhooks. Each delivery row is one event for one intent (the settle step
- * inserts it once). The body is built at send time from the intent; the event id and created
+ * Delivers queued webhooks. Each delivery row is one event for one intent or refund (whatever
+ * settles it inserts it once). The body is built at send time from that record; the event id and created
  * time are fixed, so a retry sends the same event. A 2xx marks it delivered.
  */
 export function startWebhookWorker(
@@ -47,13 +47,20 @@ export function startWebhookWorker(
     }
   }
 
+  /** What the event is about, as it is now. */
+  async function subject(id: string) {
+    if (id.startsWith('re_')) {
+      const [refund] = await deps.db.select().from(refunds).where(eq(refunds.id, id))
+      return refund && refundJson(refund)
+    }
+    const [intent] = await deps.db.select().from(paymentIntents).where(eq(paymentIntents.id, id))
+    return intent && intentJson(intent)
+  }
+
   async function deliver(d: typeof webhookDeliveries.$inferSelect) {
     const [b] = await deps.db.select().from(businesses).where(eq(businesses.id, d.businessId))
-    const [intent] = await deps.db
-      .select()
-      .from(paymentIntents)
-      .where(eq(paymentIntents.id, d.intentId))
-    if (!b || !intent) return
+    const data = await subject(d.intentId)
+    if (!b || !data) return
     if (!b.webhookUrl) {
       // Nowhere to send yet; look again in a minute (the business may add a URL).
       await deps.db
@@ -67,7 +74,7 @@ export function startWebhookWorker(
       id: d.id,
       type: d.type,
       created: meta.created,
-      data: intentJson(intent),
+      data,
     })
     let error: string | null = null
     try {
