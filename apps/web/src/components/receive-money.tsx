@@ -2,6 +2,7 @@
 
 import { network } from '@swipe/chain/browser'
 import { useEffect, useState } from 'react'
+import { copyText } from '@/lib/copy-text'
 import { CopyValue } from './copy'
 import { Qr } from './qr'
 
@@ -11,6 +12,7 @@ import { Qr } from './qr'
  */
 export function ReceiveMoney({ account }: { account: string }) {
   const [link, setLink] = useState('')
+  const [copied, setCopied] = useState(false)
   useEffect(() => {
     const net = network.name === 'mainnet' ? '&network=mainnet' : ''
     setLink(`${location.origin}/wallet?to=${account}${net}`)
@@ -33,10 +35,13 @@ export function ReceiveMoney({ account }: { account: string }) {
         onClick={async () => {
           if (navigator.share)
             await navigator.share({ title: 'Send me money on Swipe', url: link }).catch(() => {})
-          else await navigator.clipboard.writeText(link)
+          else if (await copyText(link)) {
+            setCopied(true)
+            setTimeout(() => setCopied(false), 1600)
+          }
         }}
       >
-        Share the link
+        {copied ? 'Copied' : 'Share the link'}
       </button>
     </div>
   )

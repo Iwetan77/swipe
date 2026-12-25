@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { copyText } from '@/lib/copy-text'
 import { Check, Copy } from './icons'
 
 /** A value you can copy with one tap. Says "Copied" for a moment, to screen readers too. */
@@ -22,7 +23,7 @@ export function CopyValue({
         type="button"
         className="copy-btn"
         onClick={async () => {
-          await navigator.clipboard.writeText(value)
+          if (!(await copyText(value))) return
           setDone(true)
           setTimeout(() => setDone(false), 1600)
         }}

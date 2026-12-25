@@ -2,6 +2,7 @@
 
 import { Icon } from '@swipe/ui'
 import { useState } from 'react'
+import { copyText } from '@/lib/copy-text'
 
 /** Code to paste, with one press to copy it. */
 export function Snippet({ name, code }: { name: string; code: string }) {
@@ -14,7 +15,7 @@ export function Snippet({ name, code }: { name: string; code: string }) {
           type="button"
           aria-label={`Copy the code: ${name.toLowerCase()}`}
           onClick={async () => {
-            await navigator.clipboard.writeText(code)
+            if (!(await copyText(code))) return
             setDone(true)
             setTimeout(() => setDone(false), 1600)
           }}
