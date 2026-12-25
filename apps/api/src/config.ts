@@ -1,5 +1,6 @@
 import { existsSync } from 'node:fs'
 import { Keypair } from '@stellar/stellar-sdk'
+import { isMainnet } from '@swipe/chain'
 
 // Load the repo's .env when started from the repo root or from apps/api.
 for (const p of ['.env', '../../.env']) if (existsSync(p)) process.loadEnvFile(p)
@@ -13,6 +14,11 @@ export const config = {
   intentTtlSeconds: Number(process.env.INTENT_TTL_SECONDS ?? 30 * 60),
   /** How often the watcher asks the chain for new events, in ms. */
   watchIntervalMs: Number(process.env.WATCH_INTERVAL_MS ?? 2000),
+  /**
+   * Testnet only: every day, week and month of a subscription lasts this many seconds, so a
+   * renewal can be watched. 0 for real ones.
+   */
+  subscriptionSeconds: isMainnet ? 0 : Number(process.env.SUBSCRIPTION_SECONDS ?? 0),
   /** How often to look for USDC sent from other chains (CCTP); 0 turns it off. */
   cctpIntervalMs: Number(process.env.CCTP_INTERVAL_MS ?? 15_000),
   /** Shared with the web server, so the API believes the visitor address it passes on. */

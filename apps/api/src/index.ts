@@ -11,6 +11,7 @@ import { startNairaWorker } from './naira/worker.js'
 import { startRefundWorker } from './refunds.js'
 import { pickNaira } from './routes/naira.js'
 import { pickTopups } from './routes/topups.js'
+import { startSubscriptionWorker } from './subscriptions.js'
 import { startTopupWorker } from './topup/worker.js'
 import { startUpkeep } from './upkeep.js'
 import { startCctpWatcher } from './watcher/cctp.js'
@@ -58,6 +59,7 @@ export function main() {
   const topups = startTopupWorker(deps, deps.topups ?? null, deps.naira ?? null)
   const coins = startCryptoWorker(deps, deps.topups ?? null)
   const refunds = startRefundWorker(deps)
+  const subscriptions = startSubscriptionWorker(deps)
   // CCTP into Stellar is wired for testnet only, for now.
   const cctp =
     !isMainnet && config.cctpIntervalMs > 0
@@ -74,6 +76,7 @@ export function main() {
     topups.stop()
     coins.stop()
     refunds.stop()
+    subscriptions.stop()
     cctp?.stop()
     upkeep?.stop()
     server.close()

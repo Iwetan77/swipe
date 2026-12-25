@@ -409,6 +409,10 @@ export async function openIntent(
     cancelUrl?: string
     metadata?: Record<string, string>
     appearance?: Appearance
+    /** The subscription this is one payment of. Its key pays it, so it needs no invoice on-chain. */
+    subscriptionId?: string
+    /** When it closes, if not after the usual half hour. */
+    expiresAt?: number
     /** Answer at once and put the invoice in the registry meanwhile; checkout waits for it. */
     quick?: boolean
   },
@@ -430,7 +434,7 @@ export async function openIntent(
     idempotencyKey: p.key,
     requestHash: p.requestHash,
     createdAt: now,
-    expiresAt: now + Number(process.env.INTENT_TTL_SECONDS ?? 1800) * 1000,
+    expiresAt: p.expiresAt ?? now + Number(process.env.INTENT_TTL_SECONDS ?? 1800) * 1000,
     paidAt: null,
     paidTx: null,
     paidLedger: null,
@@ -442,6 +446,7 @@ export async function openIntent(
     appearance: p.appearance ? JSON.stringify(p.appearance) : null,
     settledBy: null,
     refunded: null,
+    subscriptionId: p.subscriptionId ?? null,
   }
   try {
     await deps.db.insert(paymentIntents).values(row)
@@ -451,6 +456,11 @@ export async function openIntent(
     const winner = await findByKey(deps, business.id, p.key)
     if (winner) return { row: winner, created: false }
     throw err
+  }
+
+  if (p.subscriptionId) {
+    deps.publish(business.id, { type: 'payment_intent.created', data: intentJson(row) })
+    return { row, created: true }
   }
 
   // Put the invoice in the registry so Swipe checkout can pay it. If the chain is slow or
