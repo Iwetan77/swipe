@@ -296,6 +296,11 @@ test('charge takes a payment, checkout pays by swipe, tape updates live', async 
   await ownerPhone.screenshot({ path: `${SHOTS}/dashboard-390.png` })
   await ownerPhone.locator('.tape').scrollIntoViewIfNeeded()
   await ownerPhone.screenshot({ path: `${SHOTS}/dashboard-tape-390.png` })
+  // The last payment shows in the section that says where the money goes.
+  const lands = ownerPhone.getByRole('region', { name: 'Your money lands here' })
+  await expect(lands.locator('.landed')).toContainText(/\$[\d.,]+ landed here/)
+  await lands.scrollIntoViewIfNeeded()
+  await expect(lands.locator('.landed-coin[data-seen]')).toBeVisible()
 
   // ---- Keys: the owner gives a staff member a key with limits the chain holds ----
   // The passkey lives in this page's virtual authenticator, so the owner stays on this page.
