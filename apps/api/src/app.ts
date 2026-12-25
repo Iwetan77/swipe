@@ -21,6 +21,7 @@ import { productRoutes } from './routes/products.js'
 import { refundRoutes } from './routes/refunds.js'
 import { relayRoutes } from './routes/relay.js'
 import { sendRoutes } from './routes/sends.js'
+import { subscriptionRoutes } from './routes/subscriptions.js'
 import { summaryRoutes } from './routes/summary.js'
 import { pickTopups, topupRoutes } from './routes/topups.js'
 import { pickWithdraw, withdrawalRoutes } from './routes/withdrawals.js'
@@ -79,6 +80,7 @@ export function createApp(
   app.route('/', payLinkRoutes(deps))
   app.route('/', linkRoutes(deps))
   app.route('/', publicLinkRoutes(deps))
+  app.route('/', subscriptionRoutes(deps))
   app.route('/', payoutRoutes(deps))
   app.route('/', cashOutRoutes(deps, deps.offramp))
   app.route('/', dayaWebhookRoutes(deps))

@@ -49,6 +49,7 @@ describe('payment links', () => {
       amount: '350',
       asset: 'USDC',
       ask_name: true,
+      every: null,
       active: true,
       business: { name: 'Ada Studio' },
     })
