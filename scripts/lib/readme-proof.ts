@@ -1,5 +1,6 @@
-import { readFileSync, writeFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import type { Deployments } from './deployments.js'
+import { writeWhole } from './write-whole.js'
 
 /*
  * The README's "On the chain" section, written from DEPLOYMENTS.json between two markers. The
@@ -69,7 +70,7 @@ function split(readme: string) {
 
 export function writeReadmeProof(d: Deployments) {
   const { before, after } = split(readFileSync('README.md', 'utf8'))
-  writeFileSync('README.md', before + section(d) + after)
+  writeWhole('README.md', before + section(d) + after)
 }
 
 export const readmeProofIsCurrent = (d: Deployments) =>
