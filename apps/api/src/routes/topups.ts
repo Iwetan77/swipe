@@ -1,16 +1,17 @@
 import { isMainnet, smartAccounts } from '@swipe/chain'
 import { fromBaseUnits, toBaseUnits } from '@swipe/sdk'
-import { eq, sql } from 'drizzle-orm'
+import { eq } from 'drizzle-orm'
 import { Hono } from 'hono'
 import { z } from 'zod'
 import { clientIp } from '../client-ip.js'
 import { config, sponsorKeypair } from '../config.js'
 import type { Deps } from '../context.js'
-import { kv, topups } from '../db/schema.js'
+import { topups } from '../db/schema.js'
 import { ApiError } from '../errors.js'
 import { newId } from '../ids.js'
 import type { NairaProvider } from '../naira/provider.js'
 import { OffRampError } from '../offramp/provider.js'
+import { takeFromToday } from '../practice-budget.js'
 import { rateLimit } from '../relay.js'
 import { nearTopups } from '../topup/near.js'
 import { practiceTopups } from '../topup/practice.js'
@@ -201,19 +202,8 @@ export function topupRoutes(deps: Deps, crypto: TopupProvider | null, naira: Nai
     if (deps.now() > row.expiresAt)
       throw new ApiError(409, 'expired', 'This has closed. Start again to get a new one.')
     const units = BigInt(row.units)
-    const day = `topup.day:${new Date(deps.now()).toISOString().slice(0, 10)}`
-    const [spent] = await deps.db.select().from(kv).where(eq(kv.key, day))
-    if (BigInt(spent?.value ?? 0) + units > PRACTICE_PER_DAY)
+    if (!(await takeFromToday(deps, 'topup', units, PRACTICE_PER_DAY)))
       throw new ApiError(429, 'topups_used_up', 'Top-ups are used up for today. Try tomorrow.')
-    await deps.db
-      .insert(kv)
-      .values({ key: day, value: units.toString() })
-      .onConflictDoUpdate({
-        target: kv.key,
-        set: {
-          value: sql`CAST(CAST(${kv.value} AS INTEGER) + CAST(${units.toString()} AS INTEGER) AS TEXT)`,
-        },
-      })
     // Daya's own sandbox plays the bank; the worker then hears it from Daya.
     if (row.provider === 'daya' && naira?.simulate) await asked(naira.simulate(row.ref))
     else await applyTopup(deps, row.id, { status: 'crediting', units })

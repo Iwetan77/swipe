@@ -1,11 +1,11 @@
 import { isMainnet } from '@swipe/chain'
-import { and, desc, eq, inArray, sql } from 'drizzle-orm'
+import { and, desc, eq, inArray } from 'drizzle-orm'
 import { Hono } from 'hono'
 import { clientIp } from '../client-ip.js'
 import { config } from '../config.js'
 import type { Deps } from '../context.js'
 import { dayaFits } from '../daya-client.js'
-import { businesses, kv, nairaPayments, paymentIntents } from '../db/schema.js'
+import { businesses, nairaPayments, paymentIntents } from '../db/schema.js'
 import { ApiError } from '../errors.js'
 import { newId } from '../ids.js'
 import { dayaNaira } from '../naira/daya.js'
@@ -13,6 +13,7 @@ import { practiceNaira } from '../naira/practice.js'
 import type { NairaProvider } from '../naira/provider.js'
 import { applyNaira, type NairaRow } from '../naira/worker.js'
 import { OffRampError } from '../offramp/provider.js'
+import { takeFromToday } from '../practice-budget.js'
 import { rateLimit } from '../relay.js'
 import { registerOnChain } from './intents.js'
 
@@ -163,24 +164,12 @@ export function nairaRoutes(deps: Deps, provider: NairaProvider | null) {
       .from(paymentIntents)
       .where(eq(paymentIntents.id, row.intentId))
     const amount = BigInt(intent?.amount ?? 0)
-    const day = `naira.day:${new Date(deps.now()).toISOString().slice(0, 10)}`
-    const [spent] = await deps.db.select().from(kv).where(eq(kv.key, day))
-    if (BigInt(spent?.value ?? 0) + amount > PRACTICE_PER_DAY)
+    if (!(await takeFromToday(deps, 'naira', amount, PRACTICE_PER_DAY)))
       throw new ApiError(
         429,
         'practice_empty',
         'Naira payments are used up for today. Try tomorrow, or pay in dollars.',
       )
-    await deps.db
-      .insert(kv)
-      .values({ key: day, value: amount.toString() })
-      .onConflictDoUpdate({
-        target: kv.key,
-        set: {
-          value: sql`CAST(CAST(${kv.value} AS INTEGER) + CAST(${amount.toString()} AS INTEGER) AS TEXT)`,
-        },
-      })
-
     await applyNaira(deps, row.id, await asked(provider.simulate(row.ref)))
     return c.json(nairaJson(await find(row.id)))
   })
