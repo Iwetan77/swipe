@@ -296,6 +296,13 @@ test('charge takes a payment, checkout pays by swipe, tape updates live', async 
   await ownerPhone.screenshot({ path: `${SHOTS}/dashboard-390.png` })
   await ownerPhone.locator('.tape').scrollIntoViewIfNeeded()
   await ownerPhone.screenshot({ path: `${SHOTS}/dashboard-tape-390.png` })
+  // What the shop holds is on Today, and the same figure heads the page that sends it out.
+  const held = ownerPhone.getByRole('region', { name: 'In your account' })
+  await expect(held.locator('.odo')).toBeVisible()
+  const holds = (await held.locator('.odo').getAttribute('aria-label')) ?? ''
+  await held.getByRole('link', { name: 'Withdraw' }).click()
+  await expect(ownerPhone.getByRole('heading', { name: 'Move money out' })).toBeVisible()
+  await expect(ownerPhone.locator('.shop-balance .odo')).toHaveAttribute('aria-label', holds)
 
   // ---- Keys: the owner gives a staff member a key with limits the chain holds ----
   // The passkey lives in this page's virtual authenticator, so the owner stays on this page.
