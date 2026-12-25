@@ -10,26 +10,3 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-
-/* One that is paid regularly. */
-
-.sub-said {
-  margin-bottom: 6px;
-  font-family: var(--display);
-  font-size: 26px;
-  font-weight: 800;
-  line-height: 1.05;
-  letter-spacing: -0.03em;
-  text-wrap: balance;
-}
-
-.sub-stop {
-  display: grid;
-  gap: 12px;
-}
-
-.sub-stop > div {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}

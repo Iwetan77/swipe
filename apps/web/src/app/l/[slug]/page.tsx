@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { cache } from 'react'
 import type { PublicLink } from '@/lib/api'
-import { dollars, each, sign } from '@/lib/format'
+import { dollars, sign } from '@/lib/format'
 import { readPublic } from '@/lib/read-public'
 import { shareAs } from '@/lib/share'
 import { PayLink } from './pay-link'
@@ -21,9 +21,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const { network } = await searchParams
   const link = await read(slug, network)
   if (!link) return { title: 'Pay' }
-  const price = link.amount
-    ? ` · ${sign(link.asset)}${dollars(link.amount)}${link.every ? ` ${each(link.every)}` : ''}`
-    : ''
+  const price = link.amount ? ` · ${sign(link.asset)}${dollars(link.amount)}` : ''
   return {
     title: `Pay ${link.business.name}`,
     ...shareAs('l', slug, network, {

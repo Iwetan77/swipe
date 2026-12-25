@@ -6,17 +6,10 @@ import { useRouter } from 'next/navigation'
 import { useId, useState } from 'react'
 import { goodAmount } from '@/components/amount-field'
 import { PageHead } from '@/components/shell'
-import { api, type Every, type Intent, type PaymentLink, SwipeApiError } from '@/lib/api'
+import { api, type Intent, type PaymentLink, SwipeApiError } from '@/lib/api'
 import { useAttempt } from '@/lib/attempt'
 import { sign, typedAmount } from '@/lib/format'
 import '@/components/send-money.css'
-
-const OFTEN: [Every | null, string][] = [
-  [null, 'Once'],
-  ['day', 'Daily'],
-  ['week', 'Weekly'],
-  ['month', 'Monthly'],
-]
 
 export function NewLink() {
   const id = useId()
@@ -26,7 +19,6 @@ export function NewLink() {
   const [fixed, setFixed] = useState(true)
   const [amount, setAmount] = useState('')
   const [asset, setAsset] = useState<Intent['asset']>('USDC')
-  const [every, setEvery] = useState<Every | null>(null)
   const [note, setNote] = useState('')
   const [askName, setAskName] = useState(true)
   const [busy, setBusy] = useState(false)
@@ -43,7 +35,6 @@ export function NewLink() {
       asset,
       ask_name: askName,
       ...(fixed ? { amount } : {}),
-      ...(fixed && every ? { every } : {}),
       ...(note.trim() ? { note: note.trim() } : {}),
     }
     try {
@@ -129,33 +120,6 @@ export function NewLink() {
               />
             </div>
           </div>
-        ) : null}
-
-        {fixed ? (
-          <fieldset className="field linknew-every">
-            <legend className="vh">How often do they pay?</legend>
-            <span className="invnew-label" aria-hidden="true">
-              How often do they pay?
-            </span>
-            <div className="seg linknew-often">
-              {OFTEN.map(([value, label]) => (
-                <button
-                  key={label}
-                  type="button"
-                  aria-pressed={every === value}
-                  onClick={() => setEvery(value)}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-            {every ? (
-              <small className="hint">
-                They swipe once. After that it’s paid by itself every {every}, until they or you
-                stop it.
-              </small>
-            ) : null}
-          </fieldset>
         ) : null}
 
         <div className="field">

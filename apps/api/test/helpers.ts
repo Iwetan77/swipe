@@ -30,7 +30,6 @@ export function fakeChain(overrides: Partial<ChainPort> = {}) {
     sendTestDollars: recorded('sendTestDollars', { hash: 'h-faucet' }),
     readSpendKey: async () => null,
     readKeyRule: async () => null,
-    payWithKey: recorded('payWithKey', { hash: 'h-key' }),
     allKeysFrozen: async () => false,
     prepareOwnerAction: recorded('prepareOwnerAction', {
       func: 'AAAA',

@@ -18,9 +18,9 @@ import {
   type NairaPayment,
   SwipeApiError,
 } from '@/lib/api'
+import { NotChecked } from '@/lib/focus'
 import { dollars, grouped, isTestnet, shortAddress, sign } from '@/lib/format'
 import { type HostApp, hostApp, tellHost } from '@/lib/host-app'
-import { inWords } from '@/lib/in-words'
 import { startedCrypto, startedNaira } from '@/lib/started'
 import { untilLoaded } from '@/lib/until-loaded'
 import { connectSaved, createWallet, savedWallet, signPayment, type Wallet } from '@/lib/wallet'
@@ -206,7 +206,7 @@ export function Checkout({
       // The watcher marks it paid from the chain; the poll above picks that up.
     } catch (err) {
       setPhase('idle')
-      const said = inWords(err)
+      const said = message(err)
       const by = paying && /enough dollars/i.test(said) ? await shortBy(paying) : null
       if (paying && by) setAdding({ account: paying, by, short: true })
       else setError(said)
@@ -230,7 +230,7 @@ export function Checkout({
       }
       setAdding({ account, by: (await shortBy(account)) ?? '10', short: false })
     } catch (err) {
-      setError(inWords(err))
+      setError(message(err))
     } finally {
       watching.current = false
       setOpening(false)
@@ -526,4 +526,16 @@ export function Checkout({
       )}
     </PayPage>
   )
+}
+function message(err: unknown): string {
+  if (err instanceof SwipeApiError || err instanceof NotChecked) return err.message
+  const m = err instanceof Error ? err.message : String(err)
+  if (/not supported|PublicKeyCredential/i.test(m))
+    return 'This browser cannot make passkeys. Pay from a Stellar wallet instead.'
+  // Libraries talk about addresses and indexers. A person gets words they can use.
+  if (!m || m.length > 140 || /[CG][A-Z2-7]{55}|XDR|RPC/.test(m)) {
+    console.warn(err)
+    return 'Something went wrong on our side. Nothing was taken. Try again.'
+  }
+  return m
 }

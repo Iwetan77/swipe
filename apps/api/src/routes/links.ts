@@ -22,8 +22,6 @@ const Create = z.object({
   asset: z.enum(['USDC', 'EURC']).default('USDC'),
   /** Ask the customer who they are, so the business can tell its payments apart. */
   ask_name: z.boolean().default(true),
-  /** Take it again every day, week or month from whoever agrees. Leave it out for once. */
-  every: z.enum(['day', 'week', 'month']).optional(),
 })
 const Change = z.object({ active: z.boolean() })
 const Pay = z.object({
@@ -63,7 +61,6 @@ const linkBasics = (l: LinkRow) => ({
   amount: l.amount === null ? null : fromBaseUnits(BigInt(l.amount)),
   asset: l.asset,
   ask_name: l.askName,
-  every: l.every,
   active: l.active,
 })
 
@@ -129,8 +126,6 @@ export function linkRoutes(deps: Deps) {
     const amount = body.amount === undefined ? null : units(body.amount)
     if (amount !== null && amount <= 0n)
       throw new ApiError(400, 'invalid_amount', 'amount must be more than zero.')
-    if (body.every && amount === null)
-      throw new ApiError(400, 'amount_required', 'A payment that repeats needs a set price.')
     const row: LinkRow = {
       id: newId('link'),
       businessId: business.id,
@@ -140,7 +135,6 @@ export function linkRoutes(deps: Deps) {
       amount: amount?.toString() ?? null,
       asset: body.asset,
       askName: body.ask_name,
-      every: body.every ?? null,
       active: true,
       idempotencyKey: key,
       createdAt: deps.now(),
@@ -279,8 +273,6 @@ export function publicLinkRoutes(deps: Deps) {
       if (amount > MOST)
         throw new ApiError(400, 'invalid_amount', 'That is too much for one payment.')
     }
-    if (link.every)
-      throw new ApiError(409, 'subscribe', 'This is paid regularly. Open the link to start.')
     limit(clientIp(c))
 
     const { row, created } = await openIntent(deps, business, {

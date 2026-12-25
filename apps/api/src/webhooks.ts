@@ -2,15 +2,9 @@ import { SIGNATURE_HEADER, signWebhook } from '@swipe/sdk'
 import { and, asc, eq, isNull, lt, lte } from 'drizzle-orm'
 import { isHosted } from './config.js'
 import type { Deps } from './context.js'
-import {
-  businesses,
-  paymentIntents,
-  refunds,
-  subscriptions,
-  webhookDeliveries,
-} from './db/schema.js'
+import { businesses, paymentIntents, refunds, webhookDeliveries } from './db/schema.js'
 import { type PostWebhook, postToAnyUrl, postToPublicUrl } from './public-fetch.js'
-import { intentJson, refundJson, subscriptionJson } from './serialize.js'
+import { intentJson, refundJson } from './serialize.js'
 
 /** Give up after this many attempts (~17 hours of backoff in total). */
 export const MAX_ATTEMPTS = 17
@@ -58,14 +52,6 @@ export function startWebhookWorker(
     if (id.startsWith('re_')) {
       const [refund] = await deps.db.select().from(refunds).where(eq(refunds.id, id))
       return refund && refundJson(refund)
-    }
-    if (id.startsWith('sub_')) {
-      // A late payment is told once for each payment, so its number follows the id.
-      const [sub] = await deps.db
-        .select()
-        .from(subscriptions)
-        .where(eq(subscriptions.id, id.split(':')[0] ?? id))
-      return sub && subscriptionJson(sub)
     }
     const [intent] = await deps.db.select().from(paymentIntents).where(eq(paymentIntents.id, id))
     return intent && intentJson(intent)

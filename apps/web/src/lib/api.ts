@@ -301,8 +301,6 @@ export interface PaymentLink {
   amount: string | null
   asset: Intent['asset']
   ask_name: boolean
-  /** How often each customer pays; null, or missing on an older server, for once. */
-  every?: Every | null
   active: boolean
   url: string
   paid_count: number
@@ -319,40 +317,8 @@ export interface PublicLink {
   amount: string | null
   asset: Intent['asset']
   ask_name: boolean
-  every?: Every | null
   active: boolean
   business: { name: string }
-}
-
-export type Every = 'day' | 'week' | 'month'
-
-interface AnySubscription {
-  id: string
-  /** The link it was started on. */
-  link: string
-  title: string
-  status: 'pending' | 'active' | 'past_due' | 'ended'
-  ended_by: 'customer' | 'business' | 'unpaid' | null
-  amount: string
-  asset: Intent['asset']
-  every: Every
-  paid_count: number
-  next_payment_at: string | null
-  problem: string | null
-  created_at: string
-}
-
-/** A customer who pays regularly, as the business sees them. */
-export interface Subscription extends AnySubscription {
-  customer: { name: string | null; account: string }
-}
-
-/** The same, as the customer sees it. */
-export interface MySubscription extends AnySubscription {
-  business: { name: string }
-  slug: string
-  rule_id: number | null
-  checkout: string | null
 }
 
 /** A secret key for one of the business's own apps. */

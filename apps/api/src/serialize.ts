@@ -1,14 +1,7 @@
 import { contracts, isMainnet, type SpendKeyState } from '@swipe/chain'
 import { fromBaseUnits } from '@swipe/sdk'
 import { config } from './config.js'
-import type {
-  approvalRequests,
-  paymentIntents,
-  products,
-  refunds,
-  spendKeys,
-  subscriptions,
-} from './db/schema.js'
+import type { approvalRequests, paymentIntents, products, refunds, spendKeys } from './db/schema.js'
 
 // A payment link names its network when it isn't testnet, so any browser opens it on the right one.
 export const checkoutNetwork = isMainnet ? '?network=mainnet' : ''
@@ -52,8 +45,6 @@ export function intentJson(i: Intent) {
     payer: i.payer,
     success_url: i.successUrl,
     cancel_url: i.cancelUrl,
-    /** The subscription it is one payment of. */
-    subscription: i.subscriptionId,
     metadata: i.metadata ? (JSON.parse(i.metadata) as Record<string, string>) : {},
     appearance: i.appearance ? (JSON.parse(i.appearance) as Appearance) : null,
   }
@@ -79,32 +70,6 @@ export function refundJson(r: typeof refunds.$inferSelect) {
     dashboard_url: `${config.webUrl}/dashboard/payments/${r.intentId}`,
     created_at: iso(r.createdAt),
     refunded_at: iso(r.refundedAt),
-  }
-}
-
-/** The public shape of a subscription. Its key stays with Swipe. */
-export function subscriptionJson(s: typeof subscriptions.$inferSelect) {
-  return {
-    id: s.id,
-    object: 'subscription' as const,
-    link: s.linkId,
-    title: s.title,
-    status: s.status,
-    /** Who ended it: the customer, the business, or nobody paying for a week. */
-    ended_by: s.endedBy,
-    amount: fromBaseUnits(BigInt(s.amount)),
-    amount_units: s.amount,
-    asset: s.asset,
-    every: s.every,
-    customer: { name: s.payerName, account: s.account },
-    /** How many payments have gone through. */
-    paid_count: s.paidCount,
-    /** When the next payment is due; null once it has ended. */
-    next_payment_at: s.status === 'ended' || s.status === 'pending' ? null : iso(s.dueAt),
-    /** Why the last payment didn't go through. */
-    problem: s.problem,
-    created_at: iso(s.createdAt),
-    ended_at: iso(s.endedAt),
   }
 }
 

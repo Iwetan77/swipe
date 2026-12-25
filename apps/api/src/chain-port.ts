@@ -72,15 +72,6 @@ export interface ChainPort {
   readSpendKey(account: string, ruleId: number): Promise<SpendKeyState | null>
   /** Rule `ruleId` on the account (its signers, contract, policies, expiry); null if none. */
   readKeyRule(account: string, ruleId: number): Promise<KeyRule | null>
-  /** Pay out of an account with one of its limited keys, fee sponsored. Its rules decide. */
-  payWithKey(p: {
-    account: string
-    ruleId: number
-    secret: string
-    token: string
-    to: string
-    amount: bigint
-  }): Promise<{ hash: string }>
   /** Whether the owner has frozen every key on the account. */
   allKeysFrozen(account: string): Promise<boolean>
   /** Build an owner action on the spend policy; the owner signs the returned auth entries. */

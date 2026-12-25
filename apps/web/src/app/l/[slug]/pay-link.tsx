@@ -8,7 +8,6 @@ import { PayLoading, PayNotice, PayPage } from '@/components/pay-sheet'
 import { api, type PublicLink, SwipeApiError } from '@/lib/api'
 import { dollars, sign, typedAmount } from '@/lib/format'
 import { hostApp } from '@/lib/host-app'
-import { Subscribe } from './subscribe'
 import '../../pay/pay.css'
 import '@/components/send-money.css'
 import './pay-link.css'
@@ -94,26 +93,16 @@ export function PayLink({
       <PayLoading ticket={ticket} />
     )
 
-  const leave = inWindow ? (
-    <button type="button" className="pay-leave" onClick={() => window.close()}>
-      <Icon name="close" size={18} /> Cancel
-    </button>
-  ) : null
-  const { amount: price, every } = link
-  if (price && every)
-    return (
-      <Subscribe
-        slug={slug}
-        link={{ ...link, amount: price, every }}
-        ticket={ticket}
-        leave={leave}
-      />
-    )
-
   return (
     <PayPage
       ticket={ticket}
-      leave={leave}
+      leave={
+        inWindow ? (
+          <button type="button" className="pay-leave" onClick={() => window.close()}>
+            <Icon name="close" size={18} /> Cancel
+          </button>
+        ) : null
+      }
       verb={link.active ? 'Pay ' : ''}
       business={link.business.name}
       amount={goodAmount(amount) || link.amount ? amount : '0'}

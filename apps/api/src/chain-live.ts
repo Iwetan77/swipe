@@ -18,7 +18,6 @@ import {
   isMainnet,
   latestLedger,
   mintAndForward,
-  payWithKey,
   prepareOwnerAction,
   preparePay,
   preparePayout,
@@ -130,8 +129,6 @@ export const liveChain: ChainPort = {
 
   submitSponsored: (func: xdr.HostFunction, auth: xdr.SorobanAuthorizationEntry[]) =>
     submitSponsored(func, auth, sponsorKeypair()),
-
-  payWithKey: (p) => payWithKey(p, sponsorKeypair()),
 
   async readSpendKey(account, ruleId) {
     try {

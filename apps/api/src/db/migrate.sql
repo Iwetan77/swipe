@@ -348,34 +348,3 @@ CREATE TABLE IF NOT EXISTS link_payments (
   payer_name TEXT
 );
 CREATE INDEX IF NOT EXISTS link_payments_link ON link_payments (link_id);
-CREATE TABLE IF NOT EXISTS subscriptions (
-  id TEXT PRIMARY KEY,
-  link_id TEXT NOT NULL REFERENCES links(id),
-  business_id TEXT NOT NULL REFERENCES businesses(id),
-  account TEXT NOT NULL,
-  payer_name TEXT,
-  title TEXT NOT NULL,
-  amount TEXT NOT NULL,
-  asset TEXT NOT NULL CHECK (asset IN ('USDC', 'EURC')),
-  token TEXT NOT NULL,
-  every TEXT NOT NULL CHECK (every IN ('day', 'week', 'month')),
-  period_ledgers INTEGER NOT NULL,
-  public_key TEXT NOT NULL UNIQUE,
-  secret TEXT NOT NULL,
-  rule_id INTEGER,
-  status TEXT NOT NULL CHECK (status IN ('pending', 'active', 'past_due', 'ended')),
-  ended_by TEXT CHECK (ended_by IN ('customer', 'business', 'unpaid')),
-  anchor INTEGER NOT NULL,
-  cycle INTEGER NOT NULL,
-  paid_count INTEGER NOT NULL DEFAULT 0,
-  due_at INTEGER NOT NULL,
-  next_try_at INTEGER NOT NULL,
-  sent_at INTEGER,
-  intent_id TEXT,
-  problem TEXT,
-  created_at INTEGER NOT NULL,
-  ended_at INTEGER
-);
-CREATE INDEX IF NOT EXISTS subscriptions_due ON subscriptions (status, next_try_at);
-CREATE INDEX IF NOT EXISTS subscriptions_business ON subscriptions (business_id, created_at);
-CREATE INDEX IF NOT EXISTS subscriptions_account ON subscriptions (account);
