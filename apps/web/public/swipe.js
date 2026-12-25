@@ -70,15 +70,16 @@
         border: 0; border-radius: calc(var(--round, 10px) * 1.6);
         background: var(--sheet, #fff); color: var(--words, #1a1a1a);
         box-shadow: 0 16px 48px rgb(0 0 0 / .28); font-size: 16px; font-weight: 500;
-        line-height: 1.4; text-align: center }
+        line-height: 1.4; text-align: center; opacity: 0; transition: opacity .16s ease-out }
+      dialog.ready { opacity: 1 }
+      dialog:not(.ready) button { pointer-events: none }
       dialog::backdrop { background: rgb(22 18 14 / .55) }
       h2 { margin: 0 0 6px; font-size: 21px; line-height: 1.15; letter-spacing: -.02em }
       p { margin: 0 0 18px; opacity: .74 }
       button { box-sizing: border-box; width: 100%; min-height: 48px; border-radius: var(--round, 10px);
         font: inherit; font-weight: 650; cursor: pointer }
       button:focus-visible { outline: 3px solid var(--words, #1a1a1a); outline-offset: 2px }
-      .show { border: 0; background: var(--act, #1a1a1a); color: var(--on-act, #fff);
-        transition: background-color .2s }
+      .show { border: 0; background: var(--act, #1a1a1a); color: var(--on-act, #fff) }
       .stop { margin-top: 6px; border: 0; background: none; color: inherit; opacity: .74 }
     `)
     root.adoptedStyleSheets = [sheet]
@@ -107,8 +108,10 @@
     document.body.append(host)
     dialog.showModal()
     return {
+      // The page dims at once; the box waits to be told its look, so it never changes colour.
       wear(look) {
-        for (const [k, v] of Object.entries(look)) dialog.style.setProperty(`--${k}`, v)
+        for (const [k, v] of Object.entries(look ?? {})) dialog.style.setProperty(`--${k}`, v)
+        dialog.classList.add('ready')
       },
       uncover() {
         dialog.close()
@@ -162,11 +165,15 @@
           () => win.close(),
         )
         show = () => win.focus()
+        // Checkout is slow or never loads: the buttons must still be there.
+        const plain = setTimeout(wear, 4000)
+        // A payment link has no look of its own to wait for.
+        if (!id) wear()
         const hear = (e) => {
           if (e.origin !== HOME || e.source !== win) return
           if (e.data?.type !== 'swipe:open' && e.data?.type !== 'swipe:paid') return
           id = e.data.payment_intent
-          if (e.data.look) wear(e.data.look)
+          wear(e.data.look)
           if (e.data.type !== 'swipe:paid') return
           paid = true
           successUrl = e.data.success_url
@@ -175,6 +182,7 @@
         const timer = setInterval(async () => {
           if (!win.closed) return
           clearInterval(timer)
+          clearTimeout(plain)
           // Closed early: the payment may have gone through all the same, so ask.
           if (!paid && id) {
             const res = await fetch(`${HOME}/v1/checkout/${id}`).catch(() => null)

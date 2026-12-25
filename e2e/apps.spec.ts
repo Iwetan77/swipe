@@ -139,6 +139,13 @@ test('an app and a payment link take payments', async ({ browser }) => {
   tell(pay, 'checkout')
   await withPasskeyDevice(customer, pay)
   await expect(pay.getByText('Swipe to pay $1.50')).toBeVisible()
+  // It waits for the shop's look, so nobody ever sees it in another colour first.
+  const box = page.getByRole('dialog')
+  await expect(box).toHaveCSS('opacity', '1')
+  await expect(box.getByRole('button', { name: 'Show the window' })).toHaveCSS(
+    'background-color',
+    'rgb(31, 90, 67)',
+  )
   await page.screenshot({ path: `${SHOTS}/app-shop-1280.png` })
   await pay.screenshot({ path: `${SHOTS}/app-window.png` })
   await swipe(pay)
