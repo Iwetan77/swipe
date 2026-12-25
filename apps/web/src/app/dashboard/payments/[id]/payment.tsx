@@ -6,6 +6,8 @@ import { useCallback, useEffect, useState } from 'react'
 import { Foil, PaidStamp, RechargeCard } from '@/components/card'
 import { CopyValue } from '@/components/copy'
 import { Qr } from '@/components/qr'
+import { ShareReceipt } from '@/components/receipt'
+import { useShopBusiness } from '@/components/shell'
 import { api, type ChainPayment, type Intent, SwipeApiError } from '@/lib/api'
 import {
   clock,
@@ -38,6 +40,7 @@ const arrived = (c: ChainPayment, p: Intent) =>
 
 /** One charge: the card, what happened to it and when, and the proof. */
 export function Payment({ id }: { id: string }) {
+  const business = useShopBusiness()
   const [p, setP] = useState<Intent | null>(null)
   const [chain, setChain] = useState<ChainPayment[]>([])
   const [missing, setMissing] = useState(false)
@@ -183,14 +186,17 @@ export function Payment({ id }: { id: string }) {
                 ) : null}
               </>
             ) : paid ? (
-              <Foil scraped label="">
-                <PaidStamp>
-                  {p.paid_at ? dayAndTime(p.paid_at) : 'Paid'}
-                  {took !== null && took >= 0 && took < 3600
-                    ? `, ${took < 60 ? `${Math.round(took)} seconds` : `${Math.round(took / 60)} minutes`} after it started`
-                    : ''}
-                </PaidStamp>
-              </Foil>
+              <>
+                <Foil scraped label="">
+                  <PaidStamp>
+                    {p.paid_at ? dayAndTime(p.paid_at) : 'Paid'}
+                    {took !== null && took >= 0 && took < 3600
+                      ? `, ${took < 60 ? `${Math.round(took)} seconds` : `${Math.round(took / 60)} minutes`} after it started`
+                      : ''}
+                  </PaidStamp>
+                </Foil>
+                <ShareReceipt id={p.id} to={business.name} />
+              </>
             ) : (
               <p className="detail-closed">
                 {extra.length > 0

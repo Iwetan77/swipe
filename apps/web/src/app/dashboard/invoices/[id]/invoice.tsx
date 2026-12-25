@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useCallback, useEffect, useState } from 'react'
 import { CopyValue } from '@/components/copy'
 import { Qr } from '@/components/qr'
+import { ShareReceipt } from '@/components/receipt'
 import { useShopBusiness } from '@/components/shell'
 import { api, type ChainPayment, type Invoice, SwipeApiError } from '@/lib/api'
 import { dollars, shortAddress, txUrl } from '@/lib/format'
@@ -182,6 +183,14 @@ export function InvoicePage({ id }: { id: string }) {
           </p>
         ) : null}
       </article>
+
+      {inv.status === 'paid' ? (
+        <ShareReceipt
+          id={inv.payment_intent}
+          to={business.name}
+          className="btn btn-quiet btn-small invdoc-receipt"
+        />
+      ) : null}
 
       {stray ? (
         <section className="panel panel-warn" aria-label="Money to send back">
