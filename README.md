@@ -113,7 +113,7 @@ transaction that failed.
 Transactions:
 
 - A passkey account holding zero XLM pays an invoice. [`95dd70eb9b11…`](https://stellar.expert/explorer/testnet/tx/95dd70eb9b11d3c567dbf8d06375075695924da799d3c0dae0aa42f67c43f85a)
-- A customer swipes to pay a charge in the browser. [`708fc01ff609…`](https://stellar.expert/explorer/testnet/tx/708fc01ff60999a4fae318d07150ed37c0e156623b732aa06f1fe426197087d8)
+- A customer swipes to pay a charge in the browser. [`737fce6113b9…`](https://stellar.expert/explorer/testnet/tx/737fce6113b9c9ca181c7013ba042cb501e9314ad0504d2f78dd9852c9003917)
 - Any wallet pays by plain transfer, and it settles. [`b312f134dd2e…`](https://stellar.expert/explorer/testnet/tx/b312f134dd2eed334d5afa9a03d6a9278a0594c14724b881b03b625c83010a81)
 - A customer pays in naira (practice bank side), the shop gets USDC. [`1652c99445e8…`](https://stellar.expert/explorer/testnet/tx/1652c99445e85250a25411fe460a707db0fdc5fa77610591412fcf303d230545)
 - Money added from another coin (practice coin side) lands as USDC. [`bb2bdfbc5150…`](https://stellar.expert/explorer/testnet/tx/bb2bdfbc515036981104e8be70e6b103eec35b06b1e7e62d70b10872ae584e4b)
@@ -179,7 +179,7 @@ const payment = await swipe.paymentIntents.create(
   Or they pick **Naira**, get an account number and an exact amount, and send it from their bank
   app; or **Crypto**, pick a coin and send the amount shown. The page turns to Paid when the
   business has its dollars.
-- `/dashboard`: today's takings, what's in your account, the day hour by hour (or 14 days), a live tape that prints
+- `/dashboard`: today's takings, the day hour by hour (or 14 days), a live tape that prints
   payments as they land, and `/dashboard/payments`: every charge by day, filters, a CSV download
   and a detail page with the timeline and on-chain proof.
 - `/dashboard/links` and `/l/<name>`: payment links. The business makes one and shares it; each
