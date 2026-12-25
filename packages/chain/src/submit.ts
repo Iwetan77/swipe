@@ -1,7 +1,7 @@
 import { ChannelsClient } from '@openzeppelin/relayer-plugin-channels'
 import {
   Account,
-  type FeeBumpTransaction,
+  FeeBumpTransaction,
   type Keypair,
   Operation,
   rpc,
@@ -63,8 +63,61 @@ export class ChainRejected extends Error {
  * Route 1: OpenZeppelin Channels, if OZ_RELAYER_API_KEY is set. Channels builds the envelope
  * from a pool of channel accounts and pays the fee.
  * Route 2: Swipe's own sponsor account becomes the transaction source and pays the fee.
+ *
+ * Channels can be slow to answer about a call it did send, so route 2 may offer one that already
+ * landed. An approval works once: the chain refuses the second, and the first is the answer.
  */
 export async function submitSponsored(
+  func: xdr.HostFunction,
+  auth: xdr.SorobanAuthorizationEntry[],
+  sponsor: Keypair,
+): Promise<Submitted> {
+  const started = Date.now()
+  try {
+    return await viaEither(func, auth, sponsor)
+  } catch (err) {
+    if (!(err instanceof ChainRejected) || !USED.test(err.message)) throw err
+    const first = await landed(func, auth, started).catch(() => null)
+    if (!first) throw err
+    return first
+  }
+}
+
+/** What a refusal says when the same approval got there first, in the simulation or in the ledger. */
+const USED = /Error\(Auth, ExistingValue\)|^failed on chain/
+
+/** The transaction that carried exactly this signed call since `started`, if one succeeded. */
+async function landed(
+  func: xdr.HostFunction,
+  auth: xdr.SorobanAuthorizationEntry[],
+  started: number,
+): Promise<Submitted | null> {
+  const call = func.toXdr('base64')
+  const signed = auth.map((a) => a.toXdr('base64'))
+  // Ledgers close about every five seconds. Start a little early rather than miss it.
+  const back = Math.ceil((Date.now() - started) / 4000) + 4
+  const startLedger = (await server().getLatestLedger()).sequence - back
+  let cursor: string | undefined
+  for (let page = 0; page < 60; page++) {
+    const got = await server().getTransactions(
+      cursor ? { pagination: { cursor, limit: 200 } } : { startLedger, pagination: { limit: 200 } },
+    )
+    for (const t of got.transactions) {
+      if (t.status !== 'SUCCESS') continue
+      const sent = TransactionBuilder.fromXdr(t.envelopeXdr.toXdr('base64'), network.passphrase)
+      const [op] = (sent instanceof FeeBumpTransaction ? sent.innerTransaction : sent).operations
+      if (op?.type !== 'invokeHostFunction' || op.func.toXdr('base64') !== call) continue
+      const carried = new Set((op.auth ?? []).map((a) => a.toXdr('base64')))
+      if (signed.length > 0 && signed.every((a) => carried.has(a)))
+        return { hash: t.txHash, route: 'channels', ledger: t.ledger }
+    }
+    if (got.transactions.length < 200) return null
+    cursor = got.cursor
+  }
+  return null
+}
+
+async function viaEither(
   func: xdr.HostFunction,
   auth: xdr.SorobanAuthorizationEntry[],
   sponsor: Keypair,
