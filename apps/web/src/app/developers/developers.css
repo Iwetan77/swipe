@@ -185,7 +185,7 @@
 
 .dshow-way {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, 1fr);
   padding: 3px;
   border: 1px solid color-mix(in srgb, var(--words) 24%, transparent);
   border-radius: var(--round);

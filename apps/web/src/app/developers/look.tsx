@@ -138,6 +138,7 @@ function Shown({ look }: { look: Look }) {
         <span className="dshow-way">
           <b>Dollars</b>
           <span>Naira</span>
+          <span>Crypto</span>
         </span>
         <span className="dshow-swipe">
           <i>
@@ -149,7 +150,7 @@ function Shown({ look }: { look: Look }) {
           <Icon name="plus" size={17} />
           <span>
             <b>Add money</b>
-            With Bitcoin, Solana, USDT and more
+            Keep some in, and next time just swipe
           </span>
         </span>
         <span className="dshow-by">
