@@ -35,6 +35,8 @@ const swipe = new Swipe({
 const PRODUCTS: Record<string, { name: string; price: string }> = {
   tote: { name: 'Canvas tote', price: '1.50' },
   mug: { name: 'Enamel mug', price: '2.25' },
+  candle: { name: 'Beeswax candle', price: '3.00' },
+  towel: { name: 'Tea towel', price: '1.25' },
 }
 
 /** The same green as the buttons in index.html. */

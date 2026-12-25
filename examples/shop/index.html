@@ -5,84 +5,320 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Corner Goods</title>
     <script src="{{SWIPE}}/swipe.js" async></script>
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400;600;800&display=swap"
+    />
     <style>
       :root {
         color-scheme: light;
         --ink: #14241d;
+        --soft: #4c5f56;
         --leaf: #1f5a43;
+        --leaf-dark: #174634;
+        --page: #f4f7f3;
+        --ease: cubic-bezier(0.23, 1, 0.32, 1);
+      }
+      * {
+        box-sizing: border-box;
       }
       body {
         margin: 0;
-        background: #f4f7f3;
+        background: var(--page);
         color: var(--ink);
-        font: 17px/1.5 system-ui, sans-serif;
+        font: 17px/1.5 Gabarito, system-ui, sans-serif;
+        -webkit-tap-highlight-color: transparent;
       }
-      main {
-        max-width: 720px;
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+      svg {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      header,
+      main,
+      footer {
+        max-width: 1160px;
         margin: 0 auto;
-        padding: 40px 20px;
+        padding: 0 24px;
       }
-      h1 {
-        margin: 0 0 24px;
-        font-size: 34px;
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        min-height: 80px;
+        font-size: 22px;
+        font-weight: 800;
         letter-spacing: -0.02em;
+      }
+      header a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        color: var(--leaf);
+        font-size: 17px;
+        font-weight: 600;
+        letter-spacing: 0;
+        text-underline-offset: 4px;
+      }
+      .lead {
+        display: grid;
+        grid-template-columns: 1.05fr 1fr;
+        align-items: center;
+        overflow: hidden;
+        border-radius: 28px;
+        background: var(--leaf);
+        color: #fff;
+      }
+      .lead > div {
+        display: grid;
+        justify-items: start;
+        gap: 18px;
+        padding: 56px;
+      }
+      .lead h1 {
+        font-size: clamp(40px, 5.4vw, 68px);
+        font-weight: 800;
+        line-height: 1;
+        letter-spacing: -0.035em;
+        text-wrap: balance;
+      }
+      .lead p {
+        max-width: 34ch;
+        font-size: 19px;
+      }
+      .lead svg {
+        max-height: 440px;
       }
       ul {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-        gap: 16px;
-        margin: 0;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 20px;
+        margin: 28px 0 0;
         padding: 0;
         list-style: none;
       }
       li {
         display: grid;
-        gap: 4px;
-        padding: 20px;
-        border-radius: 14px;
-        background: #fff;
+        grid-template-rows: auto auto 1fr auto;
+      }
+      .shot {
+        overflow: hidden;
+        border-radius: 20px;
+      }
+      .shot svg {
+        transition: transform 300ms var(--ease);
+      }
+      .line {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px;
+        margin-top: 14px;
       }
       h2 {
-        margin: 0;
         font-size: 20px;
+        font-weight: 600;
       }
-      p {
-        margin: 0;
+      .line p {
+        font-size: 20px;
+        font-variant-numeric: tabular-nums;
+      }
+      .note {
+        color: var(--soft);
+        font-size: 16px;
       }
       button {
         min-height: 48px;
         margin-top: 14px;
+        padding: 0 22px;
         border: 0;
         border-radius: 10px;
         background: var(--leaf);
         color: #fff;
-        font: 600 16px system-ui, sans-serif;
+        font: 600 17px Gabarito, system-ui, sans-serif;
         cursor: pointer;
+        touch-action: manipulation;
+        user-select: none;
+        transition:
+          background-color 160ms ease,
+          transform 120ms var(--ease);
       }
+      button:active {
+        transform: scale(0.98);
+      }
+      button:focus-visible,
+      a:focus-visible {
+        outline: 3px solid #f2a93b;
+        outline-offset: 3px;
+      }
+      /* What happened with the order, kept in view wherever the page is scrolled. */
       #said {
-        min-height: 27px;
-        margin-top: 24px;
+        position: sticky;
+        bottom: 20px;
+        width: fit-content;
+        margin: 28px auto 0;
+        padding: 14px 24px;
+        border-radius: 14px;
+        background: var(--ink);
+        color: #fff;
+        font-size: 18px;
         font-weight: 600;
+        text-align: center;
+      }
+      #said:empty {
+        visibility: hidden;
+      }
+      footer {
+        padding-block: 40px 56px;
+        color: var(--soft);
+      }
+      @media (hover: hover) and (pointer: fine) {
+        button:hover {
+          background: var(--leaf-dark);
+        }
+        li:hover .shot svg {
+          transform: scale(1.04);
+        }
+      }
+      @media (max-width: 900px) {
+        ul {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 28px 14px;
+        }
+        .lead > div {
+          padding: 36px 28px;
+        }
+      }
+      @media (max-width: 620px) {
+        header,
+        main,
+        footer {
+          padding-inline: 16px;
+        }
+        .lead {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .lead > div {
+          padding-bottom: 8px;
+        }
+        .lead svg {
+          max-height: 260px;
+        }
+        h2,
+        .line p {
+          font-size: 17px;
+        }
+        li button {
+          padding: 0 8px;
+          font-size: 16px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .shot svg,
+        button {
+          transition: none;
+        }
       }
     </style>
   </head>
   <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <symbol id="tote" viewBox="0 0 200 200">
+        <path d="M74 78V58a26 26 0 0 1 52 0v20" fill="none" stroke="#c9b48c" stroke-width="8" />
+        <path d="M46 74h108l10 98a8 8 0 0 1-8 9H44a8 8 0 0 1-8-9z" fill="#f3e6cb" />
+        <path d="M154 74l10 98a8 8 0 0 1-8 9h-22l8-107z" fill="#e2d0a8" />
+        <path d="M74 78V58a26 26 0 0 1 52 0v20" fill="none" stroke="#e2d0a8" stroke-width="8" />
+        <path d="M70 74h9v14h-9zM121 74h9v14h-9z" fill="#c9b48c" />
+        <path d="M94 160c-2-18-1-30 4-46" fill="none" stroke="#1f5a43" stroke-width="4" stroke-linecap="round" />
+        <path d="M98 114c-2-12 4-20 14-22 1 12-4 20-14 22zM94 134c-10-2-16-9-15-19 10 1 16 8 15 19zM95 144c3-10 11-15 21-13-2 10-10 15-21 13z" fill="#1f5a43" />
+      </symbol>
+      <symbol id="mug" viewBox="0 0 200 200">
+        <path d="M136 88h14a22 22 0 0 1 0 50h-16" fill="none" stroke="#e8eef5" stroke-width="13" />
+        <path d="M48 66h92v88a18 18 0 0 1-18 18H66a18 18 0 0 1-18-18z" fill="#fff" />
+        <path d="M118 66h22v88a18 18 0 0 1-18 18h-14c8-8 10-20 10-34z" fill="#dde6ef" />
+        <path d="M48 66h92" stroke="#1d3a5f" stroke-width="8" stroke-linecap="round" />
+        <g fill="#1d3a5f"><circle cx="68" cy="96" r="3.4" /><circle cx="88" cy="112" r="2.6" /><circle cx="108" cy="92" r="3" /><circle cx="70" cy="132" r="2.8" /><circle cx="96" cy="146" r="3.6" /><circle cx="122" cy="122" r="2.8" /></g>
+        <path d="M80 48c-8-9 8-14 0-24M106 48c-8-9 8-14 0-24" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".75" />
+      </symbol>
+      <symbol id="candle" viewBox="0 0 200 200">
+        <path d="M100 32c12 15 14 22 8 31a10 10 0 0 1-16 0c-6-9-2-17 8-31z" fill="#fff3c4" />
+        <path d="M100 47c5 7 6 11 3 15a4 4 0 0 1-6 0c-3-4-1-8 3-15z" fill="#ef7d2d" />
+        <path d="M100 68v12" stroke="#5a3a12" stroke-width="4" stroke-linecap="round" />
+        <rect x="74" y="78" width="52" height="84" rx="5" fill="#f2b33d" />
+        <path d="M112 78h9a5 5 0 0 1 5 5v74a5 5 0 0 1-5 5h-9z" fill="#d9962a" />
+        <path d="M74 96l13 8 13-8 13 8 13-8M74 116l13 8 13-8 13 8 13-8M74 136l13 8 13-8 13 8 13-8" fill="none" stroke="#c78420" stroke-width="3" />
+        <path d="M54 160h92l-8 16a8 8 0 0 1-7 4H69a8 8 0 0 1-7-4z" fill="#7a3f2a" />
+      </symbol>
+      <symbol id="towel" viewBox="0 0 200 200">
+        <path d="M34 44h132" stroke="#6b4a2e" stroke-width="8" stroke-linecap="round" />
+        <path d="M58 44h84v116H58z" fill="#fff" />
+        <path d="M58 44h84v14H58z" fill="#e6e0ea" />
+        <path d="M58 122h84v8H58zM58 136h84v14H58z" fill="#b8472f" />
+        <path d="M76 58v102M124 58v102" stroke="#b8472f" stroke-width="3" />
+        <path d="M62 160v10M72 160v10M82 160v10M92 160v10M102 160v10M112 160v10M122 160v10M132 160v10M139 160v10" stroke="#fff" stroke-width="3" />
+      </symbol>
+    </svg>
+
+    <header>
+      <span>Corner Goods</span>
+      <a href="#shop">Shop</a>
+    </header>
     <main>
-      <h1>Corner Goods</h1>
-      <ul>
+      <section class="lead">
+        <div>
+          <h1>Good things for a small kitchen</h1>
+          <p>Four things we use every day, made to last and priced to buy twice.</p>
+        </div>
+        <svg viewBox="0 0 440 400" aria-hidden="true">
+          <circle cx="225" cy="235" r="190" fill="#2d7357" />
+          <use href="#tote" x="40" y="40" width="300" height="300" />
+          <use href="#mug" x="240" y="180" width="180" height="180" />
+        </svg>
+      </section>
+
+      <ul id="shop">
         <li>
-          <h2>Canvas tote</h2>
-          <p>$1.50</p>
+          <div class="shot">
+            <svg viewBox="0 0 280 280" aria-hidden="true"><path fill="#9cc3a5" d="M0 0h280v280H0z" /><use href="#tote" x="35" y="25" width="210" height="210" /></svg>
+          </div>
+          <div class="line"><h2>Canvas tote</h2><p>$1.50</p></div>
+          <p class="note">Holds a week of bread</p>
           <button type="button" data-buy="tote">Buy the tote</button>
         </li>
         <li>
-          <h2>Enamel mug</h2>
-          <p>$2.25</p>
+          <div class="shot">
+            <svg viewBox="0 0 280 280" aria-hidden="true"><path fill="#7fa9d6" d="M0 0h280v280H0z" /><use href="#mug" x="35" y="35" width="210" height="210" /></svg>
+          </div>
+          <div class="line"><h2>Enamel mug</h2><p>$2.25</p></div>
+          <p class="note">Happy on a camp stove</p>
           <button type="button" data-buy="mug">Buy the mug</button>
+        </li>
+        <li>
+          <div class="shot">
+            <svg viewBox="0 0 280 280" aria-hidden="true"><path fill="#c96f4a" d="M0 0h280v280H0z" /><use href="#candle" x="35" y="30" width="210" height="210" /></svg>
+          </div>
+          <div class="line"><h2>Beeswax candle</h2><p>$3.00</p></div>
+          <p class="note">Burns for thirty hours</p>
+          <button type="button" data-buy="candle">Buy the candle</button>
+        </li>
+        <li>
+          <div class="shot">
+            <svg viewBox="0 0 280 280" aria-hidden="true"><path fill="#e3a9a0" d="M0 0h280v280H0z" /><use href="#towel" x="35" y="32" width="210" height="210" /></svg>
+          </div>
+          <div class="line"><h2>Tea towel</h2><p>$1.25</p></div>
+          <p class="note">Softer every wash</p>
+          <button type="button" data-buy="towel">Buy the towel</button>
         </li>
       </ul>
       <p id="said" role="status"></p>
     </main>
+    <footer>Corner Goods is an example shop. Nothing is really posted.</footer>
     <script>
       const said = document.getElementById('said')
 
