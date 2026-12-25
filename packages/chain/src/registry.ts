@@ -261,7 +261,7 @@ export async function settleInvoice(payer: Keypair, t: InvoiceTerms): Promise<Se
         : { paid: false, reason: 'already paid another way' }
     if (inv.status === 'Cancelled') return { paid: false, reason: 'cancelled' }
     if (inv.expiresAt !== 0n && BigInt(Math.floor(Date.now() / 1000)) > inv.expiresAt)
-      return { paid: false, reason: 'closed before the naira arrived' }
+      return { paid: false, reason: 'closed before the money arrived' }
     throw err
   }
 }

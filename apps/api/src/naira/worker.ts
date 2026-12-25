@@ -1,6 +1,7 @@
 import { and, eq, inArray, notInArray } from 'drizzle-orm'
 import type { Deps } from '../context.js'
-import { businesses, nairaPayments, paymentIntents } from '../db/schema.js'
+import { nairaPayments } from '../db/schema.js'
+import { settleCharge } from '../settle-charge.js'
 import type { NairaProvider, NairaState } from './provider.js'
 
 export type NairaRow = typeof nairaPayments.$inferSelect
@@ -52,19 +53,8 @@ export function startNairaWorker(
   }
 
   async function settle(row: NairaRow) {
-    const [found] = await deps.db
-      .select({ intent: paymentIntents, business: businesses })
-      .from(paymentIntents)
-      .innerJoin(businesses, eq(businesses.id, paymentIntents.businessId))
-      .where(eq(paymentIntents.id, row.intentId))
-    if (!found) return
-    const { intent, business } = found
-    const result = await deps.chain.settleInvoice({
-      merchant: business.account,
-      id: BigInt(intent.invoiceId),
-      token: intent.token,
-      amount: BigInt(intent.amount),
-    })
+    const result = await settleCharge(deps, row.intentId)
+    if (!result) return
     if (!result.paid)
       console.error(`naira: ${row.id} arrived but its charge is ${result.reason}; to be returned`)
     await deps.db
