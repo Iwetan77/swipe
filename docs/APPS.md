@@ -112,7 +112,12 @@ await swipe.paymentIntents.create(
 | `theme`  | `light` or `dark`. Left out, it follows what the customer uses on Swipe                                 |
 | `radius` | Corners in pixels, from 0 (square) to 24. Left out, 12                                                  |
 
-The small box over your page while the window is open wears it too. The page always says who is being paid and how much, and ends with a small "Powered by Swipe".
+The small box over your page while the window is open wears it too. The page always says who is
+being paid and how much, and ends with a small "Powered by Swipe".
+
+A payment you open with `swipe.js`, or give an `appearance`, `success_url` or `cancel_url`, gets this
+plain page. Charges a business makes in Swipe itself, and its payment links and invoices, open as
+Swipe's own ticket.
 
 ## Why a window and not a frame
 
