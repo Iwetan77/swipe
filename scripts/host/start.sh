@@ -28,9 +28,16 @@ done
 litestream="$PWD/.host/litestream"
 config="$PWD/scripts/host/litestream.yml"
 
+# The folder in the bucket. The first one filled up with thousands of tiny files, and merging them
+# used up the free plan's downloads every day. It is still read when the new one is empty.
+export BACKUP_PATH=swipe-api-2
+first=swipe-api
+restore() { "$litestream" restore -config "$config" -if-replica-exists "$DATABASE_PATH"; }
+
 if [ ! -f "$DATABASE_PATH" ]; then
   echo "host: bringing the database back from $BACKUP_BUCKET"
-  "$litestream" restore -config "$config" -if-replica-exists "$DATABASE_PATH"
+  restore
+  if [ ! -f "$DATABASE_PATH" ]; then BACKUP_PATH="$first" restore; fi
   if [ -f "$DATABASE_PATH" ]; then echo "host: restored"; else echo "host: no copy yet, starting fresh"; fi
 fi
 exec "$litestream" replicate -config "$config" -exec "$api"

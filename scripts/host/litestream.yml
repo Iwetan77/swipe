@@ -26,6 +26,6 @@ dbs:
       type: s3
       endpoint: ${BACKUP_ENDPOINT}
       bucket: ${BACKUP_BUCKET}
-      path: swipe-api
+      path: ${BACKUP_PATH}
       force-path-style: true
       sync-interval: 5s
