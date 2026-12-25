@@ -28,6 +28,10 @@ export const metadata: Metadata = {
   metadataBase: new URL(process.env.WEB_URL || 'http://localhost:3000'),
   title: { default: 'Swipe', template: '%s · Swipe' },
   description: 'Get paid in dollars on Stellar. Just swipe it.',
+  // On a phone's home screen it is Swipe, whichever page it was added from, and opens on that page.
+  applicationName: 'Swipe',
+  appleWebApp: { title: 'Swipe', capable: true, statusBarStyle: 'default' },
+  manifest: '/swipe.webmanifest',
   openGraph: { siteName: 'Swipe', type: 'website' },
   twitter: { card: 'summary_large_image' },
 }
