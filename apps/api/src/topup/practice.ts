@@ -48,16 +48,26 @@ const FALLBACK: Coin[] = [
  */
 export function practiceTopups(now: () => number, fetcher: typeof fetch = fetch): TopupProvider {
   const { tokens } = nearClient('', fetcher)
+  const address = (coin: Coin) =>
+    `PRACTICE-${coin.symbol.toUpperCase()}-${randomBytes(5).toString('hex').toUpperCase()}`
   return {
     name: 'practice',
     live: false,
     coins: () => tokens().then(readCoins, () => FALLBACK),
     open: async ({ coin, usd }) => ({
-      address: `PRACTICE-${coin.symbol.toUpperCase()}-${randomBytes(5).toString('hex').toUpperCase()}`,
+      address: address(coin),
       memo: null,
       send: coinAmount(usd, coin.price, coin.decimals),
       units: BigInt(Math.round(usd * 100)) * 100_000n,
       expiresAt: now() + 60 * 60_000,
+      seconds: 40,
+    }),
+    openExact: async ({ coin, units, until }) => ({
+      address: address(coin),
+      memo: null,
+      send: coinAmount(Number(units) / 1e7, coin.price, coin.decimals),
+      units,
+      expiresAt: until,
       seconds: 40,
     }),
     state: async () => ({ state: 'waiting' }),

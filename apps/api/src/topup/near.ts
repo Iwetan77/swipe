@@ -145,55 +145,80 @@ export function nearTopups(
 ): TopupProvider {
   const { call, tokens } = nearClient(cfg.apiKey, opts.fetcher)
   const now = opts.now ?? Date.now
+  const refused = () => new OffRampError(502, 'This coin can’t be used right now. Try another one.')
+
+  /** A one-time address for this coin that pays USDC to Swipe's Stellar account. */
+  async function quote(
+    coin: Coin,
+    until: number,
+    swap: { swapType: 'FLEX_INPUT' | 'EXACT_OUTPUT'; amount: string },
+  ) {
+    const usdc = (await tokens()).find(
+      (t) =>
+        t.blockchain === 'stellar' &&
+        t.symbol === 'USDC' &&
+        t.contractAddress === STELLAR_USDC_ISSUER,
+    )
+    if (!usdc) throw new OffRampError(502, 'This is not available right now.')
+    const { quote: q } = await call<{
+      quote: {
+        depositAddress?: string
+        depositMemo?: string
+        amountIn?: string
+        amountOut: string
+        timeEstimate?: number
+      }
+    }>('/quote', {
+      dry: false,
+      ...swap,
+      slippageTolerance: 100,
+      originAsset: coin.id,
+      depositType: 'ORIGIN_CHAIN',
+      destinationAsset: usdc.assetId,
+      recipient: cfg.recipient,
+      recipientType: 'DESTINATION_CHAIN',
+      // The person may have sent from an exchange, which can't take a refund.
+      refundTo: cfg.refundAccount,
+      refundType: 'INTENTS',
+      deadline: new Date(until).toISOString(),
+    })
+    if (!q?.depositAddress || !/^\d+$/.test(q.amountOut) || q.amountOut === '0') throw refused()
+    return {
+      address: q.depositAddress,
+      memo: q.depositMemo ?? null,
+      send: /^[1-9]\d*$/.test(q.amountIn ?? '')
+        ? fromUnits(q.amountIn as string, coin.decimals)
+        : null,
+      units: BigInt(q.amountOut),
+      seconds: q.timeEstimate ?? 120,
+    }
+  }
+
   return {
     name: 'near',
     live: true,
     coins: async () => readCoins(await tokens()),
 
     async open({ coin, usd }) {
-      const usdc = (await tokens()).find(
-        (t) =>
-          t.blockchain === 'stellar' &&
-          t.symbol === 'USDC' &&
-          t.contractAddress === STELLAR_USDC_ISSUER,
-      )
-      if (!usdc) throw new OffRampError(502, 'Top-ups are not available right now.')
       const send = coinAmount(usd, coin.price, coin.decimals)
       const expiresAt = now() + 60 * 60_000
-      const { quote: q } = await call<{
-        quote: {
-          depositAddress?: string
-          depositMemo?: string
-          amountOut: string
-          timeEstimate?: number
-          amountInFormatted?: string
-        }
-      }>('/quote', {
-        dry: false,
+      const q = await quote(coin, expiresAt, {
         // Takes what is sent, give or take a little: people round, and exchanges take a fee.
         swapType: 'FLEX_INPUT',
-        slippageTolerance: 100,
-        originAsset: coin.id,
-        depositType: 'ORIGIN_CHAIN',
-        destinationAsset: usdc.assetId,
         amount: toUnits(send, coin.decimals),
-        recipient: cfg.recipient,
-        recipientType: 'DESTINATION_CHAIN',
-        // The person may have sent from an exchange, which can't take a refund.
-        refundTo: cfg.refundAccount,
-        refundType: 'INTENTS',
-        deadline: new Date(expiresAt).toISOString(),
       })
-      if (!q?.depositAddress || !/^\d+$/.test(q.amountOut) || q.amountOut === '0')
-        throw new OffRampError(502, 'This coin can’t be used right now. Try another one.')
-      return {
-        address: q.depositAddress,
-        memo: q.depositMemo ?? null,
-        send,
-        units: BigInt(q.amountOut),
-        expiresAt,
-        seconds: q.timeEstimate ?? 120,
-      }
+      return { ...q, send, expiresAt }
+    },
+
+    async openExact({ coin, units, until }) {
+      const q = await quote(coin, until, {
+        // The dollars are fixed. What to send has a little room in it for the price to move, and
+        // the service gives back what it didn't need.
+        swapType: 'EXACT_OUTPUT',
+        amount: units.toString(),
+      })
+      if (!q.send || q.units < units) throw refused()
+      return { ...q, send: q.send, expiresAt: until }
     },
 
     async state({ address, memo }) {
@@ -227,4 +252,11 @@ export function nearTopups(
 export function toUnits(amount: string, decimals: number): string {
   const [w = '0', f = ''] = amount.split('.')
   return BigInt(`${w}${f.slice(0, decimals).padEnd(decimals, '0')}`).toString()
+}
+
+/** Whole units of a coin with this many decimals as "0.05". */
+export function fromUnits(units: string, decimals: number): string {
+  if (!decimals) return units
+  const s = units.padStart(decimals + 1, '0')
+  return `${s.slice(0, -decimals)}.${s.slice(-decimals)}`.replace(/\.?0+$/, '')
 }

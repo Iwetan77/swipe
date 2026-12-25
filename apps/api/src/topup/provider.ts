@@ -48,6 +48,11 @@ export interface TopupProvider {
   readonly live: boolean
   coins(): Promise<Coin[]>
   open(input: { coin: Coin; usd: number }): Promise<TopupAddress>
+  /**
+   * An address that turns the coin into exactly `units` of USDC, for paying a charge. What is sent
+   * after `until`, or is too little, never becomes dollars.
+   */
+  openExact(input: { coin: Coin; units: bigint; until: number }): Promise<TopupAddress>
   state(ref: { address: string; memo: string | null; units: bigint }): Promise<TopupState>
 }
 
