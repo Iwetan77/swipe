@@ -130,7 +130,9 @@ test('an app and a payment link take payments', async ({ browser }) => {
   await expect(dark.locator('html')).toHaveAttribute('data-look', 'dark')
   await night.close()
   await first.getByRole('button', { name: 'Cancel' }).click()
-  await expect(page.locator('#said')).toHaveText('No problem. Nothing was taken.')
+  await expect(page.locator('#said')).toHaveText(
+    'You closed the payment. If you had already swiped, we’ll email you when it lands.',
+  )
   await expect(page.getByRole('heading', { name: /Finish paying/ })).toHaveCount(0)
 
   const [pay] = await Promise.all([

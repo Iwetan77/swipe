@@ -325,8 +325,11 @@
       // The shop's own server says whether an order is paid, never this page.
       async function check(order) {
         for (let i = 0; i < 10; i++) {
-          const seen = await (await fetch(`/orders/${order}`)).json()
-          if (seen.paid) {
+          // One look that fails says nothing about the payment; the next asks again.
+          const seen = await fetch(`/orders/${order}`)
+            .then((r) => (r.ok ? r.json() : null))
+            .catch(() => null)
+          if (seen?.paid) {
             said.textContent = `Thank you! Your ${seen.product.toLowerCase()} is on its way.`
             return
           }
@@ -339,8 +342,9 @@
         button.onclick = async () => {
           said.textContent = ''
           let order
+          let status
           try {
-            const { status } = await Swipe.open(async () => {
+            ;({ status } = await Swipe.open(async () => {
               const res = await fetch('/orders', {
                 method: 'POST',
                 headers: { 'content-type': 'application/json' },
@@ -350,12 +354,19 @@
               const made = await res.json()
               order = made.order
               return made.checkout_url
-            })
-            if (status === 'paid') await check(order)
-            else said.textContent = 'No problem. Nothing was taken.'
+            }))
           } catch {
             said.textContent = 'We couldn’t start the payment. Try again.'
+            return
           }
+          if (status === 'paid') return check(order)
+          // Closed right after swiping, a payment can still be landing: only the server knows.
+          const seen = await fetch(`/orders/${order}`)
+            .then((r) => (r.ok ? r.json() : null))
+            .catch(() => null)
+          said.textContent = seen?.paid
+            ? `Thank you! Your ${seen.product.toLowerCase()} is on its way.`
+            : 'You closed the payment. If you had already swiped, we’ll email you when it lands.'
         }
 
       // Back from checkout, where a window couldn't open.
