@@ -90,3 +90,10 @@ export const Moon = (p: P) => (
     <path d="M20 13.5A8 8 0 0 1 10.5 4a8 8 0 1 0 9.5 9.5z" />
   </Svg>
 )
+/** A phone being shaken. */
+export const PhoneShake = (p: P) => (
+  <Svg {...p}>
+    <rect x="8" y="4" width="8" height="16" rx="2" />
+    <path d="M11.5 17h1M4.5 8.5l-1.5 2 1.5 2-1.5 2M19.5 9.5l1.5 2-1.5 2 1.5 2" />
+  </Svg>
+)

@@ -13,7 +13,7 @@ const TOO_FAST_MS = 500
 
 /** The check didn't happen, so nothing was signed and nothing moved. Its message is for people. */
 export class NotChecked extends Error {
-  constructor(why: 'busy' | 'closed' | 'never-asked') {
+  constructor(readonly why: 'busy' | 'closed' | 'never-asked') {
     super(
       {
         busy: 'Your phone was busy with something else, like a call, so it couldn’t check it’s you. Nothing was sent. Try again.',

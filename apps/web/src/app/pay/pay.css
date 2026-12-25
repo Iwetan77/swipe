@@ -560,6 +560,67 @@
   opacity: 0.6;
 }
 
+/* Shaking pays too. One quiet line, so the swipe stays the thing to do. */
+.shake-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+}
+
+.shake-row > svg {
+  flex: none;
+}
+
+.shake-row[data-on] > svg {
+  animation: shake-hint 2.6s ease-in-out 0.8s 2;
+}
+
+.shake-row button {
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--ink-2);
+  font: inherit;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+}
+
+@keyframes shake-hint {
+  0%,
+  28%,
+  100% {
+    transform: none;
+  }
+  4%,
+  12%,
+  20% {
+    transform: rotate(-14deg);
+  }
+  8%,
+  16%,
+  24% {
+    transform: rotate(14deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shake-row[data-on] > svg {
+    animation: none;
+  }
+}
+
 .pay-back {
   display: inline-flex;
   align-items: center;

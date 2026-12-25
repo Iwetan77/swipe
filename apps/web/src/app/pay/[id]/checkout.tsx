@@ -10,6 +10,7 @@ import { Wallet as WalletIcon } from '@/components/icons'
 import { PayLoading, PayNotice, PayPage } from '@/components/pay-sheet'
 import { Qr } from '@/components/qr'
 import { Receipt, ShareReceipt } from '@/components/receipt'
+import { ShakeRow } from '@/components/shake-row'
 import { SwipeToPay } from '@/components/swipe'
 import {
   api,
@@ -21,6 +22,7 @@ import {
 import { NotChecked } from '@/lib/focus'
 import { dollars, grouped, isTestnet, shortAddress, sign } from '@/lib/format'
 import { type HostApp, hostApp, tellHost } from '@/lib/host-app'
+import { useShake } from '@/lib/shake'
 import { startedCrypto, startedNaira } from '@/lib/started'
 import { untilLoaded } from '@/lib/until-loaded'
 import { connectSaved, createWallet, savedWallet, signPayment, type Wallet } from '@/lib/wallet'
@@ -163,7 +165,7 @@ export function Checkout({
     }
   }, [hasWallet, toppedUp, adding, view?.status])
 
-  async function pay() {
+  async function pay(shaken = false) {
     if (!view || watching.current) return
     watching.current = true
     setError(null)
@@ -209,6 +211,8 @@ export function Checkout({
       const said = message(err)
       const by = paying && /enough dollars/i.test(said) ? await shortBy(paying) : null
       if (paying && by) setAdding({ account: paying, by, short: true })
+      else if (shaken && err instanceof NotChecked && err.why === 'never-asked')
+        setError('Your phone wants a touch before it checks it’s you. Swipe to pay this one.')
       else setError(said)
       void load()
     } finally {
@@ -271,6 +275,16 @@ export function Checkout({
       throw err
     }
   }
+
+  // Only while the swipe itself is on screen and free: a shake is another way to finish it.
+  const shake = useShake(
+    view?.status === 'requires_payment' &&
+      phase === 'idle' &&
+      way === 'dollars' &&
+      !adding &&
+      !opening,
+    () => void pay(true),
+  )
 
   // A server from before `from_app` still sends what an app asked for.
   const fromApp = view?.from_app ?? Boolean(view?.appearance || view?.cancel_url)
@@ -466,9 +480,11 @@ export function Checkout({
                 busyLabel={step}
                 doneLabel="Paid"
                 phase={phase}
-                onCommit={pay}
+                onCommit={() => void pay()}
+                push={shake.progress}
                 disabled={opening}
               />
+              <ShakeRow shake={shake} disabled={opening || phase === 'busy'} />
               {error ? (
                 <p className="error" role="alert">
                   {error}
