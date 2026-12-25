@@ -65,7 +65,7 @@ export function startCryptoWorker(
   }
 
   async function settle(row: CryptoRow) {
-    const result = await settleCharge(deps, row.intentId)
+    const result = await settleCharge(deps, row.intentId, row.id)
     if (!result) return
     if (!result.paid)
       console.error(`crypto: ${row.id} arrived but its charge is ${result.reason}; to be returned`)

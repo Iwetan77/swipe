@@ -53,7 +53,7 @@ export function startNairaWorker(
   }
 
   async function settle(row: NairaRow) {
-    const result = await settleCharge(deps, row.intentId)
+    const result = await settleCharge(deps, row.intentId, row.id)
     if (!result) return
     if (!result.paid)
       console.error(`naira: ${row.id} arrived but its charge is ${result.reason}; to be returned`)

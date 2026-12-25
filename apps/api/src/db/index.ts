@@ -47,6 +47,8 @@ const ADDED: [table: string, column: string, type: string][] = [
   ['payment_intents', 'cancel_url', 'TEXT'],
   ['payment_intents', 'metadata', 'TEXT'],
   ['payment_intents', 'appearance', 'TEXT'],
+  ['payment_intents', 'settled_by', 'TEXT'],
+  ['payouts', 'prepared_at', 'INTEGER'],
 ]
 
 function addColumns(sqlite: DatabaseSync) {

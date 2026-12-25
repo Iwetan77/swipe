@@ -75,6 +75,8 @@ export const paymentIntents = sqliteTable(
     metadata: text('metadata'),
     /** JSON: how the business's app wants this payment's checkout to look. */
     appearance: text('appearance'),
+    /** The naira or coin payment Swipe paid this charge for. Set once, before the money moves. */
+    settledBy: text('settled_by'),
   },
   (t) => [
     uniqueIndex('intent_idempotency').on(t.businessId, t.idempotencyKey),
@@ -233,6 +235,8 @@ export const payouts = sqliteTable('payouts', {
   createdAt: integer('created_at').notNull(),
   sentAt: integer('sent_at'),
   settledAt: integer('settled_at'),
+  /** When the owner was last given it to sign: it may have gone out even if nobody said so. */
+  preparedAt: integer('prepared_at'),
 })
 
 export const cashOuts = sqliteTable('cash_outs', {

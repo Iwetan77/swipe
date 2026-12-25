@@ -150,6 +150,24 @@ describe('paying a charge with crypto', () => {
     })
   })
 
+  it('sends back a second payment for a charge it already paid', async () => {
+    const s = await setup({
+      provider: service({ now: { state: 'arrived', units: 100_000_000n } }),
+      // The registry sees only that Swipe paid, so it calls a repeat its own earlier one.
+      chain: { settleInvoice: async () => ({ paid: true, hash: null }) },
+    })
+    const intent = await s.charge()
+    const first = await s.open(intent.id)
+    const second = await s.open(intent.id, 'a-btc')
+    await s.worker.tick()
+    await s.worker.tick()
+    expect((await s.get(first.id)).status).toBe('settled')
+    expect(await s.get(second.id)).toMatchObject({
+      status: 'returning',
+      problem: 'already paid another way',
+    })
+  })
+
   it('follows a refund, and gives up a day after the address closes', async () => {
     const says = { now: { state: 'waiting' } as TopupState }
     const s = await setup({ provider: service(says) })

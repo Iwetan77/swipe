@@ -378,6 +378,7 @@ export async function openIntent(
     cancelUrl: p.cancelUrl ?? null,
     metadata: p.metadata ? JSON.stringify(p.metadata) : null,
     appearance: p.appearance ? JSON.stringify(p.appearance) : null,
+    settledBy: null,
   }
   try {
     await deps.db.insert(paymentIntents).values(row)
