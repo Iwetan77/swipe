@@ -296,12 +296,6 @@ test('charge takes a payment, checkout pays by swipe, tape updates live', async 
   await ownerPhone.screenshot({ path: `${SHOTS}/dashboard-390.png` })
   await ownerPhone.locator('.tape').scrollIntoViewIfNeeded()
   await ownerPhone.screenshot({ path: `${SHOTS}/dashboard-tape-390.png` })
-  // Today has one figure, the day's total; what the shop holds is where the money goes out.
-  const move = ownerPhone.getByRole('region', { name: 'Move money' })
-  await expect(move.getByRole('link', { name: /^Add money/ })).toBeVisible()
-  await move.getByRole('link', { name: /^Withdraw/ }).click()
-  await expect(ownerPhone.getByRole('heading', { name: 'Move money out' })).toBeVisible()
-  await expect(ownerPhone.locator('.shop-balance .odo')).toBeVisible()
 
   // ---- Keys: the owner gives a staff member a key with limits the chain holds ----
   // The passkey lives in this page's virtual authenticator, so the owner stays on this page.

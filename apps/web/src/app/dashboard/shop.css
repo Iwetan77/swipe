@@ -292,6 +292,12 @@
   font-weight: 700;
 }
 
+.ov-account-do {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
 /* ---------- Today ---------- */
 
 .ov {
@@ -302,21 +308,11 @@
     "total tape"
     "setup tape"
     "chart tape"
-    "move tape";
+    "account tape";
   grid-template-rows: auto auto auto auto 1fr;
   column-gap: 40px;
   row-gap: 24px;
   align-items: start;
-}
-
-/* Once a shop is set up, that row is gone, and its gap with it. */
-.ov:not(:has(.setup)) {
-  grid-template-areas:
-    "head tape"
-    "total tape"
-    "chart tape"
-    "move tape";
-  grid-template-rows: auto auto auto 1fr;
 }
 
 .ov-head {
@@ -657,92 +653,29 @@
   }
 }
 
-/* ---------- Money out, money in ---------- */
+/* ---------- Where the money lands ---------- */
 
-.ov-move {
-  grid-area: move;
+.ov-account {
+  grid-area: account;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
+  gap: 12px;
+  padding: 20px 22px;
+  border: var(--outline);
+  border-radius: var(--radius-card);
+  background: var(--white);
 }
 
-.ov-move h2 {
-  grid-column: 1 / -1;
-  font-size: 24px;
+.ov-account h2 {
+  font-size: 22px;
   font-weight: 800;
   letter-spacing: -0.025em;
 }
 
-/* Gold takes it out, green puts it in. The same in light and dark. */
-.ov-move-to {
-  display: grid;
-  align-content: start;
-  gap: 2px;
-  padding: 18px 20px 20px;
-  border: var(--outline);
-  border-radius: var(--radius-card);
-  background: var(--gold);
-  color: var(--night);
-  box-shadow: var(--lip);
-  text-decoration: none;
-  touch-action: manipulation;
-  transition:
-    transform 90ms var(--ease-out),
-    box-shadow 90ms var(--ease-out);
-}
-
-.ov-move-to[data-way="in"] {
-  background: #0b7a45;
-  color: var(--on-night);
-}
-
-.ov-move-to:active {
-  transform: translateY(3px);
-  box-shadow: 0 1px 0 var(--lip-ink);
-}
-
-.ov-move-to strong {
-  font-family: var(--display);
-  font-size: clamp(22px, 2.4vw, 30px);
-  font-weight: 800;
-  line-height: 1.1;
-  letter-spacing: -0.03em;
-  word-spacing: 0.08em;
-}
-
-.ov-move-to > span:last-child {
+.ov-account-note {
+  display: flex;
+  gap: 10px;
+  color: var(--ink-2);
   font-size: 15px;
-  font-weight: 600;
-  line-height: 1.35;
-}
-
-.ov-move-icon {
-  display: grid;
-  place-items: center;
-  width: 52px;
-  height: 52px;
-  margin-bottom: 26px;
-  border: 2.5px solid #16120e;
-  border-radius: 50%;
-  background: #fffdf9;
-  color: #16120e;
-  transition: transform 180ms var(--ease-out);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .ov-move-to[data-way="out"]:hover .ov-move-icon {
-    transform: translateX(6px);
-  }
-
-  .ov-move-to[data-way="in"]:hover .ov-move-icon {
-    transform: translateY(-4px);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ov-move-icon {
-    transition: none;
-  }
 }
 
 /* ---------- The live tape ---------- */
@@ -953,18 +886,7 @@
       "setup"
       "tape"
       "chart"
-      "move";
-    grid-template-rows: none;
-  }
-
-  .ov:not(:has(.setup)) {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas:
-      "head"
-      "total"
-      "tape"
-      "chart"
-      "move";
+      "account";
     grid-template-rows: none;
   }
 
@@ -1281,18 +1203,6 @@
 
 /* On the smallest phones three boxes abreast are too tight, so each becomes a line. */
 @media (max-width: 359px) {
-  .ov-move {
-    gap: 10px;
-  }
-
-  .ov-move-to {
-    padding: 14px 12px 16px;
-  }
-
-  .ov-move-to strong {
-    font-size: 21px;
-  }
-
   .ov-stats {
     grid-template-columns: minmax(0, 1fr);
   }

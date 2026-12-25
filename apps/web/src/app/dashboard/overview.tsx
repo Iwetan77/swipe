@@ -4,11 +4,12 @@ import { Icon, Odometer } from '@swipe/ui'
 import Link from 'next/link'
 import { type CSSProperties, useCallback, useEffect, useRef, useState } from 'react'
 import { RechargeCard, wideness } from '@/components/card'
+import { CopyValue } from '@/components/copy'
 import { DayChart } from '@/components/day-chart'
 import { useShopBusiness } from '@/components/shell'
 import { Tape } from '@/components/tape'
 import { type Arrival, api, type Intent, type Summary } from '@/lib/api'
-import { ago, hourName, units } from '@/lib/format'
+import { accountUrl, ago, hourName, units } from '@/lib/format'
 import { useEvents } from '@/lib/session'
 
 /**
@@ -171,22 +172,31 @@ export function Overview() {
 
       <DayChart summary={summary} />
 
-      <section className="ov-move" aria-labelledby="move-h">
-        <h2 id="move-h">Move money</h2>
-        <Link href="/dashboard/send" className="ov-move-to" data-way="out">
-          <span className="ov-move-icon" aria-hidden="true">
-            <Icon name="arrow" size={26} />
-          </span>
-          <strong>Withdraw</strong>
-          <span>To a bank or a wallet</span>
-        </Link>
-        <Link href="/dashboard/add-money" className="ov-move-to" data-way="in">
-          <span className="ov-move-icon" aria-hidden="true">
-            <Icon name="plus" size={26} />
-          </span>
-          <strong>Add money</strong>
-          <span>From crypto or naira</span>
-        </Link>
+      <section className="ov-account" aria-labelledby="account-h">
+        <h2 id="account-h">Where the money lands</h2>
+        <CopyValue label="Your Swipe account" value={business.account} />
+        <p className="ov-account-note">
+          <span className="dot-ok" aria-hidden="true" />
+          {business.activated
+            ? 'Swipe can issue invoices for this account. It cannot move your money.'
+            : 'Swipe cannot issue invoices yet. Finish setting up.'}
+        </p>
+        <div className="ov-account-do">
+          <Link href="/dashboard/send" className="btn btn-primary btn-small">
+            <Icon name="arrow" size={18} /> Withdraw
+          </Link>
+          <Link href="/dashboard/add-money" className="btn btn-quiet btn-small">
+            <Icon name="plus" size={18} /> Add money
+          </Link>
+        </div>
+        <a
+          className="textlink"
+          href={accountUrl(business.account)}
+          target="_blank"
+          rel="noreferrer"
+        >
+          See the account on the network <Icon name="external" size={14} />
+        </a>
       </section>
 
       <Tape intents={intents} arrivals={arrivals} fresh={fresh} connected={connected} />

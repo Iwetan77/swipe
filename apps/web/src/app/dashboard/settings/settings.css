@@ -25,13 +25,6 @@
   font-size: 15px;
 }
 
-.settings-account {
-  display: flex;
-  gap: 10px;
-  color: var(--ink-2);
-  font-size: 15px;
-}
-
 /* Each network is one row of the list; the pressed one is in use. */
 .settings-net-row {
   grid-template-columns: auto minmax(0, 1fr) auto;
