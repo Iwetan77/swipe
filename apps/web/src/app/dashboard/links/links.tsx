@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { useCallback, useEffect, useState } from 'react'
 import { MoneyNav, PageHead } from '@/components/shell'
 import { api, type PaymentLink } from '@/lib/api'
-import { dollars, sign } from '@/lib/format'
+import { dollars, each, sign } from '@/lib/format'
 import { useEvents } from '@/lib/session'
 import { useKeepAsking } from '@/lib/until-loaded'
 
@@ -67,7 +67,7 @@ export function Links() {
                   <span className="row-sub">
                     {l.active ? '' : 'Off · '}
                     {l.amount
-                      ? `${sign(l.asset)}${dollars(l.amount)} each`
+                      ? `${sign(l.asset)}${dollars(l.amount)} ${l.every ? each(l.every) : 'each'}`
                       : 'They choose how much'}
                     {' · '}
                     {paidTimes(l.paid_count)}

@@ -7,10 +7,11 @@ import { CopyValue } from '@/components/copy'
 import { Qr } from '@/components/qr'
 import { useShopBusiness } from '@/components/shell'
 import { api, type PaymentLink, SwipeApiError } from '@/lib/api'
-import { dayAndTime, dollars, sign } from '@/lib/format'
+import { dayAndTime, dollars, each, sign } from '@/lib/format'
 import { useEvents } from '@/lib/session'
 import { useKeepAsking } from '@/lib/until-loaded'
 import { paidTimes } from '../links'
+import { Subscribers } from './subscribers'
 
 /** One payment link: share it, see who paid through it, turn it off. */
 export function LinkPage({ id }: { id: string }) {
@@ -83,7 +84,11 @@ export function LinkPage({ id }: { id: string }) {
         <dl className="invdoc-meta">
           <div>
             <dt>Price</dt>
-            <dd>{link.amount ? `${s}${dollars(link.amount)}` : 'They choose'}</dd>
+            <dd>
+              {link.amount
+                ? `${s}${dollars(link.amount)}${link.every ? ` ${each(link.every)}` : ''}`
+                : 'They choose'}
+            </dd>
           </div>
           <div>
             <dt>Brought in</dt>
@@ -93,8 +98,14 @@ export function LinkPage({ id }: { id: string }) {
             </dd>
           </div>
           <div>
-            <dt>Paid by</dt>
-            <dd>{link.paid_count === 1 ? '1 customer' : `${link.paid_count} customers`}</dd>
+            <dt>{link.every ? 'Payments' : 'Paid by'}</dt>
+            <dd>
+              {link.every
+                ? link.paid_count
+                : link.paid_count === 1
+                  ? '1 customer'
+                  : `${link.paid_count} customers`}
+            </dd>
           </div>
         </dl>
       </article>
@@ -138,7 +149,10 @@ export function LinkPage({ id }: { id: string }) {
       ) : (
         <section className="panel" aria-labelledby="linkdoc-off">
           <h2 id="linkdoc-off">This link is off</h2>
-          <p className="hint">Anyone who opens it is told you’re not taking payments there.</p>
+          <p className="hint">
+            Anyone who opens it is told you’re not taking payments there.
+            {link.every ? ' People who already pay regularly keep paying.' : ''}
+          </p>
           <div className="invdoc-actions">
             <button
               type="button"
@@ -156,6 +170,8 @@ export function LinkPage({ id }: { id: string }) {
           {error}
         </p>
       ) : null}
+
+      {link.every ? <Subscribers link={link.id} /> : null}
 
       <section className="invdoc-links" aria-labelledby="linkdoc-paid">
         <h2 id="linkdoc-paid">{paidTimes(link.paid_count)}</h2>
