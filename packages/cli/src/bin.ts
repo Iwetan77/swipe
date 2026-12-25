@@ -3,6 +3,7 @@
  * swipe: the command line. Two sets of commands, by whose key you hold.
  *
  *   SWIPE_API_KEY=sk_... swipe charge 4.50 --wait     (the business: charge, invoice, pay out)
+ *   SWIPE_KEY=S... swipe pay https://justswipe.vercel.app/pay/pi_...
  *   SWIPE_KEY=S... swipe pay https://api.example.com/report [--max 0.50] [--via mpp] [--method POST --data '{}']
  *   SWIPE_KEY=S... swipe key
  *
@@ -24,11 +25,13 @@ ${BUSINESS_HELP}
 
 Spend as staff or an agent (needs SWIPE_KEY)
 
-swipe pay <url> [--max <amount>] [--via x402|mpp] [--method <verb>] [--data <body>] [--header 'k: v']
+swipe pay <url> [--max <amount>] [--amount <amount>] [--name <who>] [--via x402|mpp] [--method <verb>] [--data <body>] [--header 'k: v']
 swipe key
 
-  pay   Fetch a URL that asks for payment (x402 or MPP) and pay it from your business account.
+  pay   Pay a Swipe checkout, invoice or payment link, or fetch a URL that asks for payment (x402
+        or MPP) and pay it, from your business account.
         Above your key's approval amount, the owner is asked first and the command waits.
+        --amount is for a payment link that lets you choose; --name says who is paying.
         --via picks the protocol when the URL offers both; x402 by default.
   key   Show which business and account your key spends from.
 
@@ -104,6 +107,8 @@ async function main(argv: string[]): Promise<number> {
     body: data,
     headers,
     max: flag(args, '--max'),
+    amount: flag(args, '--amount'),
+    name: flag(args, '--name'),
     via: via(flag(args, '--via')),
     log,
   })

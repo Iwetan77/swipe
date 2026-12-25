@@ -5,6 +5,7 @@ import { and, desc, eq } from 'drizzle-orm'
 import { Hono } from 'hono'
 import { z } from 'zod'
 import { requireBusiness } from '../auth.js'
+import { config } from '../config.js'
 import type { Deps, Env } from '../context.js'
 import { approvalRequests, businesses, type KeyPeriod, spendKeys } from '../db/schema.js'
 import { ApiError } from '../errors.js'
@@ -409,6 +410,8 @@ export function keyRoutes(deps: Deps) {
       rule_id: row.ruleId,
       asset: row.asset,
       token: row.token,
+      /** Where this Swipe's own payment links live, so a key knows one when it sees it. */
+      web_url: config.webUrl,
     })
   })
 

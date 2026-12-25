@@ -12,6 +12,7 @@ import type { PaymentRequirements } from '@x402/core/types'
 import { decodePaymentResponseHeader } from '@x402/fetch'
 import { ExactStellarScheme } from '@x402/stellar/exact/client'
 import { Challenge, Credential, Receipt } from 'mppx'
+import { payLink, swipeLink } from './link.js'
 
 /** What Swipe knows about a key, from its public half. */
 export interface KeyInfo {
@@ -23,6 +24,8 @@ export interface KeyInfo {
   rule_id: number
   asset: 'USDC' | 'EURC'
   token: string
+  /** Where this Swipe's payment links live. Missing on an older server. */
+  web_url?: string
 }
 
 export interface PayResult {
@@ -33,12 +36,12 @@ export interface PayResult {
   /** Whether the owner had to approve it first. */
   approved?: boolean
   /** Which protocol paid: x402, or MPP (the Machine Payments Protocol). */
-  via?: 'x402' | 'mpp'
+  via?: 'x402' | 'mpp' | 'swipe'
 }
 
 export class PayRefused extends Error {}
 
-const units = (u: string) => {
+export const units = (u: string) => {
   const n = BigInt(u)
   const cents = (n + 50_000n) / 100_000n
   return `${cents / 100n}.${(cents % 100n).toString().padStart(2, '0')}`
@@ -51,7 +54,7 @@ const exact = (u: string) => {
   return `${n / 10_000_000n}${frac ? `.${frac}` : ''}`
 }
 
-async function api<T>(base: string, path: string, init?: RequestInit): Promise<T> {
+export async function api<T>(base: string, path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${base.replace(/\/$/, '')}${path}`, init)
   const json = (await res.json().catch(() => null)) as (T & { error?: { message?: string } }) | null
   if (!res.ok) throw new PayRefused(json?.error?.message ?? `Swipe API: HTTP ${res.status}`)
@@ -68,9 +71,9 @@ export function keyInfo(api_: string, secret: string) {
  * Ask the business owner to approve one payment, signed by the key so nobody else can ask in its
  * name, and wait for the answer. The approval is then on-chain, for this payee and amount only.
  */
-async function askOwner(
+export async function askOwner(
   o: { api: string; secret: string; log: (s: string) => void; waitMs: number },
-  r: PaymentRequirements,
+  r: { amount: string; payTo: string },
   note: string,
 ): Promise<void> {
   const holder = Keypair.fromSecret(o.secret)
@@ -104,7 +107,8 @@ async function askOwner(
 }
 
 /**
- * Fetch a URL, paying for it with x402 or MPP from a business account through a Swipe key. Before
+ * Pay a URL from a business account through a Swipe key. A Swipe checkout, invoice or payment link
+ * is paid as a person would pay it; anything else is fetched, and paid with x402 or MPP. Before
  * paying, the chain is asked (a signed simulation) whether the key's rules allow it; a payment
  * above the key's approval threshold is sent to the owner to approve first.
  */
@@ -117,6 +121,10 @@ export async function pay(o: {
   headers?: Record<string, string>
   /** Never pay more than this, in dollars or euros, whatever the endpoint asks. */
   max?: string
+  /** On a Swipe link with no price: how much to pay. */
+  amount?: string
+  /** On a Swipe link that asks who is paying; the key's name and business if left out. */
+  name?: string
   /** Pay with this protocol only. By default x402 when offered, else MPP. */
   via?: 'x402' | 'mpp'
   waitMs?: number
@@ -124,6 +132,8 @@ export async function pay(o: {
 }): Promise<PayResult> {
   const log = o.log ?? (() => {})
   const key = await keyInfo(o.api, o.secret)
+  const link = swipeLink(o.url, key.web_url ?? o.api)
+  if (link) return payLink({ ...o, link, key, log })
   const init: RequestInit = { method: o.method ?? 'GET', headers: o.headers, body: o.body }
 
   const first = await fetch(o.url, init)
