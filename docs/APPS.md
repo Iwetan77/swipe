@@ -91,6 +91,13 @@ Ask instead: `await swipe.paymentIntents.retrieve(id)`.
 | `swipe.paymentIntents.retrieve(id)` from your server   | Yes                                                                                                        |
 | `Swipe.open` in the page, or arriving at `success_url` | No. Anyone can run code in their own browser or type an address. Use it to decide what to show, then check |
 
+## However they pay
+
+You set a price in dollars and get dollars. Your customer chooses how: their Swipe account, a Stellar
+wallet, naira or any of the usual coins. There is nothing to switch on. `retrieve(id)` says what they
+sent, in `naira` or `crypto`, when they paid that way. [The README](../README.md#status) says which
+parts are live.
+
 ## In your own look
 
 Checkout should feel like the app your customer was already in, so you say how it looks when you

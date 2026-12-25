@@ -207,7 +207,7 @@ export default async function Home() {
 
         <section className="payers">
           <div className="home-wrap">
-            <Headline>Dollars or naira. Nothing to install.</Headline>
+            <Headline>Dollars, naira or crypto. Nothing to install.</Headline>
             <div className="payers-grid">
               <article className="payer payer-new" data-reveal="stick">
                 <Fingerprint className="payer-print" strokeWidth={1.1} />
@@ -223,14 +223,14 @@ export default async function Home() {
                     <Wallet size={26} />
                   </span>
                   <span>
-                    Send exactly <b>$12.50</b> to
-                    <span className="mono">WAHB DZHA … IBFU M</span>
+                    Send exactly <b>0.2084 SOL</b> to
+                    <span className="mono">7xKX tg2C … osgA sU</span>
                   </span>
                 </div>
-                <h3>Already holds USDC</h3>
+                <h3>Holds crypto</h3>
                 <p>
-                  Every ticket has its own address. They send the exact amount from any Stellar
-                  wallet, and it lands on the right sale.
+                  Bitcoin, Solana, USDT or over a hundred more. They pick their coin and send the
+                  amount shown. You still get dollars.
                 </p>
               </article>
               <article className="payer payer-naira" data-reveal="stick">
@@ -416,9 +416,9 @@ export default async function Home() {
                 an independent security audit, so keep amounts small.
               </Question>
               <Question q="Does my customer need crypto?">
-                No. They can pick Naira and send a bank transfer. To pay in dollars they need USDC,
-                but no app, no seed phrase and no coins for fees. A first-time payer makes an
-                account with a fingerprint or face.
+                No. They can pick Naira and send a bank transfer. If they do hold crypto, they can
+                pay with the coin they have. To swipe from a dollar account of their own, a
+                fingerprint or face makes one, with no app and no seed phrase.
               </Question>
               <Question q="What if my customer’s account is empty?">
                 They add money on the spot: any of the usual coins, like Bitcoin, Solana or USDT, a

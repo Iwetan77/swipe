@@ -33,8 +33,9 @@ Small and mid-size businesses, starting in Africa:
   inside limits the owner sets.
 
 Customers choose how to pay. **In dollars** (USDC), from the account their fingerprint makes or from
-any Stellar wallet. **In naira**, by bank transfer to a one-time account number; the business still
-receives dollars. The table below says which parts are live.
+any Stellar wallet. **In naira**, by bank transfer to a one-time account number. **With crypto**, by
+sending whichever coin they hold to a one-time address. The business sets a price in dollars and
+receives dollars each time. The table below says which parts are live.
 
 ## Status
 
@@ -62,6 +63,7 @@ receives dollars. The table below says which parts are live.
 | Invoices with lines and a due date; the person billed can send a 24-hour link so someone else pays                                                                                                                                                                                                                                                                         | **live** (`pnpm e2e:web`)                                                                                                                                                                                                                                                                                                                       |
 | Batch payouts: CSV in, one passkey signature, the payout-batch contract reports each line paid or refused                                                                                                                                                                                                                                                                  | **live** (`pnpm e2e:move` and `pnpm e2e:web` each pay a two-line batch: one paid, one refused)                                                                                                                                                                                                                                                  |
 | Pay in naira: the checkout opens a one-time bank account for the exact amount; once the naira is final, Swipe pays the business the exact dollars through the invoice registry, which takes one payment per invoice                                                                                                                                                        | **dollar side live** (`pnpm e2e:move`, `pnpm e2e:web`). **Naira side practice**: a made-up account number and an "I've sent it" button. The Daya adapter follows Daya's docs and is tested against a stand-in, not against Daya; with a Daya sandbox key it replaces the practice bank                                                          |
+| Pay with crypto: the customer picks a coin and sends the amount shown to a one-time address, with no account. The swap service is asked for the exact dollars, and Swipe pays the business through the invoice registry, which takes one payment per invoice                                                                                                               | **dollar side live** (`pnpm e2e:web`). **Coin side practice**, like adding money below: the swap service (NEAR Intents) has no test network, so no real coin has gone through it. It can also set a smallest amount for a coin: on 25 December 2026 that was $100 for USDT on Tron                                                              |
 | Add money to an account from any crypto, by naira transfer or from a Stellar wallet: on the account's own page, in the dashboard, and inside the checkout before they pay. Swipe credits the exact dollars through the payout contract, which refuses to pay the same top-up twice                                                                                         | **dollar side and Stellar wallets live** (`pnpm e2e:move`, `pnpm e2e:web`). **Coin side practice**: real coins and prices, with a made-up address and an "I've sent it" button, because the swap service (NEAR Intents) has no test network. Its adapter is written for mainnet and tested against a stand-in; no real coin has gone through it |
 | Send money out: from a customer's own account or a shop's, to a Swipe account (by address, link or code) or any Stellar wallet. Swipe refuses addresses where the money would be lost, and the browser checks the transfer is the one asked for before the passkey signs it                                                                                                | **live** (`pnpm e2e:move`, `pnpm e2e:web`)                                                                                                                                                                                                                                                                                                      |
 | Withdraw to a Nigerian bank, or to a wallet on another network: it shows what arrives, refuses an address of the wrong network, and takes one passkey signature                                                                                                                                                                                                            | **dollar side live** (`pnpm e2e:web`): the dollars leave the account on-chain. **The far side is a preview**: nothing reaches the bank or the other network yet, the naira rate is made up, and the screen says so before the swipe. Off on mainnet                                                                                             |
@@ -175,7 +177,8 @@ const payment = await swipe.paymentIntents.create(
 - `/pay/<id>`: the customer swipes to pay. A first-time payer's passkey makes their account on
   the spot. Payers with a Stellar wallet send the exact amount to the invoice's address instead.
   Or they pick **Naira**, get an account number and an exact amount, and send it from their bank
-  app; the page turns to Paid when the business has its dollars.
+  app; or **Crypto**, pick a coin and send the amount shown. The page turns to Paid when the
+  business has its dollars.
 - `/dashboard`: today's takings, the day hour by hour (or 14 days), a live tape that prints
   payments as they land, and `/dashboard/payments`: every charge by day, filters, a CSV download
   and a detail page with the timeline and on-chain proof.
@@ -218,7 +221,8 @@ for: a trial upload was charged 13% under its price, so expect to spend about 36
 sale costs Swipe about 0.27 XLM in fees, most of it for storing the charge. Then run a second API with `STELLAR_NETWORK=mainnet`, its own database, port and a funded
 `SWIPE_SPONSOR_SECRET`, and give the web app `API_URL_MAINNET` and `STELLAR_RPC_URL_MAINNET`. On
 mainnet there are no starter dollars, cash-out is off, USDC from other chains is off, and naira needs
-a live Daya key and a balance of USDC to pay businesses from.
+a live Daya key. Naira and crypto both need a balance of USDC to pay businesses from, and crypto needs
+`NEAR_INTENTS_REFUND_ACCOUNT`.
 
 ## Agents
 
