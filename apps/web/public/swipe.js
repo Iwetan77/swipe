@@ -32,6 +32,8 @@
     const at = typeof to === 'string' ? to : to?.checkout_url || to?.url
     const url = new URL(at, HOME)
     if (url.origin !== HOME) throw new Error(`Swipe.open: ${url.origin} is not ${HOME}`)
+    // Over someone else's site, checkout keeps Swipe's own ticket out of it.
+    url.searchParams.set('from', 'app')
     return url
   }
 
