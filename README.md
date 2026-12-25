@@ -179,7 +179,7 @@ const payment = await swipe.paymentIntents.create(
   Or they pick **Naira**, get an account number and an exact amount, and send it from their bank
   app; or **Crypto**, pick a coin and send the amount shown. The page turns to Paid when the
   business has its dollars.
-- `/dashboard`: today's takings, the day hour by hour (or 14 days), a live tape that prints
+- `/dashboard`: today's takings, what's in your account, the day hour by hour (or 14 days), a live tape that prints
   payments as they land, and `/dashboard/payments`: every charge by day, filters, a CSV download
   and a detail page with the timeline and on-chain proof.
 - `/dashboard/links` and `/l/<name>`: payment links. The business makes one and shares it; each
