@@ -53,6 +53,46 @@ in `DEPLOYMENTS.json`.
 - **Freeze every key**: one switch on the Keys page, for a lost phone or a leak.
 - **Remove**: takes the rule off the account; the secret never works again.
 
+## Agents: paying a Swipe link
+
+An agent pays the same links a person does: a checkout an app opened, an invoice, a payment link,
+or one somebody sent on. The business that made the link does nothing new, and its order, invoice
+or webhook says paid as it always does.
+
+Paste this into an AI app's MCP settings, with an agent key's secret from the Keys page:
+
+```json
+{
+  "mcpServers": {
+    "swipe": {
+      "command": "npx",
+      "args": ["-y", "https://justswipe.vercel.app/swipe.tgz", "mcp"],
+      "env": { "SWIPE_KEY": "S...", "SWIPE_API_URL": "https://justswipe.vercel.app" }
+    }
+  }
+}
+```
+
+It needs Node 22.13 or later and nothing else. `swipe.tgz` is this repository's own CLI and MCP
+server in one file, packed when the site is built (`apps/web/scripts/agent.mjs`). In a terminal:
+
+```bash
+SWIPE_KEY=S... SWIPE_API_URL=https://justswipe.vercel.app \
+  npx -y https://justswipe.vercel.app/swipe.tgz pay https://justswipe.vercel.app/pay/pi_...
+```
+
+- The key pays the exact price from its business's account, to the address with that charge's
+  number inside. The spend policy checks it on-chain like any other payment by the key.
+- Above the key's approval amount it asks the owner and waits.
+- A charge that is paid or closed is refused before anything is sent.
+- `--max` caps what it may cost. `--amount` is for a payment link that lets the payer choose, and
+  `--name` says who is paying.
+- Each visit to a payment link is a new charge, as it is for people. If the connection drops
+  midway, the error names the charge to look at before paying again.
+
+`pnpm e2e:agent-links` runs it on testnet with the packed program: a checkout, a payment link, an
+invoice the owner approves, and a refusal past the daily limit.
+
 ## Agents: x402
 
 ### Paying: `swipe pay`
