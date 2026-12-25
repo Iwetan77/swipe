@@ -11,6 +11,7 @@ import {
   clock,
   dayAndTime,
   dollars,
+  grouped,
   serial,
   shortAddress,
   sign,
@@ -106,9 +107,11 @@ export function Payment({ id }: { id: string }) {
       ? {
           label: p.naira
             ? `Paid in naira, ₦${dollars(p.naira.ngn)}`
-            : p.paid_via === 'transfer'
-              ? 'Paid from a Stellar wallet'
-              : 'Paid with Swipe',
+            : p.crypto
+              ? `Paid with ${grouped(p.crypto.sent)} ${p.crypto.symbol} on ${p.crypto.chain}`
+              : p.paid_via === 'transfer'
+                ? 'Paid from a Stellar wallet'
+                : 'Paid with Swipe',
           at: p.paid_at ?? undefined,
           state: 'done',
         }
