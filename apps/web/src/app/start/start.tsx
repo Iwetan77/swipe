@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { CopyValue } from '@/components/copy'
 import { Check, Fingerprint } from '@/components/icons'
 import { SwipeMark } from '@/components/swipe-mark'
@@ -10,9 +10,10 @@ import { api, SwipeApiError } from '@/lib/api'
 import { NotChecked } from '@/lib/focus'
 import { shortAddress } from '@/lib/format'
 import { useBusiness } from '@/lib/session'
-import { addInvoicingKey, createShopWallet } from '@/lib/wallet'
+import { addInvoicingKey, connectAccount, createShopWallet, type Wallet } from '@/lib/wallet'
 import './start.css'
 
+type Unfinished = { account: string; invoicing_key: string }
 type Step = 'name' | 'account' | 'invoicing' | 'done'
 
 export function Start() {
@@ -31,6 +32,17 @@ export function Start() {
   const [apiKey, setApiKey] = useState<string | null>(null)
   const [account, setAccount] = useState<string | null>(null)
   const [signInKey, setSignInKey] = useState('')
+  /** The account made on a try that then failed, so trying again doesn't make another. */
+  const wallet = useRef<Wallet | null>(null)
+  /** Opened, but Swipe can't issue invoices for it yet: only the last approval is missing. */
+  const [unfinished, setUnfinished] = useState<Unfinished | null>(null)
+  useEffect(() => {
+    if (!existing || existing.activated) return
+    setUnfinished(existing)
+    setName(existing.name)
+    setAccount(existing.account)
+    setStep('invoicing')
+  }, [existing])
 
   // Typed before this script loaded: the box has it, the page doesn't know yet.
   const typedEarly = useCallback((el: HTMLInputElement | null) => {
@@ -42,16 +54,22 @@ export function Start() {
     if (!name.trim() || busy) return
     setError(null)
     try {
+      if (unfinished) {
+        setBusy('Opening your business account…')
+        await connectAccount(unfinished.account)
+        return await finish(unfinished)
+      }
       setStep('account')
       setBusy('Use your fingerprint or face to make the business account…')
-      const wallet = await createShopWallet(name.trim())
-      setAccount(wallet.contractId)
+      wallet.current ??= await createShopWallet(name.trim())
+      const { contractId } = wallet.current
+      setAccount(contractId)
 
       setBusy('Registering your business…')
       const res = await fetch('/api/session', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ name: name.trim(), account: wallet.contractId }),
+        body: JSON.stringify({ name: name.trim(), account: contractId }),
       })
       const reg = (await res.json()) as {
         api_key?: string
@@ -62,18 +80,25 @@ export function Start() {
         throw new Error(reg.error?.message ?? 'Could not register.')
       setApiKey(reg.api_key ?? null)
 
-      setStep('invoicing')
-      setBusy('Approve once more so Swipe can issue invoices for you…')
-      const ruleId = await addInvoicingKey(reg.invoicing_key.public_key)
-      setBusy('Checking it on the network…')
-      await api('/v1/business/activate', { method: 'POST', json: { rule_id: ruleId } })
-      setStep('done')
+      const left = { account: contractId, invoicing_key: reg.invoicing_key.public_key }
+      setUnfinished(left)
+      await finish(left)
     } catch (err) {
       setError(message(err))
       setStep((s) => (s === 'account' ? 'name' : s))
     } finally {
       setBusy(null)
     }
+  }
+
+  /** The last approval, on a business that is open already. */
+  async function finish({ invoicing_key }: Unfinished) {
+    setStep('invoicing')
+    setBusy('Approve once more so Swipe can issue invoices for you…')
+    const ruleId = await addInvoicingKey(invoicing_key)
+    setBusy('Checking it on the network…')
+    await api('/v1/business/activate', { method: 'POST', json: { rule_id: ruleId } })
+    setStep('done')
   }
 
   async function signIn(e: React.FormEvent) {
@@ -160,7 +185,7 @@ export function Start() {
                   autoComplete="organization"
                   maxLength={80}
                   required
-                  disabled={Boolean(busy)}
+                  disabled={Boolean(busy || unfinished)}
                 />
               </label>
               <button
@@ -169,7 +194,7 @@ export function Start() {
                 disabled={!name.trim() || Boolean(busy)}
               >
                 <Fingerprint size={22} />
-                {busy ? 'Working…' : 'Make my business account'}
+                {busy ? 'Working…' : unfinished ? 'Finish setting up' : 'Make my business account'}
               </button>
               <p className="start-busy" aria-live="polite">
                 {busy}
