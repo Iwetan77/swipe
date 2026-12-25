@@ -2,7 +2,7 @@
  * Phase 4 gate: the web app end to end on testnet, in a real browser with virtual passkey
  * devices. An owner sets up a business and takes a payment on the Charge screen; a customer pays on the
  * hosted checkout by swiping; Charge flips to Paid and the dashboard tape updates live.
- * Screenshots land in docs/screenshots; git keeps only the README's.
+ * Screenshots land in e2e/shots, which git ignores. The README's own are in docs/screenshots.
  */
 import '../lib/load-env.js'
 import { type ChildProcess, spawn, spawnSync } from 'node:child_process'

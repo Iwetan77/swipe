@@ -5,7 +5,7 @@ import { type BrowserContext, expect, type Locator, type Page } from '@playwrigh
  * emulation: real P-256 keys, verified on-chain by the same verifier as a phone's passkey).
  */
 
-export const SHOTS = 'docs/screenshots'
+export const SHOTS = 'e2e/shots'
 
 export async function withPasskeyDevice(context: BrowserContext, page: Page) {
   const cdp = await context.newCDPSession(page)
