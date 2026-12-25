@@ -11,7 +11,7 @@ import { ApiError } from '../errors.js'
 import { newId, newSlug, sha256 } from '../ids.js'
 import { rateLimit } from '../relay.js'
 import { checkoutNetwork, intentJson } from '../serialize.js'
-import { findByKey, openIntent, stableJson } from './intents.js'
+import { findOpenByKey, openIntent, stableJson } from './intents.js'
 
 const Create = z.object({
   /** What it's for, as the customer reads it: "Logo design". */
@@ -242,7 +242,7 @@ export function publicLinkRoutes(deps: Deps) {
     const requestHash = sha256(stableJson(body))
     const answer = (id: string) => ({ checkout: id })
 
-    const replay = await findByKey(deps, business.id, key)
+    const replay = await findOpenByKey(deps, business.id, key)
     if (replay) {
       if (replay.requestHash !== requestHash)
         throw new ApiError(

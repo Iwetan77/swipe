@@ -40,11 +40,15 @@ app.post('/checkout', async (c) => {
       cancel_url: 'https://yoursite.com/cart',
       metadata: { order: order.id },
     },
-    { idempotencyKey: order.id }, // a retry gives back the same payment
+    { idempotencyKey: order.id }, // asked twice, one order is still one payment
   )
   return c.json({ checkout_url: payment.checkout_url })
 })
 ```
+
+Use your order number as the key. Asked again, Swipe gives back the same payment; if that one ran out
+unpaid (after 30 minutes), it opens a new one. A key that is still open can't be used for a different
+price: cancel the payment first, or use a new key.
 
 `@swipe/sdk` isn't on npm yet: use it from this repository, or call `POST /v1/payment_intents`
 yourself with `Authorization: Bearer <key>` and an `Idempotency-Key` header.

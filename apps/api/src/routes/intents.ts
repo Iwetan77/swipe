@@ -75,7 +75,8 @@ export function intentRoutes(deps: Deps) {
 
   /**
    * Create a payment intent. Requires an Idempotency-Key header: retrying with the same key and
-   * body returns the same intent; the same key with a different body is refused.
+   * body returns the same intent; the same key with a different body is refused. Once a payment has
+   * expired unpaid its key opens a new one, so a shop can use its order number as the key.
    */
   app.post('/v1/payment_intents', async (c) => {
     const business = c.get('business')
@@ -90,7 +91,7 @@ export function intentRoutes(deps: Deps) {
     const body = Create.parse(await c.req.json())
     const requestHash = sha256(stableJson(body))
 
-    const replay = await findByKey(deps, business.id, key)
+    const replay = await findOpenByKey(deps, business.id, key)
     if (replay) return replayOrConflict(c, replay, requestHash)
 
     const priced = await price(deps, business, body)
@@ -209,6 +210,8 @@ export function intentRoutes(deps: Deps) {
         ledger: p.ledger,
         from: p.from,
         amount_units: p.amount,
+        /** What arrived, which is not always what was asked for. */
+        asset: p.token === contracts.usdc ? 'USDC' : p.token === contracts.eurc ? 'EURC' : null,
         outcome: p.outcome,
       })),
     })
@@ -276,6 +279,44 @@ export async function findByKey(deps: Deps, businessId: string, key: string) {
     .from(paymentIntents)
     .where(and(eq(paymentIntents.businessId, businessId), eq(paymentIntents.idempotencyKey, key)))
   return row
+}
+
+/** Longer than a payment sent in the last seconds takes to be seen. */
+const SETTLED_MS = 3 * 60_000
+
+/**
+ * What a key has already opened. A payment that ran out unpaid gives its key up: a customer who
+ * comes back to the same order an hour later gets a payment they can use, not the closed one.
+ * It keeps the key while money for it may still be on the way.
+ */
+export async function findOpenByKey(deps: Deps, businessId: string, key: string) {
+  const row = await findByKey(deps, businessId, key)
+  if (!row || row.status === 'paid' || row.status === 'canceled') return row
+  if (deps.now() < row.expiresAt + SETTLED_MS) return row
+  const [naira] = await deps.db
+    .select({ id: nairaPayments.id })
+    .from(nairaPayments)
+    .where(
+      and(
+        eq(nairaPayments.intentId, row.id),
+        inArray(nairaPayments.status, ['received', 'review', 'settling']),
+      ),
+    )
+  const [coin] = await deps.db
+    .select({ id: cryptoPayments.id })
+    .from(cryptoPayments)
+    .where(
+      and(
+        eq(cryptoPayments.intentId, row.id),
+        inArray(cryptoPayments.status, ['arriving', 'settling']),
+      ),
+    )
+  if (naira || coin) return row
+  await deps.db
+    .update(paymentIntents)
+    .set({ idempotencyKey: `${key}#${row.id}` })
+    .where(and(eq(paymentIntents.id, row.id), inArray(paymentIntents.status, [row.status])))
+  return findByKey(deps, businessId, key)
 }
 
 function replayOrConflict(

@@ -310,7 +310,7 @@ const res = await fetch('${apiUrl}/v1/payment_intents', {
   headers: {
     authorization: 'Bearer ' + process.env.SWIPE_API_KEY,
     'content-type': 'application/json',
-    'idempotency-key': order.id, // a retry never charges twice
+    'idempotency-key': order.id, // asked twice, one order is still one payment
   },
   body: JSON.stringify({
     amount: '12.50',
@@ -320,6 +320,7 @@ const res = await fetch('${apiUrl}/v1/payment_intents', {
     ${lookCode(look)},
   }),
 })
+if (!res.ok) throw new Error((await res.json()).error.message)
 const { checkout_url } = await res.json()`
   return (
     <>

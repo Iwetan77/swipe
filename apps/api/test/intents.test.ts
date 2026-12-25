@@ -4,7 +4,8 @@ import { ACCOUNT, fakeChain, testDeps } from './helpers.js'
 
 async function setup() {
   const { chain, calls } = fakeChain()
-  const deps = testDeps(chain)
+  let time = Date.now()
+  const deps = testDeps(chain, () => time)
   const app = createApp(deps)
   const reg = await app.request('/v1/businesses', {
     method: 'POST',
@@ -15,7 +16,7 @@ async function setup() {
   const auth = { authorization: `Bearer ${biz.api_key}`, 'content-type': 'application/json' }
   const call = (path: string, init: RequestInit = {}) =>
     app.request(path, { ...init, headers: { ...auth, ...(init.headers as object) } })
-  return { app, deps, calls, call }
+  return { app, deps, calls, call, wait: (ms: number) => (time += ms) }
 }
 
 describe('payment intents', () => {
@@ -80,6 +81,31 @@ describe('payment intents', () => {
     expect(retry.headers.get('idempotent-replayed')).toBe('true')
     expect(((await retry.json()) as { id: string }).id).toBe(first.id)
     expect((await make('8.00')).status).toBe(409)
+  })
+
+  it('gives an order a new payment once its last one ran out unpaid', async () => {
+    const { call, wait, deps } = await setup()
+    await call('/v1/business/activate', { method: 'POST', body: JSON.stringify({ rule_id: 1 }) })
+    const make = async (amount = '7.00') => {
+      const res = await call('/v1/payment_intents', {
+        method: 'POST',
+        headers: { 'idempotency-key': 'order-9' },
+        body: JSON.stringify({ amount }),
+      })
+      return { status: res.status, id: ((await res.json()) as { id: string }).id }
+    }
+    const first = await make()
+    // Money sent in its last seconds may not have been seen yet.
+    wait(31 * 60_000)
+    expect((await make()).id).toBe(first.id)
+    wait(5 * 60_000)
+    const both = await Promise.all([make('8.00'), make('8.00')])
+    expect(both[0].id).not.toBe(first.id)
+    expect(both[1].id).toBe(both[0].id)
+    // A paid order stays paid, however late it's asked for.
+    deps.db.sqlite.prepare("UPDATE payment_intents SET status = 'paid'").run()
+    wait(48 * 3_600_000)
+    expect(await make('8.00')).toEqual({ status: 200, id: both[0].id })
   })
 
   it('rejects amounts that are not plain positive decimals', async () => {
