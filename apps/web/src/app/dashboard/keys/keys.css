@@ -474,8 +474,15 @@
   justify-items: start;
 }
 
-.agent-setup pre {
+.agent-setup details {
   width: 100%;
+}
+
+.agent-setup summary {
+  width: fit-content;
+  padding: 10px 0;
+  font-weight: 600;
+  cursor: pointer;
 }
 
 .keys-saved {

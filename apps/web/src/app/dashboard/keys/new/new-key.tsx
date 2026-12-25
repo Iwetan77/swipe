@@ -279,8 +279,8 @@ function Made({ made, onDone }: { made: CreatedKey; onDone: () => void }) {
           <div className="keys-use">
             <h2>Give it to your agent</h2>
             <p>
-              Paste this into your AI app’s MCP settings. Then send it any Swipe link or invoice and
-              ask it to pay. Above your ask-me amount, it waits for your swipe.
+              Paste the setup into your AI app’s MCP settings. Then send it any Swipe link or
+              invoice and ask it to pay. Above your ask-me amount, it waits for your swipe.
             </p>
             <AgentSetup secret={made.secret} />
           </div>

@@ -28,10 +28,9 @@ export function AgentSetup({ secret }: { secret?: string }) {
     )
   return (
     <div className="agent-setup">
-      <pre className="mono">{setup(secret ? `${secret.slice(0, 6)}…` : 'the key’s secret')}</pre>
       <button
         type="button"
-        className="btn btn-ghost btn-small"
+        className="btn btn-primary btn-small"
         onClick={async () => {
           if (!(await copyText(setup(secret ?? 'the key’s secret')))) return
           setDone(true)
@@ -41,6 +40,10 @@ export function AgentSetup({ secret }: { secret?: string }) {
         {done ? <Check size={18} /> : <Copy size={18} />}
         <span aria-live="polite">{done ? 'Copied' : 'Copy the setup'}</span>
       </button>
+      <details>
+        <summary>See what’s copied</summary>
+        <pre className="mono">{setup(secret ? `${secret.slice(0, 6)}…` : 'the key’s secret')}</pre>
+      </details>
     </div>
   )
 }

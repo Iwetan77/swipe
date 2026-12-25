@@ -4,7 +4,6 @@ import { Icon } from '@swipe/ui'
 import Link from 'next/link'
 import { useCallback, useEffect, useState } from 'react'
 import { AgentSetup } from '@/components/agent-setup'
-import { CopyValue } from '@/components/copy'
 import { useShopBusiness } from '@/components/shell'
 import { SwipeToPay } from '@/components/swipe'
 import { api, type PreparedCall, type SpendKey } from '@/lib/api'
@@ -243,10 +242,9 @@ export function KeyDetail({ id }: { id: string }) {
         <section className="panel keydetail-agent">
           <h2>Connect your agent</h2>
           <p>
-            Paste this into your AI app’s MCP settings, with the secret you saved when you made the
-            key. It can then pay any Swipe link or invoice, inside these rules.
+            Paste the setup into your AI app’s MCP settings, with the secret you saved when you made
+            the key. It can then pay any Swipe link or invoice, inside these rules.
           </p>
-          <CopyValue value={key.public_key} label="Key" display={shortAddress(key.public_key)} />
           <AgentSetup />
         </section>
       ) : null}
