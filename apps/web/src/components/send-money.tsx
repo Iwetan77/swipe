@@ -33,6 +33,7 @@ export function SendMoney({
   to: startTo = '',
   onSent,
   onShort,
+  onBusy,
 }: {
   account: string
   /** What the account holds, as "12.5"; null while it loads. */
@@ -43,6 +44,8 @@ export function SendMoney({
   onSent?: () => void
   /** Takes the person to where they can add money. */
   onShort?: () => void
+  /** While money is on its way, leaving would hide how it went. */
+  onBusy?: (busy: boolean) => void
 }) {
   const id = useId()
   const [typed, setTyped] = useState(startTo)
@@ -53,6 +56,7 @@ export function SendMoney({
   const [error, setError] = useState<string | null>(null)
   const [sent, setSent] = useState<{ amount: string; who: string; hash: string } | null>(null)
   const address = readAddress(typed)
+  useEffect(() => onBusy?.(phase === 'busy'), [phase, onBusy])
 
   // Who is there, a moment after the typing stops.
   useEffect(() => {

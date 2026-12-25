@@ -46,6 +46,8 @@ type Props = {
   onSent?: () => void
   /** Takes the person to where they can add money. */
   onShort?: () => void
+  /** While money is on its way, leaving would hide how it went. */
+  onBusy?: (busy: boolean) => void
 }
 
 /** Money out of a Swipe account: to a bank, to a wallet on any network, or to a person. */
@@ -53,6 +55,7 @@ export function Withdraw(props: Props) {
   const [options, setOptions] = useState<WithdrawOptions | null>(null)
   const [way, setWay] = useState<Way | null>(props.to ? 'person' : null)
   const [failed, setFailed] = useState(false)
+  const [busy, setBusy] = useState(false)
   useEffect(() => {
     if (props.to) setWay('person')
   }, [props.to])
@@ -66,7 +69,7 @@ export function Withdraw(props: Props) {
   useEffect(load, [load])
 
   const back = (
-    <button type="button" className="out-back" onClick={() => setWay(null)}>
+    <button type="button" className="out-back" onClick={() => setWay(null)} disabled={busy}>
       <Icon name="back" size={18} /> Somewhere else
     </button>
   )
@@ -75,7 +78,7 @@ export function Withdraw(props: Props) {
     return (
       <div className="out">
         {back}
-        <SendMoney {...props} />
+        <SendMoney {...props} onBusy={setBusy} />
       </div>
     )
   if (way && options?.available)
@@ -83,9 +86,9 @@ export function Withdraw(props: Props) {
       <div className="out">
         {back}
         {way === 'bank' ? (
-          <ToBank {...props} options={options} />
+          <ToBank {...props} options={options} onBusy={setBusy} />
         ) : (
-          <ToCoin {...props} options={options} />
+          <ToCoin {...props} options={options} onBusy={setBusy} />
         )}
       </div>
     )
@@ -334,12 +337,13 @@ function Out(
     children: ReactNode
   },
 ) {
-  const { amount, gets, onSent } = props
+  const { amount, gets, onSent, onBusy } = props
   const [phase, setPhase] = useState<'idle' | 'busy' | 'done'>('idle')
   const [step, setStep] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [out, setOut] = useState<Withdrawal | null>(null)
   const short = isShort(amount, props.balance)
+  useEffect(() => onBusy?.(phase === 'busy'), [phase, onBusy])
 
   // Follows it until there is nothing more to hear.
   const ref = out?.id
