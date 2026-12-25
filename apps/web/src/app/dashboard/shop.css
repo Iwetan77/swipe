@@ -1246,6 +1246,10 @@
 
 /* On the smallest phones three boxes abreast are too tight, so each becomes a line. */
 @media (max-width: 359px) {
+  .ov-balance-do .btn svg {
+    display: none;
+  }
+
   .ov-stats {
     grid-template-columns: minmax(0, 1fr);
   }
