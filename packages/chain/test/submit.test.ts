@@ -40,6 +40,8 @@ const { submitSponsored } = await import('../src/submit.js')
 const { contracts, network } = await import('../src/network.js')
 
 const payer = Keypair.random()
+/** Whoever approved the call: never the one paying its fee. */
+const signer = Keypair.random()
 
 /** A signed call: the same words each time, and an approval that is new each time. */
 function signedCall(nonce: bigint) {
@@ -52,7 +54,7 @@ function signedCall(nonce: bigint) {
   const auth = new xdr.SorobanAuthorizationEntry({
     credentials: xdr.SorobanCredentials.sorobanCredentialsAddress(
       new xdr.SorobanAddressCredentials({
-        address: new Address(payer.publicKey()).toScAddress(),
+        address: new Address(signer.publicKey()).toScAddress(),
         nonce,
         signatureExpirationLedger: 2000,
         signature: xdr.ScVal.scvVoid(),
@@ -105,6 +107,18 @@ describe('a relayer that is slow to answer', () => {
     const call = signedCall(7n)
     chain.ledger = [inLedger(signedCall(8n)), inLedger(call, 'FAILED')]
     await expect(submitSponsored(call.func, call.auth, payer)).rejects.toThrow('ExistingValue')
+  })
+
+  it('never lends the sponsor’s own approval to a call', async () => {
+    const call = signedCall(7n)
+    const [entry] = call.auth
+    const unsigned = new xdr.SorobanAuthorizationEntry({
+      credentials: xdr.SorobanCredentials.sorobanCredentialsSourceAccount(),
+      rootInvocation: (entry as xdr.SorobanAuthorizationEntry).rootInvocation,
+    })
+    await expect(submitSponsored(call.func, [unsigned], payer)).rejects.toThrow('signed by')
+    await expect(submitSponsored(call.func, call.auth, signer)).rejects.toThrow('signed by')
+    expect(chain.sent).toBe(0)
   })
 
   it('passes on every other refusal as it is', async () => {

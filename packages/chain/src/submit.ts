@@ -9,6 +9,7 @@ import {
   TransactionBuilder,
   type xdr,
 } from '@stellar/stellar-sdk'
+import { entryAddress } from './kit.js'
 import { network } from './network.js'
 import { server } from './rpc.js'
 import { inTurn, leastBusy, signFor } from './turns.js'
@@ -72,6 +73,11 @@ export async function submitSponsored(
   auth: xdr.SorobanAuthorizationEntry[],
   sponsor: Keypair,
 ): Promise<Submitted> {
+  // The one paying the fee signs the transaction, and that signature would also approve an entry
+  // left to "whoever sends this". A caller could then spend the sponsor's own money.
+  const payer = sponsor.publicKey()
+  if (auth.map(entryAddress).some((a) => a === null || a === payer))
+    throw new ChainRejected('every approval must be signed by the account it is for')
   const started = Date.now()
   try {
     return await viaEither(func, auth, sponsor)
