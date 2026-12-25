@@ -113,6 +113,13 @@ const relay = (func: string, auth: string[]) =>
   api<{ hash: string; ledger: number | null }>('/v1/relay', {
     method: 'POST',
     json: { func, auth },
+  }).catch((err) => {
+    // The API passes on the network's own words, for agents and scripts to read. People get ours.
+    if (err instanceof SwipeApiError && err.code === 'refused') {
+      console.warn('refused', err.message)
+      throw new SwipeApiError(err.status, err.code, 'That didn’t go through. Try again.')
+    }
+    throw err
   })
 
 async function create(name: string, keep: (w: Saved) => void): Promise<Wallet> {
