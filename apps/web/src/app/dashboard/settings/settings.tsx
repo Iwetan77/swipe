@@ -2,9 +2,10 @@
 
 import { Icon } from '@swipe/ui'
 import { useCallback, useEffect, useState } from 'react'
+import { CopyValue } from '@/components/copy'
 import { Moon, Sun } from '@/components/icons'
 import { PageHead, useShopBusiness } from '@/components/shell'
-import { accountUrl, shortAddress } from '@/lib/format'
+import { accountUrl } from '@/lib/format'
 import { type Look, lookNow, setLook } from '@/lib/look'
 
 type NetworkName = 'testnet' | 'mainnet'
@@ -89,24 +90,25 @@ export function Settings() {
             <dd>{business.name}</dd>
           </div>
           <div>
-            <dt>Account</dt>
-            <dd>
-              <a
-                className="textlink"
-                href={accountUrl(business.account)}
-                target="_blank"
-                rel="noreferrer"
-              >
-                <span className="mono">{shortAddress(business.account)}</span>
-                <Icon name="external" size={16} />
-              </a>
-            </dd>
-          </div>
-          <div>
             <dt>Status</dt>
             <dd>{business.activated ? 'Active' : 'Not activated yet'}</dd>
           </div>
         </dl>
+        <CopyValue label="Your Swipe account" value={business.account} />
+        <p className="settings-account">
+          <span className="dot-ok" aria-hidden="true" />
+          {business.activated
+            ? 'Swipe can issue invoices for this account. It cannot move your money.'
+            : 'Swipe cannot issue invoices yet. Finish setting up.'}
+        </p>
+        <a
+          className="textlink"
+          href={accountUrl(business.account)}
+          target="_blank"
+          rel="noreferrer"
+        >
+          See the account on the network <Icon name="external" size={14} />
+        </a>
       </section>
 
       <LookPicker />
