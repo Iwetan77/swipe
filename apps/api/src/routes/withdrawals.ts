@@ -41,6 +41,8 @@ const OPEN_MS = 10 * 60_000
 const DELIVER_MS = 12_000
 /** After this the network can no longer take a transaction it hasn't already. */
 const GONE_MS = 3 * 60_000
+/** Sending takes less than this. One that is still going after it may have lost its answer. */
+const SLOW_MS = 90_000
 
 export interface WithdrawSetup {
   coins: TopupProvider
@@ -162,13 +164,37 @@ export function withdrawalRoutes(deps: Deps, setup: WithdrawSetup | null) {
     return done[0] ?? null
   }
 
+  /**
+   * It was handed to the network and nothing came back, not even a hash. The chain knows: either
+   * it carried this exact signed transfer, or the approval has run out and it never will.
+   */
+  const lookUp = async (row: Row, age: number): Promise<Row> => {
+    if (!row.signed || age < SLOW_MS) return row
+    const { func, auth } = JSON.parse(row.signed) as { func: string; auth: string[] }
+    let tx: string | null
+    try {
+      tx = await deps.chain.findSend(
+        xdr.HostFunction.fromXdr(func, 'base64'),
+        auth.map((a) => xdr.SorobanAuthorizationEntry.fromXdr(a, 'base64')),
+        row.createdAt,
+      )
+    } catch (err) {
+      console.warn(`withdrawal ${row.id}: not looked up: ${(err as Error).message}`)
+      return row
+    }
+    if (tx) return (await move(row, { status: 'sent', tx })) ?? find(row.id)
+    if (age > OPEN_MS) return (await move(row, { status: 'failed' })) ?? find(row.id)
+    return row
+  }
+
   /** Where it stands now. What was left unsure is settled by asking the chain. */
   const refresh = async (row: Row): Promise<Row> => {
     const age = deps.now() - row.updatedAt
     if (row.status === 'sending') {
-      const state = row.tx ? await deps.chain.txState(row.tx) : 'unknown'
+      if (!row.tx) return lookUp(row, age)
+      const state = await deps.chain.txState(row.tx)
       if (state === 'success') return (await move(row, { status: 'sent' })) ?? find(row.id)
-      if (state === 'failed' || (state === 'unknown' && row.tx && age > GONE_MS))
+      if (state === 'failed' || (state === 'unknown' && age > GONE_MS))
         return (await move(row, { status: 'failed' })) ?? find(row.id)
       return row
     }
@@ -264,6 +290,7 @@ export function withdrawalRoutes(deps: Deps, setup: WithdrawSetup | null) {
       payTo,
       details: JSON.stringify(details),
       units: units.toString(),
+      signed: null,
       status: 'waiting',
       tx: null,
       expiresAt: now + OPEN_MS,
@@ -304,7 +331,10 @@ export function withdrawalRoutes(deps: Deps, setup: WithdrawSetup | null) {
     if (row.status !== 'waiting') return c.json(withdrawalJson(await refresh(row)))
     if (deps.now() > row.expiresAt)
       throw new ApiError(409, 'expired', 'This has closed. Start again.')
-    const mine = await move(row, { status: 'sending' })
+    const mine = await move(row, {
+      status: 'sending',
+      signed: JSON.stringify({ func: body.func, auth: body.auth }),
+    })
     if (!mine) return c.json(withdrawalJson(await find(row.id)))
     try {
       const sent = await deps.chain.submitSponsored(func, auth)

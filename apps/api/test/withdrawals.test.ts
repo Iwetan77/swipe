@@ -190,6 +190,40 @@ describe('sending it', () => {
   })
 })
 
+describe('a send whose answer never came', () => {
+  const lost = async (findSend: () => Promise<string | null>) => {
+    const s = setup({
+      submitSponsored: async () => {
+        throw new Error('the network is not answering')
+      },
+      findSend,
+    })
+    const w = (await s.open(bank)).json
+    await s.req(`/v1/withdrawals/${w.id}/submit`, signed(w.pay_to, $20))
+    return { ...s, status: async () => (await s.req(`/v1/withdrawals/${w.id}`)).json.status }
+  }
+
+  it('is found on the chain', async () => {
+    const s = await lost(async () => 'h-found')
+    expect(await s.status()).toBe('sending')
+    s.wait(2 * 60_000)
+    expect(await s.status()).toBe('sent')
+  })
+
+  it('is called failed only once it can no longer land', async () => {
+    const s = await lost(async () => null)
+    s.wait(5 * 60_000)
+    expect(await s.status()).toBe('sending')
+    s.wait(6 * 60_000)
+    expect(await s.status()).toBe('failed')
+    const blind = await lost(async () => {
+      throw new Error('too long ago to look up')
+    })
+    blind.wait(60 * 60_000)
+    expect(await blind.status()).toBe('sending')
+  })
+})
+
 describe('what dollars come to in a coin', () => {
   it('rounds down', () => {
     expect(coinFor(10, { price: 3, decimals: 18 })).toBe('3.33333')

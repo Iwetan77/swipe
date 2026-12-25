@@ -376,6 +376,8 @@ export const withdrawals = sqliteTable('withdrawals', {
   /** What the person was shown, as JSON: the coin and address, or the bank and naira. */
   details: text('details').notNull(),
   units: text('units').notNull(),
+  /** The signed call as it was sent, to find it on the chain if its answer never came. */
+  signed: text('signed'),
   /** waiting: not signed. sending: on its way to the chain. sent: the dollars have left the
    * account. done: delivered. failed: the dollars never left. */
   status: text('status', { enum: ['waiting', 'sending', 'sent', 'done', 'failed'] }).notNull(),
