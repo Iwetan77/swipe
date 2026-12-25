@@ -468,6 +468,16 @@
   word-break: break-all;
 }
 
+.agent-setup {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+}
+
+.agent-setup pre {
+  width: 100%;
+}
+
 .keys-saved {
   display: flex;
   align-items: center;

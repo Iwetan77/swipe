@@ -110,8 +110,8 @@ over the limit for this period.`,
       code: `{
   "mcpServers": {
     "swipe": {
-      "command": "pnpm",
-      "args": ["--dir", "/path/to/swipe", "swipe-mcp"],
+      "command": "npx",
+      "args": ["-y", "${site}/swipe.tgz", "mcp"],
       "env": {
         "SWIPE_KEY": "S...",
         "SWIPE_API_URL": "${api}"
@@ -125,8 +125,8 @@ over the limit for this period.`,
   and what it has left
 
 swipe_pay
-  pays a URL and returns
-  the answer, within limits`,
+  pays a Swipe link, an invoice
+  or a paid URL, within limits`,
     },
   ] as const
 }

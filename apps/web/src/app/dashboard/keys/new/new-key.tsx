@@ -4,6 +4,7 @@ import { Icon } from '@swipe/ui'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useState } from 'react'
+import { AgentSetup } from '@/components/agent-setup'
 import { CopyValue } from '@/components/copy'
 import { PageHead, useShopBusiness } from '@/components/shell'
 import { api, type CreatedKey, type KeyKind } from '@/lib/api'
@@ -277,11 +278,11 @@ function Made({ made, onDone }: { made: CreatedKey; onDone: () => void }) {
         {made.kind === 'agent' ? (
           <div className="keys-use">
             <h2>Give it to your agent</h2>
-            <pre className="mono">{`SWIPE_KEY=${made.secret.slice(0, 6)}… npx swipe pay https://api.example.com/report`}</pre>
             <p>
-              The agent pays x402 endpoints from your account. Above your ask-me amount, it waits
-              for your swipe.
+              Paste this into your AI app’s MCP settings. Then send it any Swipe link or invoice and
+              ask it to pay. Above your ask-me amount, it waits for your swipe.
             </p>
+            <AgentSetup secret={made.secret} />
           </div>
         ) : (
           <div className="keys-use">
