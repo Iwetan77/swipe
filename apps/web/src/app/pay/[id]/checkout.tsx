@@ -5,11 +5,11 @@ import { Icon, Odometer } from '@swipe/ui'
 import Link from 'next/link'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AddMoney } from '@/components/add-money'
-import { Foil, PaidStamp } from '@/components/card'
 import { CopyValue } from '@/components/copy'
-import { Check, External, Wallet as WalletIcon } from '@/components/icons'
+import { Wallet as WalletIcon } from '@/components/icons'
 import { PayLoading, PayNotice, PayPage } from '@/components/pay-sheet'
 import { Qr } from '@/components/qr'
+import { Receipt, ShareReceipt } from '@/components/receipt'
 import { SwipeToPay } from '@/components/swipe'
 import {
   api,
@@ -19,7 +19,7 @@ import {
   SwipeApiError,
 } from '@/lib/api'
 import { NotChecked } from '@/lib/focus'
-import { dollars, grouped, isTestnet, shortAddress, sign, txUrl } from '@/lib/format'
+import { dollars, grouped, isTestnet, shortAddress, sign } from '@/lib/format'
 import { type HostApp, hostApp, tellHost } from '@/lib/host-app'
 import { startedCrypto, startedNaira } from '@/lib/started'
 import { untilLoaded } from '@/lib/until-loaded'
@@ -346,6 +346,7 @@ export function Checkout({
               Back to {view.business.name}
             </a>
           ) : null}
+          {paid && !host && !goTo ? <ShareReceipt id={view.id} to={view.business.name} /> : null}
           {paid && hasWallet && !host && !goTo ? (
             <Link className="pay-balance pay-left" href="/wallet?do=withdraw">
               <span>
@@ -526,46 +527,6 @@ export function Checkout({
     </PayPage>
   )
 }
-
-/** Paid, when, and where to check it for themselves. */
-function Receipt({ view, ticket }: { view: CheckoutView; ticket: boolean }) {
-  // In the reader's own time zone, which only their browser knows.
-  const [when, setWhen] = useState<string | null>(null)
-  useEffect(() => {
-    if (!view.paid_at) return
-    const at = new Date(view.paid_at)
-    setWhen(at.toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }))
-  }, [view.paid_at])
-  const details = (
-    <>
-      {when}
-      {view.paid_tx ? (
-        <>
-          {' · '}
-          <a href={txUrl(view.paid_tx)} target="_blank" rel="noreferrer">
-            Proof <External size={14} />
-          </a>
-        </>
-      ) : null}
-    </>
-  )
-  if (ticket)
-    return (
-      <Foil scraped label="">
-        <PaidStamp>{details}</PaidStamp>
-      </Foil>
-    )
-  return (
-    <div className="pay-paid" role="status">
-      <span className="pay-tick" aria-hidden="true">
-        <Check size={34} />
-      </span>
-      <h2>Paid</h2>
-      <p>{details}</p>
-    </div>
-  )
-}
-
 function message(err: unknown): string {
   if (err instanceof SwipeApiError || err instanceof NotChecked) return err.message
   const m = err instanceof Error ? err.message : String(err)
