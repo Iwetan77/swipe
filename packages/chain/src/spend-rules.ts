@@ -34,3 +34,30 @@ export function rulesScVal(r: SpendRules): xdr.ScVal {
     field('period_ledgers', nativeToScVal(r.periodLedgers, { type: 'u32' })),
   ])
 }
+
+/** How often a subscription is paid. */
+export type Every = 'day' | 'week' | 'month'
+
+/**
+ * How long the chain makes a subscription wait between payments, in ledgers. A little under the
+ * real day, week or month, since ledgers don't keep exact time: a payment on time is never
+ * refused, and a second one soon after it always is.
+ */
+export const SUBSCRIPTION_LEDGERS: Record<Every, number> = {
+  day: Math.round(LEDGERS_PER_DAY * 0.9),
+  week: LEDGERS_PER_DAY * 6,
+  month: LEDGERS_PER_DAY * 25,
+}
+
+/** What a subscription's key may do: pay this one business, this much, once a period. */
+export const subscriptionRules = (s: {
+  amount: bigint
+  payee: string
+  periodLedgers: number
+}): SpendRules => ({
+  limit: s.amount,
+  periodLedgers: s.periodLedgers,
+  maxPayment: s.amount,
+  approvalOver: 0n,
+  payees: [s.payee],
+})
