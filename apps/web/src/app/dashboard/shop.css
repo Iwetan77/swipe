@@ -1279,7 +1279,53 @@
 
 .refund {
   display: grid;
+  justify-items: start;
   gap: 6px;
+}
+
+.refund-form,
+.refund-send {
+  display: grid;
+  gap: 16px;
+}
+
+.refund-form h2,
+.refund-send h2,
+.refund-send p {
+  margin: 0;
+}
+
+.refund-send > .btn {
+  justify-self: center;
+}
+
+.refund-why {
+  margin: 0;
+  color: var(--ink-2);
+}
+
+.refund-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.refund-sent {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  color: var(--green);
+  font-weight: 650;
+}
+
+.refunds-asked {
+  margin-bottom: 28px;
+}
+
+.refunds-asked h2 {
+  margin: 0 0 12px;
+  font-size: 20px;
 }
 
 @media (max-width: 860px) {

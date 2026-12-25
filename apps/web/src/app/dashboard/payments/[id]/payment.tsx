@@ -7,8 +7,9 @@ import { Foil, PaidStamp, RechargeCard } from '@/components/card'
 import { CopyValue } from '@/components/copy'
 import { Qr } from '@/components/qr'
 import { ShareReceipt } from '@/components/receipt'
+import { ExtraMoney, leftToRefund, Proof, RefundForm, RefundToSend } from '@/components/refunds'
 import { useShopBusiness } from '@/components/shell'
-import { api, type ChainPayment, type Intent, SwipeApiError } from '@/lib/api'
+import { api, type ChainPayment, type Intent, type Refund, SwipeApiError } from '@/lib/api'
 import {
   clock,
   dayAndTime,
@@ -43,18 +44,23 @@ export function Payment({ id }: { id: string }) {
   const business = useShopBusiness()
   const [p, setP] = useState<Intent | null>(null)
   const [chain, setChain] = useState<ChainPayment[]>([])
+  // Null where the API has no refunds yet.
+  const [refunds, setRefunds] = useState<Refund[] | null>(null)
+  const [refunding, setRefunding] = useState(false)
   const [missing, setMissing] = useState(false)
   const [cancelling, setCancelling] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   const load = useCallback(async () => {
     try {
-      const [intent, payments] = await Promise.all([
+      const [intent, payments, back] = await Promise.all([
         api<Intent>(`/v1/payment_intents/${id}`),
         api<{ data: ChainPayment[] }>(`/v1/payment_intents/${id}/payments`),
+        api<{ data: Refund[] }>(`/v1/refunds?payment_intent=${id}`).catch(() => null),
       ])
       setP(intent)
       setChain(payments.data)
+      if (back) setRefunds(back.data)
     } catch (err) {
       if (err instanceof SwipeApiError && err.status === 404) setMissing(true)
     }
@@ -63,15 +69,17 @@ export function Payment({ id }: { id: string }) {
   useEffect(() => {
     void load()
   }, [load])
+  const moving = p?.status === 'requires_payment' || refunds?.some((r) => r.status === 'sending')
   useEffect(() => {
-    if (p?.status !== 'requires_payment') return
+    if (!moving) return
     const t = setInterval(load, 3000)
     return () => clearInterval(t)
-  }, [p?.status, load])
+  }, [moving, load])
   useEvents(
     useCallback(
       (type: string, data: unknown) => {
-        if (type === 'missed' || (data as Intent).id === id) void load()
+        const { id: about, payment_intent } = data as { id?: string; payment_intent?: string }
+        if (type === 'missed' || about === id || payment_intent === id) void load()
       },
       [id, load],
     ),
@@ -112,7 +120,9 @@ export function Payment({ id }: { id: string }) {
     p.paid_at !== null
       ? (new Date(p.paid_at).getTime() - new Date(p.created_at).getTime()) / 1000
       : null
-  const steps: { label: string; at?: string; state: 'done' | 'now' | 'off' }[] = [
+  const toSend = refunds?.filter((r) => r.status === 'requested' || r.status === 'sending') ?? []
+  const left = paid && refunds ? leftToRefund(p.amount_units, refunds, null) : 0n
+  const steps: { label: string; at?: string; tx?: string; state: 'done' | 'now' | 'off' }[] = [
     { label: 'Charge started', at: p.created_at, state: 'done' },
     paid
       ? {
@@ -137,6 +147,15 @@ export function Payment({ id }: { id: string }) {
       label: `${OUTCOME[c.outcome] ?? c.outcome}, ${arrived(c, p)}`,
       state: 'off' as const,
     })),
+    ...(refunds ?? [])
+      .filter((r) => r.status === 'refunded')
+      .reverse()
+      .map((r) => ({
+        label: `${sign(r.asset)}${dollars(r.amount)} sent back${r.reason ? `: ${r.reason}` : ''}`,
+        at: r.refunded_at ?? undefined,
+        tx: r.tx ?? undefined,
+        state: 'done' as const,
+      })),
   ]
 
   return (
@@ -196,6 +215,15 @@ export function Payment({ id }: { id: string }) {
                   </PaidStamp>
                 </Foil>
                 <ShareReceipt id={p.id} to={business.name} />
+                {left > 0n && !refunding ? (
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-block"
+                    onClick={() => setRefunding(true)}
+                  >
+                    Refund
+                  </button>
+                ) : null}
               </>
             ) : (
               <p className="detail-closed">
@@ -206,29 +234,55 @@ export function Payment({ id }: { id: string }) {
             )}
           </RechargeCard>
 
+          {refunding && left > 0n ? (
+            <RefundForm
+              intent={p}
+              left={left}
+              onAsked={() => {
+                setRefunding(false)
+                void load()
+              }}
+              onClose={() => setRefunding(false)}
+            />
+          ) : null}
+          {toSend.map((r) => (
+            <RefundToSend
+              key={r.id}
+              refund={r}
+              account={business.account}
+              intent={p}
+              onChange={load}
+            />
+          ))}
+
           {extra.length > 0 ? (
             <section className="panel panel-warn" aria-label="Money to send back">
               <h2>Money to send back</h2>
               <p>
-                The customer sent money that didn’t pay this charge. It is in your account. Send it
-                back to where it came from.
+                The customer sent money that didn’t pay this charge. It is in your account until you
+                send it back.
               </p>
               <ul className="refunds">
-                {extra.map((c) => (
-                  <li key={c.event_id} className="refund">
-                    <strong>{arrived(c, p)}</strong>
-                    <span>{OUTCOME[c.outcome] ?? c.outcome}</span>
-                    <CopyValue label="From" value={c.from} display={shortAddress(c.from)} />
-                    <a
-                      className="textlink"
-                      href={txUrl(c.tx_hash)}
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      Proof <Icon name="external" size={14} />
-                    </a>
-                  </li>
-                ))}
+                {extra.map((c) =>
+                  refunds && c.asset ? (
+                    <ExtraMoney
+                      key={c.event_id}
+                      extra={c}
+                      what={arrived(c, p)}
+                      why={OUTCOME[c.outcome] ?? c.outcome}
+                      refunds={refunds}
+                      intent={p}
+                      onChange={load}
+                    />
+                  ) : (
+                    <li key={c.event_id} className="refund">
+                      <strong>{arrived(c, p)}</strong>
+                      <span>{OUTCOME[c.outcome] ?? c.outcome}</span>
+                      <CopyValue label="From" value={c.from} display={shortAddress(c.from)} />
+                      <Proof tx={c.tx_hash} />
+                    </li>
+                  ),
+                )}
               </ul>
             </section>
           ) : null}
@@ -238,12 +292,14 @@ export function Payment({ id }: { id: string }) {
           <section className="panel" aria-label="Timeline">
             <h2>Timeline</h2>
             <ol className="timeline">
-              {steps.map((s) => (
-                <li key={s.label} data-state={s.state}>
+              {steps.map((s, i) => (
+                // biome-ignore lint/suspicious/noArrayIndexKey: two refunds can read the same
+                <li key={i} data-state={s.state}>
                   <span className="timeline-dot" />
                   <span>
                     <strong>{s.label}</strong>
                     {s.at ? <span>{dayAndTime(s.at)}</span> : null}
+                    {s.tx ? <Proof tx={s.tx} /> : null}
                   </span>
                 </li>
               ))}

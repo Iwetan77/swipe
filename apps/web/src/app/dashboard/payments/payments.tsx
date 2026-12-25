@@ -6,8 +6,8 @@ import { useSearchParams } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { PaymentRow } from '@/components/payment-row'
 import { MoneyNav, PageHead } from '@/components/shell'
-import { api, type Intent, type Summary } from '@/lib/api'
-import { statusText, units } from '@/lib/format'
+import { api, type Intent, type Refund, type Summary } from '@/lib/api'
+import { dollars, sign, statusText, units } from '@/lib/format'
 import { useEvents } from '@/lib/session'
 import { useKeepAsking } from '@/lib/until-loaded'
 
@@ -28,7 +28,17 @@ function dayOf(iso: string) {
 
 function toCsv(rows: Intent[]) {
   const cell = (v: string | null) => `"${(v ?? '').replaceAll('"', '""')}"`
-  const head = ['id', 'created_at', 'paid_at', 'status', 'amount', 'asset', 'for', 'transaction']
+  const head = [
+    'id',
+    'created_at',
+    'paid_at',
+    'status',
+    'amount',
+    'asset',
+    'refunded',
+    'for',
+    'transaction',
+  ]
   return [
     head.join(','),
     ...rows.map((r) =>
@@ -39,6 +49,7 @@ function toCsv(rows: Intent[]) {
         statusText[r.status],
         r.amount,
         r.asset,
+        r.amount_refunded ?? '0',
         r.description,
         r.paid_tx,
       ]
@@ -55,6 +66,7 @@ export function Payments() {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [summary, setSummary] = useState<Summary | null>(null)
+  const [asked, setAsked] = useState<Refund[]>([])
 
   const turn = useRef(0)
 
@@ -63,6 +75,10 @@ export function Payments() {
     const q = new URLSearchParams({ limit: '200' })
     if (status) q.set('status', status)
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone
+    api<{ data: Refund[] }>('/v1/refunds?status=requested').then(
+      (r) => setAsked(r.data),
+      () => {},
+    )
     const [list, s] = await Promise.all([
       api<{ data: Intent[] }>(`/v1/payment_intents?${q}`),
       api<Summary>(`/v1/summary?tz=${encodeURIComponent(tz)}`),
@@ -175,6 +191,31 @@ export function Payments() {
         <p className="error" role="alert">
           {error}
         </p>
+      ) : null}
+
+      {asked.length ? (
+        <section className="refunds-asked" aria-labelledby="refunds-asked">
+          <h2 id="refunds-asked">Refunds waiting for you</h2>
+          <ul className="rows">
+            {asked.map((r) => (
+              <li key={r.id} className="row-item">
+                <Link href={`/dashboard/payments/${r.payment_intent}`} className="row">
+                  <span className="row-icon">
+                    <Icon name="back" size={18} />
+                  </span>
+                  <span className="row-text">
+                    <span className="row-title">{r.reason ?? 'Refund'}</span>
+                    <span className="row-sub">Nothing is sent until you swipe</span>
+                  </span>
+                  <span className="row-amount">{`${sign(r.asset)}${dollars(r.amount)}`}</span>
+                  <span className="row-go" aria-hidden="true">
+                    <Icon name="chevron" size={16} />
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
       ) : null}
 
       {rows === null ? (

@@ -17,7 +17,7 @@ import {
   LocalStorageAdapter,
   type SmartAccountKit,
 } from 'smart-account-kit'
-import { api, SwipeApiError, type Withdrawal } from './api'
+import { api, type Refund, SwipeApiError, type Withdrawal } from './api'
 import { NotChecked, patientPasskeys } from './focus'
 
 /*
@@ -259,12 +259,19 @@ export async function signAndSend(
 type Prepared = { func: string; auth: string[]; latest_ledger: number }
 
 /** Sign a prepared transfer, once it is known to be exactly what the person asked for. */
-async function signSend(wallet: Wallet, call: Prepared, to: string, amount: string) {
+async function signSend(
+  wallet: Wallet,
+  call: Prepared,
+  to: string,
+  amount: string,
+  token = contracts.usdc,
+) {
   const [whole = '0', part = ''] = amount.split('.')
   const terms = {
     from: wallet.contractId,
     to,
     amount: BigInt(`${whole}${part.padEnd(7, '0')}`),
+    token,
   }
   const func = xdr.HostFunction.fromXdr(call.func, 'base64')
   const auth = call.auth.map((a) => xdr.SorobanAuthorizationEntry.fromXdr(a, 'base64'))
@@ -329,5 +336,32 @@ export async function withdrawDollars(
   return api<Withdrawal>(`/v1/withdrawals/${w.id}/submit`, {
     method: 'POST',
     json: { func: w.func, auth: signed },
+  })
+}
+
+/**
+ * Send a refund, signed with the business's passkey: back to where the money came from, or to the
+ * address the customer gave.
+ */
+export async function sendRefund(
+  wallet: Wallet,
+  refund: Refund,
+  to: string | null,
+  say: (step: string) => void,
+): Promise<Refund> {
+  say('Preparing…')
+  const call = await api<Refund & Prepared>(`/v1/refunds/${refund.id}/prepare`, {
+    method: 'POST',
+    json: to ? { to } : {},
+  })
+  const where = to ?? refund.came_from
+  if (!where) throw new Error('A refund needs somewhere to go.')
+  say('Confirm it’s you…')
+  const token = refund.asset === 'EURC' ? contracts.eurc : contracts.usdc
+  const signed = await signSend(wallet, call, where, refund.amount, token)
+  say('Sending it back…')
+  return api<Refund>(`/v1/refunds/${refund.id}/submit`, {
+    method: 'POST',
+    json: { func: call.func, auth: signed },
   })
 }

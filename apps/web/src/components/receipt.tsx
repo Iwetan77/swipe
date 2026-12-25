@@ -4,7 +4,7 @@ import { Icon } from '@swipe/ui'
 import { useEffect, useState } from 'react'
 import type { CheckoutView } from '@/lib/api'
 import { copyText } from '@/lib/copy-text'
-import { txUrl } from '@/lib/format'
+import { dollars, sign, txUrl } from '@/lib/format'
 import { Foil, PaidStamp } from './card'
 import { Check, External } from './icons'
 
@@ -17,6 +17,7 @@ export function Receipt({ view, ticket }: { view: CheckoutView; ticket: boolean 
     const at = new Date(view.paid_at)
     setWhen(at.toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }))
   }, [view.paid_at])
+  const back = Number(view.amount_refunded ?? 0)
   const details = (
     <>
       {when}
@@ -27,6 +28,13 @@ export function Receipt({ view, ticket }: { view: CheckoutView; ticket: boolean 
             Proof <External size={14} />
           </a>
         </>
+      ) : null}
+      {back > 0 ? (
+        <span className="receipt-back">
+          {back >= Number(view.amount)
+            ? 'Refunded in full'
+            : `${sign(view.asset)}${dollars(view.amount_refunded ?? '0')} of it was refunded`}
+        </span>
       ) : null}
     </>
   )

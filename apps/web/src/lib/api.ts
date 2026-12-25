@@ -52,6 +52,8 @@ export interface Intent {
   paid_tx: string | null
   paid_via: string | null
   payer: string | null
+  /** How much of it went back to the customer. Missing from an API that has no refunds. */
+  amount_refunded?: string
   /** Labels the business's own app attached, like its order number. */
   metadata: Record<string, string>
   /** Set when it came through a payment link. Only on one payment, not in lists. */
@@ -189,6 +191,8 @@ export interface CheckoutView {
   expires_at: string
   paid_at: string | null
   paid_tx: string | null
+  /** How much of it went back to the customer. */
+  amount_refunded?: string
   invoice_id: string
   business: { name: string; account: string }
   /** How the app it was opened from wants it to look. */
@@ -338,6 +342,26 @@ export interface Summary {
 }
 
 /** One payment the chain carried for an intent, and what Swipe did with it. */
+/** Money going back to a customer. It moves only when the owner swipes. */
+export interface Refund {
+  id: string
+  payment_intent: string
+  /** The extra payment it returns; null when it returns the charge's own. */
+  payment: string | null
+  status: 'requested' | 'sending' | 'refunded' | 'canceled'
+  amount: string
+  asset: Intent['asset']
+  reason: string | null
+  to: string | null
+  /** Why the last try didn't go through. */
+  problem: string | null
+  tx: string | null
+  created_at: string
+  refunded_at: string | null
+  /** Where it can go straight back to; null when the owner has to say. Only on one refund. */
+  came_from?: string | null
+}
+
 export interface ChainPayment {
   event_id: string
   kind: 'registry' | 'transfer'

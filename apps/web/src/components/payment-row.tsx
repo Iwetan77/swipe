@@ -3,6 +3,14 @@ import Link from 'next/link'
 import type { Intent } from '@/lib/api'
 import { clock, dollars, sign, statusText } from '@/lib/format'
 
+/** Where it stands, in a few words: "Paid", "Refunded", or "$2.50 refunded" of it. */
+export function standing(i: Intent): string {
+  const back = Number(i.amount_refunded ?? 0)
+  if (i.status !== 'paid' || back === 0) return statusText[i.status]
+  if (back >= Number(i.amount)) return 'Refunded'
+  return `Paid, ${sign(i.asset)}${dollars(i.amount_refunded ?? '0')} refunded`
+}
+
 /** One charge: what it was for, where it stands, and the money. Opens the charge. */
 export function PaymentRow({
   intent,
@@ -26,7 +34,7 @@ export function PaymentRow({
             {intent.description ?? 'Payment'}
           </span>
           <span className="row-sub">
-            {statusText[intent.status]},{' '}
+            {standing(intent)},{' '}
             {showDate
               ? `${new Date(when).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}, `
               : ''}
