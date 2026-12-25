@@ -718,11 +718,12 @@
   font-weight: 750;
 }
 
-/* ---------- Dollars or naira ---------- */
+/* ---------- Dollars, naira or crypto ---------- */
 
 .pay-way {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
 }
 
 .pay-way button {

@@ -58,6 +58,14 @@ export interface Intent {
   link?: { id: string; title: string; payer_name: string | null } | null
   /** Set when the customer paid (or is paying) in naira. Only on one payment, not in lists. */
   naira?: { status: NairaPayment['status']; live: boolean; ngn: string; rate: string } | null
+  /** Set when the customer paid (or is paying) with a coin. Only on one payment, not in lists. */
+  crypto?: {
+    status: CryptoPayment['status']
+    live: boolean
+    sent: string
+    symbol: string
+    chain: string
+  } | null
 }
 
 /** An app's own look for the checkouts it opens. */
@@ -84,6 +92,21 @@ export interface NairaPayment {
   rate: string
   fee_ngn: string
   bank: { name: string; account_number: string; account_name: string }
+  problem: string | null
+  settle_tx: string | null
+  expires_at: string
+}
+
+/** A charge being paid with a coin: a one-time address for one exact amount. */
+export interface CryptoPayment {
+  id: string
+  status: 'waiting' | 'arriving' | 'settling' | 'settled' | 'returning' | 'refunded' | 'expired'
+  live: boolean
+  coin: { id: string; symbol: string; chain: string; network: string; logo: string | null }
+  send: string
+  address: string
+  memo: string | null
+  seconds: number
   problem: string | null
   settle_tx: string | null
   expires_at: string
@@ -177,6 +200,8 @@ export interface CheckoutView {
   cancel_url: string | null
   /** Whether this one can be paid in naira. */
   naira: boolean
+  /** Whether this one can be paid with any coin. */
+  crypto?: boolean
   /** Set when this payment is an invoice. */
   invoice: PublicInvoice | null
 }

@@ -11,16 +11,25 @@ import { Check, External, Wallet as WalletIcon } from '@/components/icons'
 import { PayLoading, PayNotice, PayPage } from '@/components/pay-sheet'
 import { Qr } from '@/components/qr'
 import { SwipeToPay } from '@/components/swipe'
-import { api, type CheckoutView, type NairaPayment, SwipeApiError } from '@/lib/api'
+import {
+  api,
+  type CheckoutView,
+  type CryptoPayment,
+  type NairaPayment,
+  SwipeApiError,
+} from '@/lib/api'
 import { NotChecked } from '@/lib/focus'
 import { dollars, grouped, isTestnet, shortAddress, sign, txUrl } from '@/lib/format'
 import { type HostApp, hostApp, tellHost } from '@/lib/host-app'
 import { connectSaved, createWallet, savedWallet, signPayment, type Wallet } from '@/lib/wallet'
 import { AskSomeone, InvoiceDetails } from './invoice-parts'
+import { cryptoSent, PayCrypto, startedCrypto } from './pay-crypto'
 import { nairaSent, PayNaira } from './pay-naira'
 import '../pay.css'
 
 type Phase = 'idle' | 'busy' | 'done'
+type Way = 'dollars' | 'naira' | 'crypto'
+const WAYS: Record<Way, string> = { dollars: 'Dollars', naira: 'Naira', crypto: 'Crypto' }
 
 /** Who sent a someone-else-pays link, shown above the payment it opens. */
 export type AskedBy = { name: string; note: string | null }
@@ -44,8 +53,9 @@ export function Checkout({
   const [step, setStep] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [hasWallet, setHasWallet] = useState<string | null>(null)
-  const [way, setWay] = useState<'dollars' | 'naira'>('dollars')
+  const [way, setWay] = useState<Way>('dollars')
   const [naira, setNaira] = useState<NairaPayment | null>(null)
+  const [crypto, setCrypto] = useState<CryptoPayment | null>(null)
   /** Dollars in the account this phone pays from, as "12.5"; null until known. */
   const [balance, setBalance] = useState<string | null>(null)
   const [toppedUp, setToppedUp] = useState(false)
@@ -86,6 +96,21 @@ export function Checkout({
   }, [view?.status])
 
   useEffect(() => setHost(hostApp()), [])
+
+  // They left to send their coins and came back: carry on from there.
+  useEffect(() => {
+    const started = startedCrypto.get(id)
+    if (!started) return
+    api<CryptoPayment>(`/v1/crypto/${started}`).then(
+      (p) => {
+        if (p.status === 'expired') return startedCrypto.set(id, null)
+        setCrypto(p)
+        setWay('crypto')
+      },
+      () => startedCrypto.set(id, null),
+    )
+  }, [id])
+
   useEffect(() => {
     if (view?.status === 'requires_payment') paidHere.current = true
     if (view && !askedBy) tellHost(view)
@@ -241,6 +266,13 @@ export function Checkout({
   const amount = dollars(view.amount)
   const paid = view.status === 'paid'
   const closed = view.status === 'expired' || view.status === 'canceled'
+  /** Money is on its way, so nobody else should pay and there is no other way to. */
+  const sent = nairaSent(naira) || cryptoSent(crypto)
+  const ways: Way[] = [
+    'dollars',
+    ...(view.naira ? (['naira'] as const) : []),
+    ...(view.crypto ? (['crypto'] as const) : []),
+  ]
   const issuer = assets[view.asset.toLowerCase() as 'usdc' | 'eurc']?.split(':')[1] ?? ''
 
   const leave =
@@ -279,7 +311,7 @@ export function Checkout({
       after={
         <>
           {view.invoice ? <InvoiceDetails invoice={view.invoice} asset={view.asset} /> : null}
-          {!paid && !closed && !askedBy && !host ? <AskSomeone id={view.id} /> : null}
+          {!paid && !closed && !askedBy && !host && !sent ? <AskSomeone id={view.id} /> : null}
           {paid && host && !askedBy ? (
             <button type="button" className="btn btn-primary" onClick={() => window.close()}>
               Back to {view.business.name}
@@ -320,19 +352,19 @@ export function Checkout({
         </p>
       ) : (
         <>
-          {view.naira ? (
+          {ways.length > 1 ? (
             <fieldset className="seg pay-way">
               <legend className="vh">Pay with</legend>
-              {(['dollars', 'naira'] as const).map((w) => (
+              {ways.map((w) => (
                 <button
                   key={w}
                   type="button"
                   aria-pressed={way === w}
                   onClick={() => setWay(w)}
-                  // Once naira is on its way, or a swipe is going through, there is one way only.
-                  disabled={way !== w && (phase === 'busy' || nairaSent(naira))}
+                  // Once it's paid for, or a swipe is going through, there is one way only.
+                  disabled={way !== w && (phase === 'busy' || sent)}
                 >
-                  {w === 'dollars' ? 'Dollars' : 'Naira'}
+                  {WAYS[w]}
                 </button>
               ))}
             </fieldset>
@@ -376,6 +408,15 @@ export function Checkout({
                 <Icon name="back" size={18} /> Back to paying
               </button>
             </section>
+          ) : way === 'crypto' ? (
+            <PayCrypto
+              id={id}
+              payee={view.business.name}
+              amount={amount}
+              crypto={crypto}
+              onChange={setCrypto}
+              onSettled={load}
+            />
           ) : way === 'naira' ? (
             <PayNaira
               id={id}
@@ -416,7 +457,11 @@ export function Checkout({
                   <Icon name="plus" size={20} />
                   <span>
                     {opening ? 'Opening your account…' : 'Add money'}
-                    <small>With Bitcoin, Solana, USDT and more</small>
+                    <small>
+                      {view.crypto
+                        ? 'Keep some in, and next time just swipe'
+                        : 'With Bitcoin, Solana, USDT and more'}
+                    </small>
                   </span>
                   <Icon name="chevron" size={16} />
                 </button>
