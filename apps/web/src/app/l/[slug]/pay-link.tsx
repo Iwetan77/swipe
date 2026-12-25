@@ -6,7 +6,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { goodAmount } from '@/components/amount-field'
 import { PayLoading, PayNotice, PayPage } from '@/components/pay-sheet'
 import { api, type PublicLink, SwipeApiError } from '@/lib/api'
-import { dollars, sign } from '@/lib/format'
+import { dollars, sign, typedAmount } from '@/lib/format'
 import { hostApp } from '@/lib/host-app'
 import '../../pay/pay.css'
 import '@/components/send-money.css'
@@ -122,7 +122,7 @@ export function PayLink({
                   id={`${id}-a`}
                   inputMode="decimal"
                   value={typed}
-                  onChange={(e) => setTyped(e.target.value.replace(/[^\d.]/g, ''))}
+                  onChange={(e) => setTyped(typedAmount(e.target.value))}
                   placeholder="0"
                   autoComplete="off"
                   disabled={busy}

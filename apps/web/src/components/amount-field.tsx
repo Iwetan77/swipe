@@ -1,7 +1,7 @@
 'use client'
 
 import { useId } from 'react'
-import { dollars } from '@/lib/format'
+import { dollars, typedAmount } from '@/lib/format'
 import './send-money.css'
 
 /** "10", "9.5" and "9.50" are amounts; "" and "9.123" are not. */
@@ -49,7 +49,7 @@ export function AmountField({
           id={id}
           inputMode="decimal"
           value={amount}
-          onChange={(e) => onAmount(e.target.value.replace(/[^\d.]/g, ''))}
+          onChange={(e) => onAmount(typedAmount(e.target.value))}
           placeholder="0"
           autoComplete="off"
           disabled={busy}

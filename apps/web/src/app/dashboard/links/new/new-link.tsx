@@ -7,7 +7,7 @@ import { useId, useRef, useState } from 'react'
 import { goodAmount } from '@/components/amount-field'
 import { PageHead } from '@/components/shell'
 import { api, type Intent, type PaymentLink, SwipeApiError } from '@/lib/api'
-import { sign } from '@/lib/format'
+import { sign, typedAmount } from '@/lib/format'
 import '@/components/send-money.css'
 
 export function NewLink() {
@@ -113,7 +113,7 @@ export function NewLink() {
                 id={`${id}-a`}
                 inputMode="decimal"
                 value={amount}
-                onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ''))}
+                onChange={(e) => setAmount(typedAmount(e.target.value))}
                 placeholder="0"
                 autoComplete="off"
               />

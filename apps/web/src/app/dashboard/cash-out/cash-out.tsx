@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { PageHead } from '@/components/shell'
 import { api, type CashOut, type CashOutQuote, SwipeApiError } from '@/lib/api'
-import { dollars } from '@/lib/format'
+import { dollars, typedAmount } from '@/lib/format'
 
 const naira = (s: string) =>
   `₦${Number(s).toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
@@ -131,7 +131,7 @@ export function CashOutPage() {
               id={`${id}-amount`}
               inputMode="decimal"
               value={amount}
-              onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ''))}
+              onChange={(e) => setAmount(typedAmount(e.target.value))}
               placeholder="0.00"
               autoComplete="off"
             />

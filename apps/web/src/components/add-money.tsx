@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useId, useState } from 'react'
 import { api, type Coin, type Coins, SwipeApiError, type Topup } from '@/lib/api'
-import { clock, dollars, grouped, isTestnet } from '@/lib/format'
+import { clock, dollars, grouped, isTestnet, typedAmount } from '@/lib/format'
 import { untilLoaded } from '@/lib/until-loaded'
 import { CoinLogo } from './coin-logo'
 import { CoinPicker } from './coin-picker'
@@ -182,7 +182,7 @@ export function AddMoney({
                 id={`${id}-amount`}
                 inputMode="decimal"
                 value={amount}
-                onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ''))}
+                onChange={(e) => setAmount(typedAmount(e.target.value))}
                 autoComplete="off"
               />
             </div>

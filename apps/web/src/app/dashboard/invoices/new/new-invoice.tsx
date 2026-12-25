@@ -7,7 +7,7 @@ import { useRouter } from 'next/navigation'
 import { useId, useMemo, useRef, useState } from 'react'
 import { PageHead } from '@/components/shell'
 import { api, type Invoice, SwipeApiError } from '@/lib/api'
-import { units } from '@/lib/format'
+import { typedAmount, units } from '@/lib/format'
 
 type Line = { key: number; description: string; quantity: string; unit: string }
 
@@ -154,7 +154,7 @@ export function NewInvoice() {
                   id={`${id}-u${l.key}`}
                   inputMode="decimal"
                   value={l.unit}
-                  onChange={(e) => set(l.key, { unit: e.target.value.replace(/[^\d.]/g, '') })}
+                  onChange={(e) => set(l.key, { unit: typedAmount(e.target.value) })}
                   placeholder="0.00"
                 />
               </div>

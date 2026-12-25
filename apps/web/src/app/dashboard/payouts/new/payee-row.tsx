@@ -3,6 +3,7 @@
 import { Icon } from '@swipe/ui'
 import { type KeyboardEvent, useEffect, useId, useState } from 'react'
 import { Wallet as WalletIcon } from '@/components/icons'
+import { typedAmount } from '@/lib/format'
 import { addressIn, amountOf, isAddress, type Payee } from '@/lib/payees'
 import { type Found, findPayee, knownPayee } from './find'
 
@@ -143,7 +144,7 @@ export function PayeeRow({
               id={`${id}-amount`}
               inputMode="decimal"
               value={payee.amount}
-              onChange={(e) => set({ amount: e.target.value.replace(/[^\d.]/g, '') })}
+              onChange={(e) => set({ amount: typedAmount(e.target.value) })}
               placeholder="0.00"
               aria-invalid={say !== null && amountOf(payee) === null}
             />

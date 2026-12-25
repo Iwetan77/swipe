@@ -69,3 +69,23 @@ export const statusText = {
 
 /** The sign an amount is written with. */
 export const sign = (asset: string) => (asset === 'EURC' ? '€' : '$')
+
+/**
+ * What someone typed in an amount box, as a plain decimal. Many phones have only a comma on the
+ * number keypad, so "12,50" is 12.50 and never 1250. "1,250" and "1.200,50", pasted whole, are
+ * read as they are written.
+ */
+export function typedAmount(raw: string): string {
+  const text = raw.replace(/[^\d.,]/g, '')
+  const last = Math.max(text.lastIndexOf('.'), text.lastIndexOf(','))
+  if (last < 0) return text
+  const mark = text[last] as string
+  const parts = text.split(mark)
+  const mixed = text.includes('.') && text.includes(',')
+  const thousands = parts.slice(1).every((p) => p.length === 3) && /^\d{1,3}$/.test(parts[0] ?? '')
+  // Only a comma followed by three digits groups thousands by itself: "1.250" is one and a quarter.
+  if (!mixed && thousands && (mark === ',' || parts.length > 2)) return parts.join('')
+  const at = mixed ? last : text.indexOf(mark)
+  const digits = (part: string) => part.replace(/\D/g, '')
+  return `${digits(text.slice(0, at))}.${digits(text.slice(at + 1).split(mark)[0] ?? '')}`
+}
