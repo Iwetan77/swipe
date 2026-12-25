@@ -26,8 +26,6 @@ export function SwipeToPay(props: {
   hint?: string
   /** What Enter does, for screen readers ("pay", "freeze this key"). */
   verb?: string
-  /** How far along another way of saying yes is (a shake), 0 to 1: the thumb moves with it. */
-  push?: number
   /** `ink` for actions that stop something (freeze), instead of tangerine. */
   tone?: 'ink'
 }) {
@@ -36,9 +34,8 @@ export function SwipeToPay(props: {
   const foil = useRef<HTMLDivElement>(null)
   const x = useRef(0)
   const anim = useRef<number | null>(null)
-  /** Where the spring is heading, and whether a finger has the thumb. */
+  /** Where the spring is heading. */
   const goal = useRef(0)
-  const held = useRef(false)
   const { phase, onCommit } = props
   // The page arrives drawn by the server before its script runs; until then the thumb can't be
   // dragged, so it says so (dimmed, and data-ready absent) instead of ignoring the finger.
@@ -96,21 +93,17 @@ export function SwipeToPay(props: {
     [paint],
   )
 
-  // Busy or done: park the thumb at the end. Back to idle (an error): spring home.
+  // Back to idle (an error): spring home. Busy without a finger (a shake): the thumb flies to the
+  // end by itself. Done: it is parked there.
   useEffect(() => {
     if (phase === 'idle') springTo(0, 0)
-    else {
-      // A spring still on its way to somewhere else would pull the thumb back off the end.
-      if (anim.current && goal.current < max()) cancelAnimationFrame(anim.current)
+    else if (phase === 'busy') {
+      if (goal.current < max()) springTo(max(), 3)
+    } else {
+      if (anim.current) cancelAnimationFrame(anim.current)
       paint(max())
     }
   }, [phase, max, paint, springTo])
-
-  // A finger on the thumb always wins over the shake.
-  const push = props.push ?? 0
-  useEffect(() => {
-    if (live && !held.current) springTo(push * max() * 0.8, 0)
-  }, [push, live, max, springTo])
 
   useEffect(
     () => () => {
@@ -122,7 +115,6 @@ export function SwipeToPay(props: {
   const onPointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
     if (!live) return
     e.currentTarget.setPointerCapture(e.pointerId)
-    held.current = true
     if (anim.current) cancelAnimationFrame(anim.current)
     const startX = e.clientX - x.current
     const m = max()
@@ -137,7 +129,6 @@ export function SwipeToPay(props: {
       samples = samples.filter((s) => ev.timeStamp - s.t < 80)
     }
     const up = (ev: PointerEvent) => {
-      held.current = false
       thumb.current?.removeEventListener('pointermove', move)
       thumb.current?.removeEventListener('pointerup', up)
       thumb.current?.removeEventListener('pointercancel', up)

@@ -481,7 +481,6 @@ export function Checkout({
                 doneLabel="Paid"
                 phase={phase}
                 onCommit={() => void pay()}
-                push={shake.progress}
                 disabled={opening}
               />
               <ShakeRow shake={shake} disabled={opening || phase === 'busy'} />

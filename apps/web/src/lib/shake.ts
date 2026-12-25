@@ -16,32 +16,46 @@ export interface Push {
   z: number
 }
 
-/** How hard a push counts, in m/s² without gravity. Walking is 3 to 5; a shake is 15 and up. */
+/** How hard a push has to get, in m/s² without gravity. Walking is 3 to 5; a shake is 15 and up. */
 const HARD = 12
-/** Pushes one way then the other that make a shake: about half a second of it. */
-const NEEDED = 5
-/** A pause longer than this and it starts again from nothing. */
-const GAP_MS = 700
+/** Where a push is taken to begin and end. */
+const SOFT = 7
+/** How long a push lasts when a hand makes it. A knock on a table is over sooner. */
+const FIRM_MS = 30
+/** The push back has to follow this soon, or the two are not one shake. */
+const TURN_MS = 350
+/** Readings further apart than this belong to different pushes. */
+const APART_MS = 80
 
-/** Counts pushes that reverse on each other. Says how far along the shake is, from 0 to 1. */
-export function shakeCounter() {
-  let last: Push | null = null
-  let count = 0
-  let at = 0
-  return (a: Push, now: number): number => {
-    if (count && now - at > GAP_MS) {
-      count = 0
-      last = null
+interface Held {
+  way: Push
+  from: number
+  to: number
+  peak: number
+}
+const against = (a: Push, b: Push) => a.x * b.x + a.y * b.y + a.z * b.z < 0
+const firm = (h: Held) => h.peak >= HARD && h.to - h.from >= FIRM_MS
+
+/** Says yes at one shake: a firm push one way, then a firm push back. */
+export function oneShake() {
+  let push: Held | null = null
+  let before: Held | null = null
+  return (a: Push, now: number): boolean => {
+    const force = Math.hypot(a.x, a.y, a.z)
+    if (force < SOFT) return false
+    if (push && now - push.to <= APART_MS && !against(a, push.way)) {
+      push.to = now
+      push.peak = Math.max(push.peak, force)
+    } else {
+      if (push && firm(push)) before = push
+      push = { way: a, from: now, to: now, peak: force }
     }
-    // Still the same push while it points the same way: a phone reports one many times over.
-    const turned = !last || a.x * last.x + a.y * last.y + a.z * last.z < 0
-    if (Math.hypot(a.x, a.y, a.z) >= HARD && turned) {
-      count++
-      at = now
-      last = a
-    }
-    // One knock, like putting the phone down, is not the start of anything.
-    return count < 2 ? 0 : Math.min(1, count / NEEDED)
+    return (
+      firm(push) &&
+      before !== null &&
+      against(push.way, before.way) &&
+      push.from - before.to <= TURN_MS
+    )
   }
 }
 
@@ -87,7 +101,6 @@ function movement() {
 /** Calls `onShake` once per shake while `live`. */
 export function useShake(live: boolean, onShake: () => void) {
   const [state, setState] = useState<Shaking>('none')
-  const [progress, setProgress] = useState(0)
   /** Movement arrives without asking, so there is nothing to ask for. */
   const felt = useRef(false)
   const act = useRef(onShake)
@@ -124,34 +137,23 @@ export function useShake(live: boolean, onShake: () => void) {
   }, [])
 
   useEffect(() => {
-    if (state !== 'on' || !live) {
-      setProgress(0)
-      return
-    }
+    if (state !== 'on' || !live) return
     const feel = movement()
-    const count = shakeCounter()
+    const shaken = oneShake()
     // The hand is often still moving when the page opens or the face check closes.
-    const from = performance.now() + 1000
+    const from = performance.now() + 500
     let done = false
-    let still: ReturnType<typeof setTimeout> | undefined
     const moved = (e: DeviceMotionEvent) => {
       const now = performance.now()
       const push = feel(e)
       if (!push || done || now < from || document.visibilityState !== 'visible') return
-      const p = count(push, now)
-      setProgress(p)
-      clearTimeout(still)
-      if (p > 0) still = setTimeout(() => setProgress(0), GAP_MS)
-      if (p < 1) return
+      if (!shaken(push, now)) return
       done = true
       navigator.vibrate?.(60)
       act.current()
     }
     window.addEventListener('devicemotion', moved)
-    return () => {
-      clearTimeout(still)
-      window.removeEventListener('devicemotion', moved)
-    }
+    return () => window.removeEventListener('devicemotion', moved)
   }, [state, live])
 
   /** From a tap: the only moment an iPhone will ask. */
@@ -169,5 +171,5 @@ export function useShake(live: boolean, onShake: () => void) {
     setState('ask')
   }, [])
 
-  return { state, progress, turnOn, turnOff }
+  return { state, turnOn, turnOff }
 }
