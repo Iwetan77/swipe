@@ -2,14 +2,25 @@
 
 import { useEffect, useState } from 'react'
 import type { Business } from './api'
+import { untilLoaded } from './until-loaded'
 
-/** The signed-in business, or null when signed out. Undefined while loading. */
+/**
+ * The signed-in business, or null when signed out. Undefined while loading, which includes while
+ * Swipe can't be reached: an owner must not be offered a new business because of a bad moment.
+ */
 export function useBusiness() {
   const [business, setBusiness] = useState<Business | null | undefined>(undefined)
   useEffect(() => {
-    fetch('/api/session', { cache: 'no-store' })
-      .then(async (r) => (r.ok ? ((await r.json()) as { business: Business }).business : null))
-      .then(setBusiness, () => setBusiness(null))
+    return untilLoaded(
+      async () => {
+        const r = await fetch('/api/session', { cache: 'no-store' })
+        if (r.status === 401) return null
+        if (!r.ok) throw new Error(`the session answered ${r.status}`)
+        return ((await r.json()) as { business: Business }).business
+      },
+      setBusiness,
+      () => setBusiness(null),
+    )
   }, [])
   return business
 }
