@@ -4,7 +4,8 @@ import { Icon } from '@swipe/ui'
 import { useId, useState } from 'react'
 import { CopyValue } from '@/components/copy'
 import { api, type CreatedPayLink, type PublicInvoice, SwipeApiError } from '@/lib/api'
-import { dollars, sign } from '@/lib/format'
+import { copyText } from '@/lib/copy-text'
+import { clock, dollars, sign } from '@/lib/format'
 
 const day = (ymd: string) =>
   new Date(`${ymd}T12:00:00Z`).toLocaleDateString('en-GB', {
@@ -49,9 +50,9 @@ export function InvoiceDetails({ invoice, asset }: { invoice: PublicInvoice; ass
 
 /**
  * Someone else pays: the person billed makes a link for whoever will pay for them (a relative
- * abroad, a company's finance desk). It opens this payment with their name on it, for a day.
+ * abroad, a company's finance desk). It opens this payment with their name on it, for a day or until the payment closes.
  */
-export function AskSomeone({ id }: { id: string }) {
+export function AskSomeone({ id, until }: { id: string; until: string }) {
   const f = useId()
   const [open, setOpen] = useState(false)
   const [name, setName] = useState('')
@@ -59,6 +60,7 @@ export function AskSomeone({ id }: { id: string }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [link, setLink] = useState<CreatedPayLink | null>(null)
+  const [copied, setCopied] = useState(false)
 
   async function make(e: React.FormEvent) {
     e.preventDefault()
@@ -84,7 +86,10 @@ export function AskSomeone({ id }: { id: string }) {
     const text = note.trim() ? `${note.trim()}\n${link.url}` : link.url
     if (navigator.share)
       await navigator.share({ title: 'Can you pay this for me?', text }).catch(() => {})
-    else await navigator.clipboard.writeText(link.url)
+    else if (await copyText(link.url)) {
+      setCopied(true)
+      setTimeout(() => setCopied(false), 1600)
+    }
   }
 
   if (link)
@@ -102,7 +107,7 @@ export function AskSomeone({ id }: { id: string }) {
         </p>
         <CopyValue label="Link" value={link.url} />
         <button type="button" className="btn btn-primary btn-block" onClick={share}>
-          Share the link
+          {copied ? 'Copied' : 'Share the link'}
         </button>
       </section>
     )
@@ -119,7 +124,10 @@ export function AskSomeone({ id }: { id: string }) {
   return (
     <form className="pay-ask" onSubmit={make} aria-labelledby={`${f}-title`}>
       <h2 id={`${f}-title`}>Ask someone else to pay</h2>
-      <p className="hint">You get a link to send them. It works for 24 hours.</p>
+      <p className="hint">
+        You get a link to send them. It works{' '}
+        {Date.parse(until) - Date.now() > 86_400_000 ? 'for 24 hours' : `until ${clock(until)}`}.
+      </p>
       <div className="field">
         <label htmlFor={`${f}-name`}>Your name</label>
         <input

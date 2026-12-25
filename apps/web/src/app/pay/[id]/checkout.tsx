@@ -334,7 +334,9 @@ export function Checkout({
       after={
         <>
           {view.invoice ? <InvoiceDetails invoice={view.invoice} asset={view.asset} /> : null}
-          {!paid && !closed && !askedBy && !host && !sent ? <AskSomeone id={view.id} /> : null}
+          {!paid && !closed && !askedBy && !host && !sent ? (
+            <AskSomeone id={view.id} until={view.expires_at} />
+          ) : null}
           {paid && host && !askedBy ? (
             <button type="button" className="btn btn-primary" onClick={() => window.close()}>
               Back to {view.business.name}
