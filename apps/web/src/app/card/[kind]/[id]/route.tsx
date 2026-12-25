@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { ImageResponse } from 'next/og'
 import type { CheckoutView, PayLinkView, PublicLink } from '@/lib/api'
-import { dollars, sign } from '@/lib/format'
+import { dollars, each, sign } from '@/lib/format'
 import { readPublic } from '@/lib/read-public'
 import { CARD, type Ticket, TicketCard } from '../../ticket'
 
@@ -59,7 +59,7 @@ async function ticketFor(kind: string, id: string, network?: string): Promise<Ti
     return (
       v && {
         who: v.business.name,
-        amount: money(v),
+        amount: v.every ? `${money(v)} ${each(v.every)}` : money(v),
         note: v.title,
         state: v.active ? 'open' : 'closed',
       }

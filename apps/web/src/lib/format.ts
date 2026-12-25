@@ -89,3 +89,10 @@ export function typedAmount(raw: string): string {
   const digits = (part: string) => part.replace(/\D/g, '')
   return `${digits(text.slice(0, at))}.${digits(text.slice(at + 1).split(mark)[0] ?? '')}`
 }
+
+/** "a month", as in "$20 a month". */
+export const each = (every: 'day' | 'week' | 'month') => `a ${every}`
+
+/** "25 January". */
+export const dayOf = (iso: string | number) =>
+  new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })

@@ -238,6 +238,13 @@ export async function addSpendKey(key: {
   return rule.id
 }
 
+/** The rule a key already has on the account, if an earlier try got that far. */
+export async function findSpendKey(publicKey: string): Promise<number | null> {
+  const name = `swipe-${publicKey.slice(0, 12)}`
+  const rules = (await kit().rules.list()).filter((r) => r.name === name)
+  return rules.sort((a, b) => b.id - a.id)[0]?.id ?? null
+}
+
 /** Take a key off the account for good: its rule (and its policy state) is removed. */
 export async function removeSpendKey(ruleId: number) {
   const k = kit()

@@ -72,3 +72,44 @@
   padding-inline: clamp(4px, 2vw, 16px);
   min-height: 44px;
 }
+
+/* What the account pays by itself. */
+
+.wallet-regular ul {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wallet-regular li + li {
+  border-top: 2px dashed var(--line-soft, color-mix(in srgb, var(--ink) 16%, transparent));
+}
+
+.wallet-regular a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 12px 0;
+  color: var(--ink);
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.wallet-regular a > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.wallet-regular small {
+  display: block;
+  color: var(--ink-2);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.wallet-regular strong {
+  white-space: nowrap;
+}

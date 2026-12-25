@@ -8,6 +8,7 @@ import { RechargeCard } from '@/components/card'
 import { CoinBurst } from '@/components/coin-burst'
 import { Fingerprint } from '@/components/icons'
 import { ReceiveMoney } from '@/components/receive-money'
+import { RegularPayments } from '@/components/regular-payments'
 import { SwipeMark } from '@/components/swipe-mark'
 import { Withdraw } from '@/components/withdraw'
 import { api, SwipeApiError } from '@/lib/api'
@@ -158,6 +159,7 @@ export function WalletPage() {
               <ReceiveMoney account={account} />
             )}
           </section>
+          {account ? <RegularPayments account={account} /> : null}
         </>
       )}
     </main>
