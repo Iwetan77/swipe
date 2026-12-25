@@ -1,7 +1,14 @@
 import { NETWORK_COOKIE, type NetworkName } from '@swipe/chain/browser'
 import { cookies } from 'next/headers'
 import type { NextRequest } from 'next/server'
-import { apiUrlFor, asNetwork, chosenNetwork, sessionCookieName } from '@/lib/server'
+import {
+  apiUrlFor,
+  asNetwork,
+  chosenNetwork,
+  fromOwnPage,
+  notFromHere,
+  sessionCookieName,
+} from '@/lib/server'
 
 /*
  * The network switch in Settings. A network can be chosen when this web server reaches a Swipe
@@ -57,6 +64,7 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
+  if (!fromOwnPage(req)) return notFromHere()
   const body = (await req.json().catch(() => ({}))) as { network?: unknown }
   const name = asNetwork(body.network)
   if (!name)

@@ -49,6 +49,24 @@ export async function requestNetwork(req: Request): Promise<NetworkName> {
 }
 
 /**
+ * Whether a request came from this site's own pages. Another site can make a visitor's browser
+ * send a plain form here, but not JSON, and browsers say where a request came from.
+ */
+export function fromOwnPage(req: Request): boolean {
+  const from = req.headers.get('sec-fetch-site')
+  return (
+    (from === null || from === 'same-origin') &&
+    /^application\/json\b/i.test(req.headers.get('content-type') ?? '')
+  )
+}
+
+export const notFromHere = () =>
+  Response.json(
+    { error: { code: 'wrong_site', message: 'Open Swipe itself to do this.' } },
+    { status: 403 },
+  )
+
+/**
  * The cookie holding the business's secret API key, one per network (a testnet business and
  * a mainnet business are different accounts). httpOnly: page scripts never see it.
  */

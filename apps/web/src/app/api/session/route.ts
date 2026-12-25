@@ -4,6 +4,8 @@ import type { NextRequest } from 'next/server'
 import {
   apiUrlFor,
   chosenNetwork,
+  fromOwnPage,
+  notFromHere,
   sessionCookie,
   sessionCookieName,
   visitorHeaders,
@@ -24,16 +26,20 @@ async function business(net: NetworkName, key: string) {
   return res.ok ? ((await res.json()) as Record<string, unknown>) : null
 }
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   const net = await chosenNetwork()
-  const key = (await cookies()).get(sessionCookieName(net))?.value
+  const jar = await cookies()
+  const key = jar.get(sessionCookieName(net))?.value
   const b = key ? await business(net, key).catch(() => null) : null
+  // Each visit starts the thirty days again, so an owner who keeps coming is never signed out.
+  if (b && key) jar.set(sessionCookie(net, key, secure(req)))
   return b
     ? Response.json({ business: b })
     : Response.json({ error: { code: 'signed_out' } }, { status: 401 })
 }
 
 export async function POST(req: NextRequest) {
+  if (!fromOwnPage(req)) return notFromHere()
   const body = (await req.json().catch(() => ({}))) as {
     name?: string
     account?: string
