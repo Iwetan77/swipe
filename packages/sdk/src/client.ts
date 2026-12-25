@@ -40,6 +40,8 @@ export interface PaymentIntent {
   link?: { id: string; title: string; payer_name: string | null } | null
   /** On one payment (not in lists): the naira the customer sent, when they paid that way. */
   naira?: { status: string; live: boolean; ngn: string; rate: string } | null
+  /** On one payment (not in lists): the coin the customer sent, when they paid with crypto. */
+  crypto?: { status: string; live: boolean; sent: string; symbol: string; chain: string } | null
 }
 
 /** How checkout looks, so it matches the app your customer came from. */

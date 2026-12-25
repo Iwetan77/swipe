@@ -311,6 +311,34 @@ export const nairaPayments = sqliteTable('naira_payments', {
   updatedAt: integer('updated_at').notNull(),
 })
 
+export const cryptoPayments = sqliteTable('crypto_payments', {
+  id: text('id').primaryKey(),
+  intentId: text('intent_id').notNull(),
+  provider: text('provider', { enum: ['near', 'practice'] }).notNull(),
+  live: integer('live', { mode: 'boolean' }).notNull(),
+  coinId: text('coin_id').notNull(),
+  symbol: text('symbol').notNull(),
+  chain: text('chain').notNull(),
+  network: text('network').notNull(),
+  logo: text('logo'),
+  /** How much of the coin to send, as a decimal string. */
+  send: text('send').notNull(),
+  address: text('address').notNull(),
+  memo: text('memo'),
+  /** How long it usually takes to arrive. */
+  seconds: integer('seconds').notNull(),
+  /** settling: the dollars are in and Swipe is paying the charge. settled: paid. returning: they
+   * came but could not pay it. refunded: the coins never became dollars. */
+  status: text('status', {
+    enum: ['waiting', 'arriving', 'settling', 'settled', 'returning', 'refunded', 'expired'],
+  }).notNull(),
+  problem: text('problem'),
+  settleTx: text('settle_tx'),
+  expiresAt: integer('expires_at').notNull(),
+  createdAt: integer('created_at').notNull(),
+  updatedAt: integer('updated_at').notNull(),
+})
+
 export const topups = sqliteTable('topups', {
   id: text('id').primaryKey(),
   account: text('account').notNull(),

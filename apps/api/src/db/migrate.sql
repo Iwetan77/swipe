@@ -219,6 +219,33 @@ CREATE TABLE IF NOT EXISTS naira_payments (
 CREATE INDEX IF NOT EXISTS naira_payments_intent ON naira_payments (intent_id);
 CREATE INDEX IF NOT EXISTS naira_payments_status ON naira_payments (status);
 
+-- A charge being paid with any coin: a one-time address for one exact amount. Once it is final,
+-- Swipe pays the charge through the registry (settle_tx), which takes one payment per charge.
+CREATE TABLE IF NOT EXISTS crypto_payments (
+  id TEXT PRIMARY KEY,
+  intent_id TEXT NOT NULL REFERENCES payment_intents(id),
+  provider TEXT NOT NULL,
+  live INTEGER NOT NULL,
+  coin_id TEXT NOT NULL,
+  symbol TEXT NOT NULL,
+  chain TEXT NOT NULL,
+  network TEXT NOT NULL,
+  logo TEXT,
+  send TEXT NOT NULL,
+  address TEXT NOT NULL,
+  memo TEXT,
+  seconds INTEGER NOT NULL,
+  status TEXT NOT NULL,
+  problem TEXT,
+  settle_tx TEXT,
+  expires_at INTEGER NOT NULL,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL,
+  UNIQUE (provider, address)
+);
+CREATE INDEX IF NOT EXISTS crypto_payments_intent ON crypto_payments (intent_id);
+CREATE INDEX IF NOT EXISTS crypto_payments_status ON crypto_payments (status);
+
 -- Money a person is adding to a Swipe account: a one-time address for a coin, or a one-time bank
 -- account for naira. Once it is final, Swipe credits the account in USDC (credit_tx), at most once.
 CREATE TABLE IF NOT EXISTS topups (

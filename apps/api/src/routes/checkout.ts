@@ -24,7 +24,7 @@ const Submit = z.object({ func: z.string(), auth: z.array(z.string()).min(1).max
  * The hosted checkout's API. Public: anyone with the link can see what to pay and pay it.
  * Swipe sponsors the fee, but only for the exact `pay` call that settles this intent.
  */
-export function checkoutRoutes(deps: Deps, takesNaira = false) {
+export function checkoutRoutes(deps: Deps, takes: { naira?: boolean; crypto?: boolean } = {}) {
   const app = new Hono()
 
   app.get('/v1/checkout/:id', async (c) => {
@@ -54,7 +54,9 @@ export function checkoutRoutes(deps: Deps, takesNaira = false) {
       success_url: j.status === 'paid' && j.success_url ? paidUrl(j.success_url, j.id) : null,
       cancel_url: j.cancel_url,
       // Whether the customer can pay this one in naira.
-      naira: takesNaira && j.asset === 'USDC',
+      naira: Boolean(takes.naira) && j.asset === 'USDC',
+      // Or with any coin, straight to the business.
+      crypto: Boolean(takes.crypto) && j.asset === 'USDC',
       // Set when this payment is an invoice: who it's billed to and what for.
       invoice: await publicInvoice(deps, intent),
     })

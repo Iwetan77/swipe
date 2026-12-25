@@ -4,6 +4,7 @@ import { createApp, type Listeners, publisher } from './app.js'
 import { liveChain } from './chain-live.js'
 import { config, isHosted, sponsorKeypair } from './config.js'
 import type { Deps } from './context.js'
+import { startCryptoWorker } from './crypto/worker.js'
 import { warnIfDayaMismatch } from './daya-client.js'
 import { openDb } from './db/index.js'
 import { startNairaWorker } from './naira/worker.js'
@@ -54,6 +55,7 @@ export function main() {
   warnIfDayaMismatch()
   const naira = startNairaWorker(deps, deps.naira ?? null)
   const topups = startTopupWorker(deps, deps.topups ?? null, deps.naira ?? null)
+  const coins = startCryptoWorker(deps, deps.topups ?? null)
   // CCTP into Stellar is wired for testnet only, for now.
   const cctp =
     !isMainnet && config.cctpIntervalMs > 0
@@ -68,6 +70,7 @@ export function main() {
     worker.stop()
     naira.stop()
     topups.stop()
+    coins.stop()
     cctp?.stop()
     upkeep?.stop()
     server.close()

@@ -8,6 +8,7 @@ import type { Business, Deps, Env } from '../context.js'
 import {
   businesses,
   chainPayments,
+  cryptoPayments,
   isUniqueViolation,
   nairaPayments,
   paymentIntents,
@@ -147,8 +148,29 @@ export function intentRoutes(deps: Deps) {
       )
       .orderBy(desc(nairaPayments.updatedAt))
       .limit(1)
+    // Or the coin.
+    const [coin] = await deps.db
+      .select()
+      .from(cryptoPayments)
+      .where(
+        and(
+          eq(cryptoPayments.intentId, row.id),
+          inArray(cryptoPayments.status, ['arriving', 'settling', 'settled', 'returning']),
+        ),
+      )
+      .orderBy(desc(cryptoPayments.updatedAt))
+      .limit(1)
     return c.json({
       ...intentJson(row),
+      crypto: coin
+        ? {
+            status: coin.status,
+            live: coin.live,
+            sent: coin.send,
+            symbol: coin.symbol,
+            chain: coin.chain,
+          }
+        : null,
       naira: naira
         ? { status: naira.status, live: naira.live, ngn: naira.ngn, rate: naira.rate }
         : null,

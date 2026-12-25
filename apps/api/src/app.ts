@@ -10,6 +10,7 @@ import { businessRoutes } from './routes/businesses.js'
 import { cashOutRoutes, dayaWebhookRoutes } from './routes/cash-outs.js'
 import { cctpRoutes } from './routes/cctp.js'
 import { checkoutRoutes } from './routes/checkout.js'
+import { cryptoRoutes } from './routes/crypto.js'
 import { intentRoutes } from './routes/intents.js'
 import { invoiceRoutes, payLinkRoutes } from './routes/invoices.js'
 import { keyRoutes } from './routes/keys.js'
@@ -83,6 +84,7 @@ export function createApp(
   app.route('/', nairaRoutes(deps, naira))
   const topups = deps.topups === undefined ? pickTopups(deps.now) : deps.topups
   app.route('/', topupRoutes(deps, topups, naira))
+  app.route('/', cryptoRoutes(deps, topups))
   app.route('/', sendRoutes(deps))
   app.route(
     '/',
@@ -91,7 +93,7 @@ export function createApp(
   app.route('/', cctpRoutes(deps))
   app.route('/', summaryRoutes(deps))
   app.route('/', keyRoutes(deps))
-  app.route('/', checkoutRoutes(deps, naira !== null))
+  app.route('/', checkoutRoutes(deps, { naira: naira !== null, crypto: topups !== null }))
   app.route('/', relayRoutes(deps))
   app.route('/', x402Routes(deps, facilitator))
 
