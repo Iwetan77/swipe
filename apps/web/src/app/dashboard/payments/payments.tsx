@@ -3,12 +3,13 @@
 import { Icon } from '@swipe/ui'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { PaymentRow } from '@/components/payment-row'
 import { MoneyNav, PageHead } from '@/components/shell'
 import { api, type Intent, type Summary } from '@/lib/api'
 import { statusText, units } from '@/lib/format'
 import { useEvents } from '@/lib/session'
+import { useKeepAsking } from '@/lib/until-loaded'
 
 const FILTERS: { label: string; status?: Intent['status'] }[] = [
   { label: 'All' },
@@ -51,9 +52,14 @@ function toCsv(rows: Intent[]) {
 export function Payments() {
   const status = useSearchParams().get('status') as Intent['status'] | null
   const [rows, setRows] = useState<Intent[] | null>(null)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
   const [summary, setSummary] = useState<Summary | null>(null)
 
+  const turn = useRef(0)
+
   const load = useCallback(async () => {
+    const mine = ++turn.current
     const q = new URLSearchParams({ limit: '200' })
     if (status) q.set('status', status)
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone
@@ -61,6 +67,8 @@ export function Payments() {
       api<{ data: Intent[] }>(`/v1/payment_intents?${q}`),
       api<Summary>(`/v1/summary?tz=${encodeURIComponent(tz)}`),
     ]).catch(() => [null, null] as const)
+    // The filter changed while this was on its way.
+    if (mine !== turn.current) return
     if (list) setRows(list.data)
     if (s) setSummary(s)
   }, [status])
@@ -73,6 +81,7 @@ export function Payments() {
     useCallback(() => void load(), [load]),
     true,
   )
+  useKeepAsking(load, rows === null)
 
   const groups = useMemo(() => {
     const out: { day: string; rows: Intent[]; paid: bigint }[] = []
@@ -89,8 +98,35 @@ export function Payments() {
     return out
   }, [rows])
 
-  const download = () => {
-    const blob = new Blob([toCsv(rows ?? [])], { type: 'text/csv' })
+  /** Every payment, not only the ones on the page. */
+  async function everything(): Promise<Intent[]> {
+    const all = new Map<string, Intent>()
+    let before: string | undefined
+    for (;;) {
+      const q = new URLSearchParams({ limit: '200' })
+      if (status) q.set('status', status)
+      if (before) q.set('before', before)
+      const { data } = await api<{ data: Intent[] }>(`/v1/payment_intents?${q}`)
+      const known = all.size
+      for (const row of data) all.set(row.id, row)
+      before = data.at(-1)?.id
+      if (data.length < 200 || all.size === known) return [...all.values()]
+    }
+  }
+
+  const download = async () => {
+    setSaving(true)
+    setError(null)
+    let all: Intent[]
+    try {
+      all = await everything()
+    } catch {
+      setError('We couldn’t get all your payments. Try again.')
+      return
+    } finally {
+      setSaving(false)
+    }
+    const blob = new Blob([toCsv(all)], { type: 'text/csv' })
     const a = document.createElement('a')
     a.href = URL.createObjectURL(blob)
     a.download = `swipe-payments-${new Date().toISOString().slice(0, 10)}.csv`
@@ -130,11 +166,16 @@ export function Payments() {
           type="button"
           className="btn btn-quiet btn-small"
           onClick={download}
-          disabled={!rows?.length}
+          disabled={!rows?.length || saving}
         >
-          <Icon name="download" size={18} /> Download CSV
+          <Icon name="download" size={18} /> {saving ? 'Getting them…' : 'Download CSV'}
         </button>
       </div>
+      {error ? (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      ) : null}
 
       {rows === null ? (
         <div className="list-loading" role="status" aria-busy="true" aria-label="Loading" />

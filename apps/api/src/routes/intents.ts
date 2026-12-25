@@ -1,6 +1,6 @@
 import { ChainRejected, contracts, payToAddress } from '@swipe/chain'
 import { toBaseUnits } from '@swipe/sdk'
-import { and, asc, desc, eq, inArray } from 'drizzle-orm'
+import { and, asc, desc, eq, inArray, lt, or } from 'drizzle-orm'
 import { Hono } from 'hono'
 import { z } from 'zod'
 import { requireActive, requireBusiness } from '../auth.js'
@@ -112,6 +112,17 @@ export function intentRoutes(deps: Deps) {
   app.get('/v1/payment_intents', async (c) => {
     const status = c.req.query('status')
     const limit = Math.min(Number(c.req.query('limit') ?? 50) || 50, 200)
+    // The last one of a page asks for the page after it.
+    const before = c.req.query('before')
+    const [from] = before
+      ? await deps.db
+          .select({ id: paymentIntents.id, at: paymentIntents.createdAt })
+          .from(paymentIntents)
+          .where(
+            and(eq(paymentIntents.id, before), eq(paymentIntents.businessId, c.get('business').id)),
+          )
+      : []
+    if (before && !from) throw new ApiError(404, 'not_found', 'No such payment intent.')
     const rows = await deps.db
       .select()
       .from(paymentIntents)
@@ -119,9 +130,15 @@ export function intentRoutes(deps: Deps) {
         and(
           eq(paymentIntents.businessId, c.get('business').id),
           status ? eq(paymentIntents.status, status as 'paid') : undefined,
+          from
+            ? or(
+                lt(paymentIntents.createdAt, from.at),
+                and(eq(paymentIntents.createdAt, from.at), lt(paymentIntents.id, from.id)),
+              )
+            : undefined,
         ),
       )
-      .orderBy(desc(paymentIntents.createdAt))
+      .orderBy(desc(paymentIntents.createdAt), desc(paymentIntents.id))
       .limit(limit)
     return c.json({ data: rows.map(intentJson) })
   })
