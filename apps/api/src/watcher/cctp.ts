@@ -9,8 +9,9 @@ import {
 import { eq, inArray } from 'drizzle-orm'
 import type { Deps } from '../context.js'
 import { isUniqueViolation } from '../db/index.js'
-import { businesses, cctpClaims, kv } from '../db/schema.js'
+import { businesses, cctpClaims } from '../db/schema.js'
 import { newId } from '../ids.js'
+import { placeOn } from './place.js'
 
 /*
  * Money in from other chains, with nobody lifting a finger. Swipe follows Circle's Token
@@ -26,23 +27,16 @@ type Row = typeof cctpClaims.$inferSelect
 export function startCctpWatcher(deps: Deps, opts: { intervalMs: number }) {
   let stopped = false
 
-  const cursorKey = (source: CctpSource) => `cctp.cursor.${source}`
-  async function save(key: string, value: string) {
-    await deps.db
-      .insert(kv)
-      .values({ key, value })
-      .onConflictDoUpdate({ target: kv.key, set: { value } })
-  }
+  const sources = Object.keys(CCTP_SOURCES) as CctpSource[]
+  const places = new Map(sources.map((s) => [s, placeOn(deps, `cctp.cursor.${s}`)]))
 
   /** New burns on one source chain that pay a Swipe business: recorded as waiting. */
   async function follow(source: CctpSource) {
     const { lookback, span } = CCTP_SOURCES[source]
     const head = await deps.chain.cctpHead(source)
-    const [row] = await deps.db
-      .select()
-      .from(kv)
-      .where(eq(kv.key, cursorKey(source)))
-    const from = row ? Number(row.value) + 1 : head - lookback
+    const place = places.get(source) as ReturnType<typeof placeOn>
+    const readTo = await place.get()
+    const from = readTo === null ? head - lookback : Number(readTo) + 1
     if (from > head) return
     const to = Math.min(head, from + span - 1)
     const burns = await deps.chain.cctpBurns(source, from, to)
@@ -78,7 +72,7 @@ export function startCctpWatcher(deps: Deps, opts: { intervalMs: number }) {
         }
       }
     }
-    await save(cursorKey(source), String(to))
+    await place.set(String(to))
   }
 
   /** Move one waiting arrival forward: Circle's attestation, then the mint on Stellar. */
@@ -136,7 +130,7 @@ export function startCctpWatcher(deps: Deps, opts: { intervalMs: number }) {
   async function tick() {
     // Side by side, so a slow chain doesn't hold up the others.
     await Promise.all(
-      (Object.keys(CCTP_SOURCES) as CctpSource[]).map((source) =>
+      sources.map((source) =>
         follow(source).catch((err: Error) => console.error(`cctp: ${source}: ${err.message}`)),
       ),
     )

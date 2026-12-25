@@ -1,7 +1,8 @@
 import { and, eq, lt } from 'drizzle-orm'
 import type { Deps } from '../context.js'
-import { businesses, kv, paymentIntents } from '../db/schema.js'
+import { businesses, paymentIntents } from '../db/schema.js'
 import { intentJson } from '../serialize.js'
+import { placeOn, remember } from './place.js'
 import { type PaymentEvent, settle } from './settle.js'
 import { type EventPage, latestLedger, readEvents } from './source.js'
 
@@ -17,13 +18,14 @@ export interface WatcherOptions {
 
 /**
  * Follows the chain and settles payments. Each tick reads every page of new events from the
- * saved cursor, settles them, then saves the cursor. A crash between the two replays a page,
- * which is safe because settlement is idempotent per event id. If the saved position has fallen
+ * its cursor, settles them, then moves the cursor. A restart replays a few minutes of them, which
+ * is safe because settlement is idempotent per event id. If the saved position has fallen
  * out of the RPC's retention window (the API was off for days), it records the gap and resumes
  * from the oldest ledger the RPC still has.
  */
 export function startWatcher(deps: Deps, opts: WatcherOptions) {
   const read = opts.read ?? readEvents
+  const place = placeOn(deps, CURSOR)
   let highestLatest = 0
   /** When a tick last read the chain through to the end. */
   let caughtUpAt = 0
@@ -32,16 +34,9 @@ export function startWatcher(deps: Deps, opts: WatcherOptions) {
   let stopped = false
 
   async function position(): Promise<{ cursor: string } | { startLedger: number }> {
-    const [row] = await deps.db.select().from(kv).where(eq(kv.key, CURSOR))
-    if (row) return { cursor: row.value }
+    const cursor = await place.get()
+    if (cursor) return { cursor }
     return { startLedger: opts.startLedger ?? (await latestLedger()) - 5 }
-  }
-
-  async function save(key: string, value: string) {
-    await deps.db
-      .insert(kv)
-      .values({ key, value })
-      .onConflictDoUpdate({ target: kv.key, set: { value } })
   }
 
   async function readFrom(from: Awaited<ReturnType<typeof position>>): Promise<EventPage> {
@@ -52,7 +47,8 @@ export function startWatcher(deps: Deps, opts: WatcherOptions) {
       // Our position is older than what the RPC keeps: say so, and continue from its oldest.
       if (/out of range|before|oldest|startLedger must be/i.test(msg)) {
         const probe = await read({ startLedger: (await latestLedger()) - 5 })
-        await save(
+        await remember(
+          deps,
           GAP,
           JSON.stringify({ at: deps.now(), resumedFrom: probe.oldestLedger, reason: msg }),
         )
@@ -72,7 +68,7 @@ export function startWatcher(deps: Deps, opts: WatcherOptions) {
       if (res.latestLedger < highestLatest - 2) return
       highestLatest = Math.max(highestLatest, res.latestLedger)
       for (const p of res.payments) await apply(p)
-      await save(CURSOR, res.cursor)
+      await place.set(res.cursor)
       if ('cursor' in from && from.cursor === res.cursor) break
       if (res.payments.length === 0 && 'cursor' in from) break
       from = { cursor: res.cursor }
