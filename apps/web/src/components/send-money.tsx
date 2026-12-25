@@ -1,26 +1,16 @@
 'use client'
 
 import { Icon } from '@swipe/ui'
-import { useEffect, useId, useState } from 'react'
-import { api, type Recipient, SwipeApiError } from '@/lib/api'
+import { useEffect, useState } from 'react'
+import { type Recipient, SwipeApiError } from '@/lib/api'
 import { NotChecked } from '@/lib/focus'
 import { dollars, shortAddress, txUrl } from '@/lib/format'
 import { AccountNotOpened, sendDollars, type Wallet } from '@/lib/wallet'
 import { AmountField, goodAmount, isShort } from './amount-field'
 import { Qr, Wallet as WalletIcon } from './icons'
+import { nameOf, PayeeField, readAddress } from './payee-field'
 import { SwipeToPay } from './swipe'
 import './send-money.css'
-
-type Look = { address: string; who?: Recipient; problem?: string }
-
-/** An address on its own, or one inside a link from someone's Receive screen. */
-export function readAddress(typed: string): string {
-  const inLink = /[?&]to=([A-Z0-9]+)/.exec(typed)?.[1]
-  return inLink ?? typed.trim()
-}
-
-const nameOf = (r: Recipient) =>
-  r.name ?? `${r.kind === 'swipe' ? 'Swipe account' : 'Stellar wallet'} ${shortAddress(r.account)}`
 
 /**
  * Send dollars out of an account: to a shop, a friend's Swipe account or any Stellar wallet. Who
@@ -47,10 +37,9 @@ export function SendMoney({
   /** While money is on its way, leaving would hide how it went. */
   onBusy?: (busy: boolean) => void
 }) {
-  const id = useId()
   const [typed, setTyped] = useState(startTo)
   const [amount, setAmount] = useState('')
-  const [look, setLook] = useState<Look | null>(null)
+  const [who, setWho] = useState<Recipient | null>(null)
   const [phase, setPhase] = useState<'idle' | 'busy' | 'done'>('idle')
   const [step, setStep] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -58,38 +47,6 @@ export function SendMoney({
   const address = readAddress(typed)
   useEffect(() => onBusy?.(phase === 'busy'), [phase, onBusy])
 
-  // Who is there, a moment after the typing stops.
-  useEffect(() => {
-    setLook(null)
-    if (address.length < 20) return
-    let gone = false
-    const t = setTimeout(() => {
-      api<Recipient>(`/v1/recipients/${encodeURIComponent(address)}`).then(
-        (who) =>
-          !gone &&
-          setLook(
-            who.account === account
-              ? { address, problem: 'That is your own account.' }
-              : { address, who },
-          ),
-        (err) =>
-          !gone &&
-          setLook({
-            address,
-            problem:
-              err instanceof SwipeApiError
-                ? err.message
-                : 'Could not check that address. Try again.',
-          }),
-      )
-    }, 300)
-    return () => {
-      gone = true
-      clearTimeout(t)
-    }
-  }, [address, account])
-
-  const who = look?.address === address ? look.who : undefined
   const short = isShort(amount, balance)
 
   async function send() {
@@ -108,13 +65,6 @@ export function SendMoney({
       setError(words(err))
       onSent?.()
     }
-  }
-
-  /** Not every browser lets a page read what was copied; then the box is ready to paste into. */
-  async function paste() {
-    const copied = await navigator.clipboard?.readText?.().catch(() => '')
-    if (copied) setTyped(copied.trim())
-    else document.getElementById(`${id}-to`)?.focus()
   }
 
   function again() {
@@ -146,40 +96,14 @@ export function SendMoney({
 
   return (
     <div className="sendm">
-      <div className="field">
-        <div className="sendm-amount-top">
-          <label htmlFor={`${id}-to`}>Who to?</label>
-          {typed ? null : (
-            <button type="button" onClick={paste} disabled={phase === 'busy'}>
-              Paste
-            </button>
-          )}
-        </div>
-        <input
-          id={`${id}-to`}
-          value={typed}
-          onChange={(e) => setTyped(e.target.value)}
-          placeholder="Paste their link or address"
-          autoComplete="off"
-          autoCapitalize="none"
-          spellCheck={false}
-          disabled={phase === 'busy'}
-          aria-describedby={`${id}-who`}
-        />
-        <p className="sendm-who" id={`${id}-who`} aria-live="polite">
-          {who ? (
-            <span className="sendm-found">
-              {who.kind === 'swipe' ? <Icon name="user" size={18} /> : <WalletIcon size={18} />}{' '}
-              {nameOf(who)}
-            </span>
-          ) : look?.problem ? (
-            <span className="error">{look.problem}</span>
-          ) : address.length >= 20 ? (
-            'Checking who that is…'
-          ) : (
-            'Their name shows here before you send.'
-          )}
-        </p>
+      <PayeeField
+        label="Who to?"
+        value={typed}
+        onValue={setTyped}
+        account={account}
+        onWho={setWho}
+        busy={phase === 'busy'}
+      >
         {address ? null : (
           <ul className="sendm-how">
             <li>
@@ -205,7 +129,7 @@ export function SendMoney({
             </li>
           </ul>
         )}
-      </div>
+      </PayeeField>
 
       <AmountField
         amount={amount}

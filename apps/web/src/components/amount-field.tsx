@@ -19,6 +19,8 @@ export function AmountField({
   balance,
   busy,
   onShort,
+  symbol = '$',
+  short = `You have $${dollars(balance ?? '0')}.`,
 }: {
   amount: string
   onAmount: (amount: string) => void
@@ -27,6 +29,9 @@ export function AmountField({
   busy: boolean
   /** Takes the person to where they can add money. */
   onShort?: () => void
+  symbol?: string
+  /** Said when `amount` is more than `balance`. */
+  short?: string
 }) {
   const id = useId()
   return (
@@ -44,7 +49,7 @@ export function AmountField({
         ) : null}
       </div>
       <div className="sendm-amount-box">
-        <span aria-hidden="true">$</span>
+        <span aria-hidden="true">{symbol}</span>
         <input
           id={id}
           inputMode="decimal"
@@ -57,7 +62,7 @@ export function AmountField({
       </div>
       {isShort(amount, balance) ? (
         <p className="sendm-short">
-          You have ${dollars(balance ?? '0')}.
+          {short}
           {onShort ? (
             <button type="button" onClick={onShort}>
               Add money
