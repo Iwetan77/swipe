@@ -136,16 +136,88 @@ export async function readPayoutResults(
   return { ledger: tx.ledger, lines: lines.sort((a, b) => a.index - b.index) }
 }
 
+/** AlreadyRun, from the payout contract: this batch number is spent. */
+export const alreadyRun = (err: unknown): boolean =>
+  err instanceof ChainRejected && /Error\(Contract, #1\)/.test(err.message)
+
+/** What the contract keeps about a batch that has run: how many lines it paid. Null if it hasn't. */
+export async function payoutSummary(
+  account: string,
+  batch: bigint,
+  feeSource: string,
+): Promise<{ paid: number; failed: number } | null> {
+  const tx = new TransactionBuilder(await sourceAccount(feeSource), {
+    fee: '100',
+    networkPassphrase: network.passphrase,
+  })
+    .addOperation(
+      Operation.invokeContractFunction({
+        contract: contracts.payoutBatch,
+        function: 'get',
+        args: [new Address(account).toScVal(), nativeToScVal(batch, { type: 'u64' })],
+      }),
+    )
+    .setTimeout(30)
+    .build()
+  const sim = await simulate(tx)
+  if (rpc.Api.isSimulationError(sim)) throw new ChainRejected(sim.error)
+  if (!sim.result) throw new Error('the simulation returned nothing')
+  const v = scValToNative(sim.result.retval) as { paid_count: number; failed_count: number } | null
+  return v ? { paid: Number(v.paid_count), failed: Number(v.failed_count) } : null
+}
+
+/**
+ * The transaction that ran a batch, for when its answer was lost on the way back. Null if the
+ * batch hasn't run. The network forgets events after about a week.
+ */
+export async function findPayout(
+  account: string,
+  batch: bigint,
+  since: number,
+  feeSource: string,
+): Promise<{ hash: string | null } | null> {
+  if (!(await payoutSummary(account, batch, feeSource))) return null
+  const [latest, health] = await Promise.all([server().getLatestLedger(), server().getHealth()])
+  const back = Math.ceil((Date.now() - since) / 4000) + 10
+  const startLedger = Math.max(latest.sequence - back, health.oldestLedger + 10)
+  const filters: rpc.Api.EventFilter[] = [
+    {
+      type: 'contract',
+      contractIds: [contracts.payoutBatch],
+      topics: [
+        [
+          xdr.ScVal.scvSymbol('payout_line').toXdr('base64'),
+          new Address(account).toScVal().toXdr('base64'),
+          nativeToScVal(batch, { type: 'u64' }).toXdr('base64'),
+        ],
+      ],
+    },
+  ]
+  let cursor: string | null = null
+  // One answer covers up to ten thousand ledgers, so a week takes about a dozen.
+  for (let page = 0; page < 16; page++) {
+    const got: rpc.Api.GetEventsResponse = await server().getEvents(
+      cursor ? { filters, cursor, limit: 1 } : { filters, startLedger, limit: 1 },
+    )
+    const [first] = got.events
+    if (first) return { hash: first.txHash }
+    if (!got.cursor || got.cursor === cursor) break
+    cursor = got.cursor
+  }
+  return { hash: null }
+}
+
 export type Credited =
   /** The money is in the account: from this call, or from an earlier one whose answer was lost. */
   | { credited: true; hash: string | null }
-  /** The transfer itself was refused, and this batch can never run again. */
-  | { credited: false; hash: string }
+  /** The transfer was refused, now or by an earlier call. This batch can never run again. */
+  | { credited: false; hash: string | null }
 
 /**
  * Pay one account from a classic account, at most once per `batch`. A plain transfer can't be
  * repeated safely: a crash between sending it and writing it down would pay twice. The payout
- * contract runs each batch number once, so a repeat is refused, and the refusal means it is done.
+ * contract runs each batch number once and keeps whether its line was paid, so a repeat is
+ * refused, and the contract says how the first one went.
  */
 export async function creditOnce(
   payer: Keypair,
@@ -154,6 +226,12 @@ export async function creditOnce(
   amount: bigint,
 ): Promise<Credited> {
   const from = payer.publicKey()
+  const paid = async () => {
+    const ran = await payoutSummary(from, batch, from)
+    // It has run, so a server that doesn't know it yet is behind. "Not paid" would pay again.
+    if (!ran) throw new Error(`batch ${batch} has run but its result is not readable yet`)
+    return ran.paid > 0
+  }
   try {
     const sent = await invokeAs(payer, contracts.payoutBatch, 'pay', [
       new Address(from).toScVal(),
@@ -161,12 +239,10 @@ export async function creditOnce(
       new Address(contracts.usdc).toScVal(),
       xdr.ScVal.scvVec([lineScVal({ to, amount, reference: 0n })]),
     ])
-    const results = await readPayoutResults(sent.hash, from, batch)
-    return { credited: results?.lines[0]?.paid !== false, hash: sent.hash }
+    const line = (await readPayoutResults(sent.hash, from, batch))?.lines[0]
+    return { credited: line ? line.paid : await paid(), hash: sent.hash }
   } catch (err) {
-    // AlreadyRun, from the payout contract.
-    if (err instanceof ChainRejected && /Error\(Contract, #1\)/.test(err.message))
-      return { credited: true, hash: null }
+    if (alreadyRun(err)) return { credited: await paid(), hash: null }
     throw err
   }
 }

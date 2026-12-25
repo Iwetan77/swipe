@@ -1,5 +1,12 @@
 import { StrKey, xdr } from '@stellar/stellar-sdk'
-import { ChainRejected, contracts, isMainnet, missingContracts, smartAccounts } from '@swipe/chain'
+import {
+  ChainRejected,
+  contracts,
+  isMainnet,
+  missingContracts,
+  smartAccounts,
+  Unconfirmed,
+} from '@swipe/chain'
 import { eq, sql } from 'drizzle-orm'
 import { Hono } from 'hono'
 import { z } from 'zod'
@@ -57,6 +64,16 @@ export function relayRoutes(deps: Deps) {
       return c.json({ hash: sent.hash, ledger: sent.ledger ?? null, kind: call.kind })
     } catch (err) {
       if (err instanceof ChainRejected) throw new ApiError(422, 'refused', err.message)
+      if (err instanceof Unconfirmed) {
+        // It went out and may still land. A payout is read back from the chain by its hash;
+        // anything else must not be called refused, or somebody would do it twice.
+        if (call.kind === 'payout') return c.json({ hash: err.hash, ledger: null, kind: call.kind })
+        throw new ApiError(
+          504,
+          'unconfirmed',
+          'We couldn’t confirm that yet. Check before you try again.',
+        )
+      }
       throw err
     }
   })

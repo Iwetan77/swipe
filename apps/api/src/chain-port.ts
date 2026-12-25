@@ -77,6 +77,8 @@ export interface ChainPort {
     token: string,
     lines: PayoutLine[],
   ): Promise<{ func: string; auth: string[]; latestLedger: number }>
+  /** The transaction that ran this batch, if it has run; its hash is null once it is forgotten. */
+  findPayout(account: string, batch: bigint, since: number): Promise<{ hash: string | null } | null>
   /** Each line's result in a payout transaction; null while the transaction is unknown. */
   readPayoutResults(
     hash: string,

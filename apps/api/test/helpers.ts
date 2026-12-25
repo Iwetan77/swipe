@@ -36,6 +36,7 @@ export function fakeChain(overrides: Partial<ChainPort> = {}) {
     }),
     preparePayout: recorded('preparePayout', { func: 'BBBB', auth: [], latestLedger: 100 }),
     readPayoutResults: async () => null,
+    findPayout: async () => null,
     cctpAttestation: async () => null,
     cctpMint: recorded('cctpMint', { hash: 'h-mint' }),
     cctpNonceUsed: async () => false,

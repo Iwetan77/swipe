@@ -12,6 +12,7 @@ import {
   evmBurns,
   evmHead,
   fetchAttestation,
+  findPayout,
   isAllFrozen,
   isMainnet,
   latestLedger,
@@ -148,6 +149,8 @@ export const liveChain: ChainPort = {
     }
   },
 
+  findPayout: (account, batch, since) =>
+    findPayout(account, batch, since, sponsorKeypair().publicKey()),
   readPayoutResults,
 
   cctpAttestation: fetchAttestation,
