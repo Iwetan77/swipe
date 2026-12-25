@@ -47,8 +47,8 @@ export async function keyStatus(o: { api: string; secret: string }) {
     limit: `${usd(r.limit)} a ${period(r.periodLedgers)}`,
     spent: usd(spent),
     left: usd(left),
-    max_per_payment: usd(r.maxPayment),
-    asks_owner_above: usd(r.approvalOver),
+    max_per_payment: r.maxPayment > 0n ? usd(r.maxPayment) : 'no cap',
+    asks_owner_above: r.approvalOver > 0n ? usd(r.approvalOver) : 'never asks',
     only_pays: r.payees.length ? r.payees : 'anyone',
   }
 }
