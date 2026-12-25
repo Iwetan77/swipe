@@ -136,6 +136,8 @@ export interface CheckoutView {
   paid_tx: string | null
   business: { name: string; account: string }
   appearance: Appearance | null
+  /** True when an app asked for a look or a way back; false opens as Swipe's own ticket. */
+  from_app: boolean
   registry: string
   invoice_id: string
   /** Where to go once it's paid; null until then. */

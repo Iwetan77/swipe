@@ -78,6 +78,24 @@ describe('taking payments in an app', () => {
       )
   })
 
+  it('tells a payment an app opened from a charge made in Swipe, paid or not', async () => {
+    const { deps, own } = await setup()
+    const fromApp = async (extra: object) => {
+      const made = await own('POST', '/v1/payment_intents', { amount: '3.00', ...extra })
+      const look = async () => (await own('GET', `/v1/checkout/${made.body.id}`)).body.from_app
+      const before = await look()
+      await deps.db
+        .update(paymentIntents)
+        .set({ status: 'paid', paidAt: 1 })
+        .where(eq(paymentIntents.id, made.body.id))
+      return [before, await look()]
+    }
+    expect(await fromApp({})).toEqual([false, false])
+    expect(await fromApp({ appearance: { color: '#1d4ed8' } })).toEqual([true, true])
+    expect(await fromApp({ success_url: 'https://shop.example/thanks' })).toEqual([true, true])
+    expect(await fromApp({ cancel_url: 'https://shop.example/cart' })).toEqual([true, true])
+  })
+
   it('refuses to send a customer anywhere that isn’t a web page', async () => {
     const { own } = await setup()
     for (const success_url of [

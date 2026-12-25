@@ -170,6 +170,8 @@ export interface CheckoutView {
   business: { name: string; account: string }
   /** How the app it was opened from wants it to look. */
   appearance?: Appearance | null
+  /** A business's app opened it, so it isn't dressed as Swipe's own ticket. */
+  from_app?: boolean
   /** Back to the app that sent the customer: after paying (set once paid), or giving up. */
   success_url: string | null
   cancel_url: string | null

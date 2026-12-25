@@ -45,6 +45,9 @@ export function checkoutRoutes(deps: Deps, takesNaira = false) {
       paid_tx: j.paid_tx,
       business: { name: business.name, account: business.account },
       appearance: j.appearance,
+      // Opened by a business's own app, which says how checkout looks or where to go next. A charge
+      // made in Swipe itself says neither, and opens as Swipe's ticket.
+      from_app: Boolean(j.appearance || j.success_url || j.cancel_url),
       registry: contracts.invoiceRegistry,
       invoice_id: j.invoice_id,
       // Back to the app that sent the customer here. The success page is only told once paid.
