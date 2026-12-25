@@ -3,7 +3,7 @@ import { defaultNetwork, NETWORK_COOKIE, type NetworkName } from '@swipe/chain/b
 import { cookies } from 'next/headers'
 
 /** Where the Swipe API for the web server's own network runs. Never shown to anyone. */
-const API_URL = process.env.API_URL ?? 'http://localhost:8787'
+const API_URL = (process.env.API_URL ?? 'http://localhost:8787').replace(/\/+$/, '')
 
 /** The API's address for the world: this site's own, or on a laptop the API's. */
 export const PUBLIC_API_URL = process.env.WEB_URL?.startsWith('https://')

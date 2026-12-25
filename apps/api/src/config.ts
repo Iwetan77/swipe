@@ -7,7 +7,7 @@ for (const p of ['.env', '../../.env']) if (existsSync(p)) process.loadEnvFile(p
 export const config = {
   // Hosts name the port in PORT.
   port: Number(process.env.API_PORT || process.env.PORT || 8787),
-  webUrl: process.env.WEB_URL ?? 'http://localhost:3000',
+  webUrl: (process.env.WEB_URL ?? 'http://localhost:3000').replace(/\/+$/, ''),
   databasePath: process.env.DATABASE_PATH ?? './data/swipe.db',
   /** How long a payment intent stays payable. */
   intentTtlSeconds: Number(process.env.INTENT_TTL_SECONDS ?? 30 * 60),

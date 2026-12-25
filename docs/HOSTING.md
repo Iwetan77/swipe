@@ -13,7 +13,7 @@ seconds, and the start script brings the database back before the API runs. If t
 read, the server refuses to start rather than run empty. `pnpm host:rehearse` shows all of that on
 your machine: a power cut, a normal restart and an unreachable bucket, with the disk wiped each time.
 
-The API is also a plain container (`Dockerfile`), so any host that runs one will do. Give it a lasting
+The API is also a plain container (`Dockerfile`), so any 64-bit Intel or AMD host that runs one will do. Give it a lasting
 disk with `DATA_DIR`, or a bucket. CI builds it, runs it, replaces it and checks the data is still there.
 
 ## Pick the web address first
