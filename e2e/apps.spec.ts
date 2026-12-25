@@ -270,6 +270,76 @@ test('an app and a payment link take payments', async ({ browser }) => {
   await owner.locator('.row').filter({ hasText: '$1.75' }).first().click()
   await expect(owner.getByText(/^Paid with [\d.]+ SOL on Solana/)).toBeVisible()
 
+  // ---- Dollars can't go back as SOL, so the owner says where, before anything is sent ----
+  const held = () =>
+    small.evaluate(async () => {
+      const { contractId } = JSON.parse(localStorage.getItem('swipe.wallet') ?? '{}')
+      const res = await fetch(`/api/swipe/v1/accounts/${contractId}/balance`)
+      return { contractId: contractId as string, amount: Number((await res.json()).amount) }
+    })
+  const start = await held()
+  await owner.getByRole('button', { name: 'Refund', exact: true }).click()
+  await expect(owner.getByLabel('How much?')).toHaveValue('1.75')
+  await owner.getByLabel('How much?').fill('2')
+  await expect(owner.getByText('Only $1.75 of this payment is left.')).toBeVisible()
+  await expect(owner.getByRole('button', { name: 'Continue' })).toBeDisabled()
+  await owner.getByRole('button', { name: 'All of it' }).click()
+  await owner.screenshot({ path: `${SHOTS}/refund-form-390.png`, fullPage: true })
+  await owner.getByRole('button', { name: 'Continue' }).click()
+  await expect(owner.getByText('They paid with SOL')).toBeVisible()
+  const back = owner.locator('.refund-send')
+  await expect(back.locator('.swipe')).toHaveAttribute('data-disabled')
+  await owner.getByLabel('Where should it go?').fill(`${SHOP}/?to=${start.contractId}`)
+  await expect(back.locator('.sendm-found')).toBeVisible()
+  await owner.screenshot({ path: `${SHOTS}/refund-address-390.png`, fullPage: true })
+  await swipe(owner, back)
+  await expect(owner.locator('.timeline')).toContainText('$1.75 sent back', { timeout: 120_000 })
+  await expect(owner.getByRole('button', { name: 'Refund', exact: true })).toHaveCount(0)
+
+  // ---- The shop's server asks for part of an order back; it goes to whoever paid ----
+  const ask = (path: string, body?: object) =>
+    fetch(`${process.env.API_URL}${path}`, {
+      method: body ? 'POST' : 'GET',
+      headers: {
+        authorization: `Bearer ${apiKey}`,
+        'content-type': 'application/json',
+        'idempotency-key': 'one-handle',
+      },
+      body: body ? JSON.stringify(body) : undefined,
+    }).then((r) => r.json())
+  const paidWith = (await ask('/v1/payment_intents?status=paid')).data as {
+    id: string
+    amount: string
+    payer: string
+  }[]
+  const tote = paidWith.find((i) => i.amount === '1.5' && i.payer === start.contractId)
+  const wants = { payment_intent: tote?.id, amount: '0.50', reason: 'A handle was loose' }
+  expect(await ask('/v1/refunds', wants)).toMatchObject({ status: 'requested', amount: '0.5' })
+  await owner.goto('/dashboard/payments')
+  await expect(owner.locator('.row').filter({ hasText: 'Refunded' })).toHaveCount(1)
+  await owner.screenshot({ path: `${SHOTS}/refunds-asked-390.png` })
+  await owner.locator('.refunds-asked').getByText('A handle was loose').click()
+  await expect(back.getByText('It goes to the account that paid')).toBeVisible()
+  await owner.screenshot({ path: `${SHOTS}/refund-swipe-390.png`, fullPage: true })
+  await swipe(owner, back)
+  await expect(owner.locator('.timeline')).toContainText('$0.50 sent back: A handle was loose', {
+    timeout: 120_000,
+  })
+  await owner.screenshot({ path: `${SHOTS}/refunded-390.png`, fullPage: true })
+  // Both really arrived.
+  await expect.poll(async () => (await held()).amount).toBeCloseTo(start.amount + 2.25, 6)
+
+  // ---- The customer's receipt has its own page, and says what came back ----
+  await small.goto(`/receipt/${tote?.id}`)
+  await expect(small.getByText('Paid to Corner Goods')).toBeVisible()
+  await expect(small.getByText('$0.50 of it was refunded')).toBeVisible()
+  await expect(small.getByRole('button', { name: 'Share the receipt' })).toBeVisible()
+  await expect(small.locator('meta[property="og:image"]')).toHaveAttribute(
+    'content',
+    new RegExp(`/card/receipt/${tote?.id}$`),
+  )
+  await small.screenshot({ path: `${SHOTS}/receipt-390.png` })
+
   // ---- Off means off ----
   await owner.goto('/dashboard/links')
   await owner.locator('.link-row').click()
