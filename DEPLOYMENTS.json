@@ -69,9 +69,9 @@
       "at": "2026-12-25T01:51:58.316Z"
     },
     "webCheckoutPay": {
-      "hash": "737fce6113b9c9ca181c7013ba042cb501e9314ad0504d2f78dd9852c9003917",
+      "hash": "6878682a0b72ad42a89917d3138f723f503a1e4ab67619a18d4d0209955b2eb8",
       "what": "browser passkey account pays a charge by swipe (Phase 4 web gate)",
-      "at": "2026-12-25T02:40:33.052Z"
+      "at": "2026-12-25T02:56:19.019Z"
     },
     "controlInsideLimit": {
       "hash": "5a63ac6faeb025ca1e60ce9f56676b28e748a3e3924c952b9a4176d901e0f75e",
@@ -109,9 +109,9 @@
       "at": "2026-12-25T01:51:38.582Z"
     },
     "webPayoutBatch": {
-      "hash": "193c81f85a2d5c9ed560f10d37c0e8f1b95992384e85f229601edf1e13e4cdec",
+      "hash": "289487853f443a0c0a433b048edeb6d4d6eb7b25648bd5d1500da9466d7899cf",
       "what": "owner pays a two-line batch by swipe: one paid, one refused (Phase 6 web gate)",
-      "at": "2026-12-25T02:22:28.729Z"
+      "at": "2026-12-25T03:00:36.790Z"
     },
     "moveInvoicePaid": {
       "hash": "331fb1a51a978f9bfd257eabcb86a1861118a42bf957425e40811f27fedfdfc5",
