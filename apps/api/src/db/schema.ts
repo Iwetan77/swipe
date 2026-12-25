@@ -79,6 +79,8 @@ export const paymentIntents = sqliteTable(
     settledBy: text('settled_by'),
     /** How much of it has gone back to the customer, in base units. Null when nothing has. */
     refunded: text('refunded'),
+    /** The subscription it is one payment of. */
+    subscriptionId: text('subscription_id'),
   },
   (t) => [
     uniqueIndex('intent_idempotency').on(t.businessId, t.idempotencyKey),
@@ -442,6 +444,8 @@ export const links = sqliteTable(
     amount: text('amount'),
     asset: text('asset', { enum: ['USDC', 'EURC'] }).notNull(),
     askName: integer('ask_name', { mode: 'boolean' }).notNull(),
+    /** How often each customer pays; null for once. */
+    every: text('every', { enum: ['day', 'week', 'month'] }),
     active: integer('active', { mode: 'boolean' }).notNull(),
     idempotencyKey: text('idempotency_key').notNull(),
     createdAt: integer('created_at').notNull(),
@@ -454,4 +458,42 @@ export const linkPayments = sqliteTable('link_payments', {
   intentId: text('intent_id').primaryKey(),
   linkId: text('link_id').notNull(),
   payerName: text('payer_name'),
+})
+
+/**
+ * A customer paying a business regularly. The key belongs to a rule on the customer's own account
+ * that can pay this business alone, at most `amount` each period, and that they can remove.
+ */
+export const subscriptions = sqliteTable('subscriptions', {
+  id: text('id').primaryKey(),
+  linkId: text('link_id').notNull(),
+  businessId: text('business_id').notNull(),
+  account: text('account').notNull(),
+  payerName: text('payer_name'),
+  title: text('title').notNull(),
+  amount: text('amount').notNull(),
+  asset: text('asset', { enum: ['USDC', 'EURC'] }).notNull(),
+  token: text('token').notNull(),
+  every: text('every', { enum: ['day', 'week', 'month'] }).notNull(),
+  periodLedgers: integer('period_ledgers').notNull(),
+  publicKey: text('public_key').notNull().unique(),
+  secret: text('secret').notNull(),
+  ruleId: integer('rule_id'),
+  /** pending: the customer hasn't said yes yet. */
+  status: text('status', { enum: ['pending', 'active', 'past_due', 'ended'] }).notNull(),
+  endedBy: text('ended_by', { enum: ['customer', 'business', 'unpaid'] }),
+  /** When it began. Every due date counts from here, so months keep their day. */
+  anchor: integer('anchor').notNull(),
+  /** Which period is next to be paid, from 0. */
+  cycle: integer('cycle').notNull(),
+  paidCount: integer('paid_count').notNull().default(0),
+  dueAt: integer('due_at').notNull(),
+  nextTryAt: integer('next_try_at').notNull(),
+  /** When this cycle's payment was last sent to the network. */
+  sentAt: integer('sent_at'),
+  /** This cycle's payment, once it is open. */
+  intentId: text('intent_id'),
+  problem: text('problem'),
+  createdAt: integer('created_at').notNull(),
+  endedAt: integer('ended_at'),
 })
