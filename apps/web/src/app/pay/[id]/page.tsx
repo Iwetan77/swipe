@@ -1,9 +1,10 @@
-import { defaultNetwork } from '@swipe/chain/browser'
 import type { Metadata } from 'next'
 import { cache } from 'react'
 import type { CheckoutView } from '@/lib/api'
+import { dollars, sign } from '@/lib/format'
 import { wearScript } from '@/lib/look'
-import { apiUrlFor, asNetwork } from '@/lib/server'
+import { readPublic } from '@/lib/read-public'
+import { shareAs } from '@/lib/share'
 import { Checkout } from './checkout'
 
 type Props = {
@@ -12,24 +13,25 @@ type Props = {
 }
 
 /** Read on the server, so the page arrives with the price and the app's look already on it. */
-const read = cache(async (id: string, network: string | undefined) => {
-  const api = apiUrlFor(asNetwork(network) ?? 'testnet') ?? apiUrlFor(defaultNetwork)
-  try {
-    const res = await fetch(`${api}/v1/checkout/${encodeURIComponent(id)}`, {
-      cache: 'no-store',
-      signal: AbortSignal.timeout(5000),
-    })
-    return res.ok ? ((await res.json()) as CheckoutView) : null
-  } catch {
-    // Not reachable just now: the page asks again from the browser.
-    return null
-  }
-})
+const read = cache((id: string, network: string | undefined) =>
+  readPublic<CheckoutView>(`/v1/checkout/${encodeURIComponent(id)}`, network),
+)
 
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
-  const view = await read((await params).id, (await searchParams).network)
+  const { id } = await params
+  const { network } = await searchParams
+  const view = await read(id, network)
+  if (!view) return { title: 'Pay', robots: { index: false } }
+  const amount = `${sign(view.asset)}${dollars(view.amount)}`
   return {
-    title: view ? `Pay ${view.business.name}` : 'Pay',
+    title: `Pay ${view.business.name}`,
+    ...shareAs('pay', id, network, {
+      title:
+        view.status === 'paid'
+          ? `${amount} paid to ${view.business.name}`
+          : `${view.business.name} · ${amount}`,
+      description: `${view.description ? `For ${view.description}. ` : ''}${view.status === 'paid' ? 'All done.' : 'Tap, then just swipe it.'}`,
+    }),
     // One customer's own payment: found by its link, not by searching.
     robots: { index: false },
   }
