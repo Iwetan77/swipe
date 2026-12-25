@@ -69,9 +69,9 @@
       "at": "2026-12-25T01:51:58.316Z"
     },
     "webCheckoutPay": {
-      "hash": "beaf134a5b03652db02897770cfc4b09b55bb09f6538aa32b625a59fe5eac30f",
+      "hash": "5c5151b8ff2a7d611ec0100fdf9353fb172fa05a6483e7bf123dbb39c36ceb97",
       "what": "browser passkey account pays a charge by swipe (Phase 4 web gate)",
-      "at": "2026-12-25T04:07:07.743Z"
+      "at": "2026-12-25T05:04:02.664Z"
     },
     "controlInsideLimit": {
       "hash": "5a63ac6faeb025ca1e60ce9f56676b28e748a3e3924c952b9a4176d901e0f75e",
@@ -94,24 +94,24 @@
       "at": "2026-12-25T01:52:41.569Z"
     },
     "agentX402Pay": {
-      "hash": "1366c310f703a62e74433656b08cffc963a494946a5929cbc3b011df2384e42b",
+      "hash": "5e2d8b5c17135542bfbe33dd48383144e3da4e0ae7a3a3f3dc642585b6f66710",
       "what": "an agent key pays a $0.05 x402 route",
-      "at": "2026-12-25T01:51:15.439Z"
+      "at": "2026-12-25T04:56:20.492Z"
     },
     "agentApprove": {
-      "hash": "4aaea9cdb971329b2ffc1a95b615d6b6067a0fd12590195cd2735a7b299869ea",
+      "hash": "10840c297a7dd9862004a8504842f69662f6d44d799bee57014b0b0c3dbf10a6",
       "what": "the owner approves one $0.15 payment for the agent's key",
-      "at": "2026-12-25T01:51:38.569Z"
+      "at": "2026-12-25T04:56:44.501Z"
     },
     "agentX402Approved": {
-      "hash": "7fb02fc08eeb2333aa687bd6d5048060f907ec078d3fe567478bbbfbb41d8ada",
+      "hash": "3a41013291e22c06eab428ffe0478f23798378719e78d2fbc0fa81e48c359a56",
       "what": "the agent pays the approved $0.15",
-      "at": "2026-12-25T01:51:38.582Z"
+      "at": "2026-12-25T04:56:44.510Z"
     },
     "webPayoutBatch": {
-      "hash": "ea58c6b3178431c893e2f0fe7286e7893a29fceffe26a6eada233f92f505e29f",
+      "hash": "c5a42474a8a99d217b82489db2f8404e00ebe25c2ae604e81688e4c7c3c5346a",
       "what": "owner pays a two-line batch by swipe: one paid, one refused (Phase 6 web gate)",
-      "at": "2026-12-25T04:12:21.101Z"
+      "at": "2026-12-25T05:08:16.251Z"
     },
     "moveInvoicePaid": {
       "hash": "331fb1a51a978f9bfd257eabcb86a1861118a42bf957425e40811f27fedfdfc5",
@@ -124,9 +124,9 @@
       "at": "2026-12-25T02:00:49.710Z"
     },
     "agentMcpPay": {
-      "hash": "6b3e5392e968d2f5cd863989283a09a76977757eb00722811a12903d673f9e01",
+      "hash": "d3e7680a8f7de616f1b6ea022be56e5a3905983740a01d8f2d8c7abf2d044c6a",
       "what": "an AI client pays a $0.05 x402 route through Swipe's MCP server, with an agent key",
-      "at": "2026-12-25T01:52:13.691Z"
+      "at": "2026-12-25T04:57:04.015Z"
     },
     "mppAgentPay": {
       "hash": "3802ddd22f0b1efda3f1d48cf6c23105c6a5b7c033b91eec45aed70d8d6cc93b",
@@ -213,7 +213,7 @@
     "agentOverLimit": {
       "what": "an agent key past its $0.25 daily limit tries a $0.05 x402 route (through MCP)",
       "reason": "over the limit for this period",
-      "at": "2026-12-25T01:52:17.756Z"
+      "at": "2026-12-25T04:57:06.433Z"
     },
     "movePayoutReplay": {
       "what": "the same payout batch id submitted again (simulation)",
