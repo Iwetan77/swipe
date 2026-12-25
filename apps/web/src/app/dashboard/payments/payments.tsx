@@ -84,7 +84,7 @@ export function Payments() {
         out.push(group)
       }
       group.rows.push(row)
-      if (row.status === 'paid') group.paid += BigInt(row.amount_units)
+      if (row.status === 'paid' && row.asset === 'USDC') group.paid += BigInt(row.amount_units)
     }
     return out
   }, [rows])

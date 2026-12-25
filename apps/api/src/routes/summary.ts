@@ -43,6 +43,7 @@ export function summaryRoutes(deps: Deps) {
       .select({
         status: paymentIntents.status,
         amount: paymentIntents.amount,
+        asset: paymentIntents.asset,
         createdAt: paymentIntents.createdAt,
         expiresAt: paymentIntents.expiresAt,
         paidAt: paymentIntents.paidAt,
@@ -76,15 +77,17 @@ export function summaryRoutes(deps: Deps) {
       if (r.status === 'requires_payment' && r.expiresAt > now) open++
       if (r.status !== 'paid' || r.paidAt === null) continue
       const at = local(r.paidAt)
+      // The totals are dollars. A euro payment counts as a payment, but not as a dollar.
+      const usd = r.asset === 'USDC' ? BigInt(r.amount) : 0n
       const day = daily.get(at.date)
       if (day) {
-        day.total += BigInt(r.amount)
+        day.total += usd
         day.count++
       }
       if (at.date === today) {
         const h = hourly[at.hour]
         if (h) {
-          h.total += BigInt(r.amount)
+          h.total += usd
           h.count++
         }
       }
