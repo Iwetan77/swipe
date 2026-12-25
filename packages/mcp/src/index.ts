@@ -82,11 +82,11 @@ export function createSwipeMcp(o: {
   server.registerTool(
     'swipe_pay',
     {
-      title: 'Pay for a URL',
+      title: 'Pay a link or a URL',
       description:
-        "Fetches a URL; if it answers 402 Payment Required (x402 or MPP), pays it in USDC from the business's account with this key and returns the response. The chain enforces the key's limits. Above the key's approval amount the owner is asked first and this waits for their answer. Set max to cap what you'll pay.",
+        "Pays from the business's account with this key. Give it a Swipe checkout, invoice or payment link and it pays the business and returns the receipt. Give it any other URL and it fetches it; if that answers 402 Payment Required (x402 or MPP), it pays and returns the response. The chain enforces the key's limits. Above the key's approval amount the owner is asked first and this waits for their answer. Set max to cap what you'll pay.",
       inputSchema: {
-        url: z.string().url().describe('The URL to fetch'),
+        url: z.string().url().describe('The Swipe link to pay, or the URL to fetch'),
         method: z.string().optional().describe('HTTP method, GET by default'),
         body: z.string().optional().describe('Request body, sent as JSON'),
         max: z
@@ -94,13 +94,19 @@ export function createSwipeMcp(o: {
           .regex(/^\d+(\.\d{1,2})?$/)
           .optional()
           .describe('Never pay more than this many dollars, e.g. "0.10"'),
+        amount: z
+          .string()
+          .regex(/^\d+(\.\d{1,7})?$/)
+          .optional()
+          .describe('How much to pay, only for a payment link that lets the payer choose'),
+        name: z.string().max(60).optional().describe('Who is paying, for a payment link that asks'),
         via: z
           .enum(['x402', 'mpp'])
           .optional()
           .describe('Pay with this protocol when the URL offers both; x402 by default'),
       },
     },
-    async ({ url, method, body, max, via }) => {
+    async ({ url, method, body, max, amount, name, via }) => {
       const log: string[] = []
       try {
         const res = await pay({
@@ -111,6 +117,8 @@ export function createSwipeMcp(o: {
           body,
           headers: body ? { 'content-type': 'application/json' } : undefined,
           max,
+          amount,
+          name,
           via,
           waitMs: o.waitMs,
           log: (s) => log.push(s),
