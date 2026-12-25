@@ -48,6 +48,11 @@ check(
   order.checkout_url && (await fetch(order.checkout_url)).ok,
   'the example shop takes an order and its checkout opens',
 )
+const card = await fetch(order.checkout_url.replace('/pay/', '/card/pay/'), { redirect: 'manual' })
+check(
+  card.status === 200 && card.headers.get('content-type') === 'image/png',
+  'the payment has a picture of its own for chat apps',
+)
 
 const { apiKey } = JSON.parse(readFileSync('data/demo.json', 'utf8')) as { apiKey: string }
 const bakery = new Swipe({ apiKey, baseUrl: API_URL })
