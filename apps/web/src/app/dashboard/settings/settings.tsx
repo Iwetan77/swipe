@@ -104,7 +104,11 @@ export function Settings() {
           </div>
           <div>
             <dt>Status</dt>
-            <dd>{business.activated ? 'Active' : 'Not activated yet'}</dd>
+            <dd>
+              {business.activated
+                ? 'Active. Swipe can issue invoices for this account. It cannot move your money.'
+                : 'Not activated yet. Swipe cannot issue invoices until you finish setting up.'}
+            </dd>
           </div>
         </dl>
       </section>
