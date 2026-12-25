@@ -1,6 +1,5 @@
 'use client'
 
-import { Icon } from '@swipe/ui'
 import { useCallback, useEffect, useId, useState } from 'react'
 import { api, type Coin, type Coins, SwipeApiError, type Topup } from '@/lib/api'
 import { clock, dollars, grouped, isTestnet } from '@/lib/format'
@@ -9,6 +8,7 @@ import { CoinPicker } from './coin-picker'
 import { CopyValue } from './copy'
 import { Check } from './icons'
 import { Qr } from './qr'
+import { SendCoin } from './send-coin'
 import './add-money.css'
 
 type Way = 'crypto' | 'naira' | 'stellar'
@@ -313,20 +313,12 @@ function Following({
           <CopyValue label="Amount" value={t.ngn ?? ''} display={`₦${dollars(t.ngn ?? '0')}`} />
         </>
       ) : (
-        <>
-          <p className="addm-net">
-            <Icon name="shield" size={18} />
-            Only {t.coin?.symbol} on {t.coin?.chain}. Anything else is lost.
-          </p>
-          <Qr value={t.address ?? ''} label="QR code of the address to send to" size={176} />
-          <CopyValue label={`${t.coin?.chain} address`} value={t.address ?? ''} />
-          {t.memo ? <CopyValue label="Memo (needed)" value={t.memo} /> : null}
-          <CopyValue
-            label="Amount"
-            value={t.send ?? ''}
-            display={`${grouped(t.send ?? '')} ${t.coin?.symbol}`}
-          />
-        </>
+        <SendCoin
+          coin={t.coin ?? { symbol: '', chain: '' }}
+          address={t.address ?? ''}
+          memo={t.memo}
+          send={t.send ?? ''}
+        />
       )}
       {t.live ? (
         <div className="addm-moving">
