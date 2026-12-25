@@ -1,7 +1,7 @@
 import { Icon } from '@swipe/ui'
 import Link from 'next/link'
 import type { Intent } from '@/lib/api'
-import { clock, dollars, statusText } from '@/lib/format'
+import { clock, dollars, sign, statusText } from '@/lib/format'
 
 /** One charge: what it was for, where it stands, and the money. Opens the charge. */
 export function PaymentRow({
@@ -34,7 +34,7 @@ export function PaymentRow({
           </span>
         </span>
         <span className="row-amount">
-          {intent.status === 'paid' ? '+' : ''}${dollars(intent.amount)}
+          {`${intent.status === 'paid' ? '+' : ''}${sign(intent.asset)}${dollars(intent.amount)}`}
         </span>
         <span className="row-go" aria-hidden="true">
           <Icon name="chevron" size={16} />

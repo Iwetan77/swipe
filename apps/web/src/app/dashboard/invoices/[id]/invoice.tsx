@@ -9,7 +9,8 @@ import { useShopBusiness } from '@/components/shell'
 import { api, type ChainPayment, type Invoice, SwipeApiError } from '@/lib/api'
 import { dollars, shortAddress, txUrl } from '@/lib/format'
 import { useEvents } from '@/lib/session'
-import { INVOICE_STATUS, shortDate } from '../invoices'
+import { useKeepAsking } from '@/lib/until-loaded'
+import { dueDate, INVOICE_STATUS, shortDate } from '../invoices'
 
 const LINK_STATUS = { active: 'Live', expired: 'Expired', paid: 'Paid', closed: 'Closed' } as const
 
@@ -43,6 +44,7 @@ export function InvoicePage({ id }: { id: string }) {
     useCallback(() => void load(), [load]),
     true,
   )
+  useKeepAsking(load, inv === null && !missing)
 
   async function cancel() {
     if (!inv || busy) return
@@ -114,9 +116,7 @@ export function InvoicePage({ id }: { id: string }) {
           <div>
             <dt>{inv.status === 'paid' ? 'Paid' : 'Due'}</dt>
             <dd>
-              {inv.status === 'paid' && inv.paid_at
-                ? shortDate(inv.paid_at)
-                : shortDate(inv.due_at)}
+              {inv.status === 'paid' && inv.paid_at ? shortDate(inv.paid_at) : dueDate(inv.due_at)}
             </dd>
           </div>
         </dl>

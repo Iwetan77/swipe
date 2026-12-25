@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import type { Arrival, Intent } from '@/lib/api'
-import { clock, dollars, statusText, txUrl } from '@/lib/format'
+import { clock, dollars, sign, statusText, txUrl } from '@/lib/format'
 
 const hourOf = (iso: string) =>
   new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit' }).replace(/^(\d+).*/, '$1:00')
@@ -110,7 +110,7 @@ export function Tape({
             <span className="tape-from">{via(intent)}</span>
           </span>
           <span className="tape-money">
-            <span className="tape-amount">${dollars(intent.amount)}</span>
+            <span className="tape-amount">{`${sign(intent.asset)}${dollars(intent.amount)}`}</span>
             <span className="tape-status">{statusText[intent.status]}</span>
           </span>
         </Link>

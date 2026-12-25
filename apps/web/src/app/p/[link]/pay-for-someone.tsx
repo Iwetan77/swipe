@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { PayLoading, PayNotice } from '@/components/pay-sheet'
 import { api, type PayLinkView } from '@/lib/api'
-import { dollars } from '@/lib/format'
+import { dollars, sign } from '@/lib/format'
 import { untilLoaded } from '@/lib/until-loaded'
 import { Checkout } from '../../pay/[id]/checkout'
 import '../../pay/pay.css'
@@ -42,8 +42,8 @@ export function PayForSomeone({ link }: { link: string }) {
       title={view.status === 'expired' ? 'This link has expired' : 'This payment has closed'}
     >
       {view.status === 'expired'
-        ? `${view.from_name}’s link to pay ${view.business.name} $${dollars(view.amount)} lasted 24 hours. Ask ${view.from_name} for a new one.`
-        : `${view.business.name} closed this payment. Nothing was taken.`}
+        ? `${view.from_name}’s link to pay ${view.business.name} ${sign(view.asset)}${dollars(view.amount)} has run out. Ask ${view.from_name} for a new one.`
+        : `This payment to ${view.business.name} can’t be paid any more. Ask ${view.from_name} if they still need it.`}
     </PayNotice>
   )
 }
