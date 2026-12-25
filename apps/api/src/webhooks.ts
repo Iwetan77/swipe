@@ -1,5 +1,5 @@
 import { SIGNATURE_HEADER, signWebhook } from '@swipe/sdk'
-import { and, asc, eq, isNull, lte } from 'drizzle-orm'
+import { and, asc, eq, isNull, lt, lte } from 'drizzle-orm'
 import { isHosted } from './config.js'
 import type { Deps } from './context.js'
 import { businesses, paymentIntents, webhookDeliveries } from './db/schema.js'
@@ -7,7 +7,7 @@ import { type PostWebhook, postToAnyUrl, postToPublicUrl } from './public-fetch.
 import { intentJson } from './serialize.js'
 
 /** Give up after this many attempts (~17 hours of backoff in total). */
-export const MAX_ATTEMPTS = 12
+export const MAX_ATTEMPTS = 17
 
 /** Seconds to wait after the nth failed attempt: 2, 4, 8 … capped at 4 hours. */
 export const backoffSeconds = (attempt: number) => Math.min(2 ** attempt, 4 * 3600)
@@ -35,11 +35,13 @@ export function startWebhookWorker(
           and(
             isNull(webhookDeliveries.deliveredAt),
             lte(webhookDeliveries.nextAttemptAt, deps.now()),
+            // Here, not after the limit: used-up ones are the oldest, and would crowd out the rest.
+            lt(webhookDeliveries.attempts, MAX_ATTEMPTS),
           ),
         )
         .orderBy(asc(webhookDeliveries.nextAttemptAt))
         .limit(20)
-      for (const d of due) if (d.attempts < MAX_ATTEMPTS) await deliver(d)
+      for (const d of due) await deliver(d)
     } finally {
       busy = false
     }
