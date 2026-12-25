@@ -20,6 +20,7 @@ import {
   units,
 } from '@/lib/format'
 import { useEvents } from '@/lib/session'
+import { useKeepAsking } from '@/lib/until-loaded'
 
 const OUTCOME: Record<string, string> = {
   duplicate: 'Paid again after it was paid',
@@ -66,13 +67,14 @@ export function Payment({ id }: { id: string }) {
   }, [p?.status, load])
   useEvents(
     useCallback(
-      (_type: string, data: unknown) => {
-        if ((data as Intent).id === id) void load()
+      (type: string, data: unknown) => {
+        if (type === 'missed' || (data as Intent).id === id) void load()
       },
       [id, load],
     ),
     true,
   )
+  useKeepAsking(load, p === null && !missing)
 
   async function cancel() {
     setCancelling(true)

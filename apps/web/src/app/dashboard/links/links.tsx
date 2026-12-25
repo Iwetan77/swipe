@@ -7,6 +7,7 @@ import { MoneyNav, PageHead } from '@/components/shell'
 import { api, type PaymentLink } from '@/lib/api'
 import { dollars, sign } from '@/lib/format'
 import { useEvents } from '@/lib/session'
+import { useKeepAsking } from '@/lib/until-loaded'
 
 /** "3 payments", "1 payment", "No payments yet". */
 export const paidTimes = (n: number) =>
@@ -26,6 +27,7 @@ export function Links() {
     useCallback(() => void load(), [load]),
     true,
   )
+  useKeepAsking(load, rows === null)
 
   return (
     <div className="payments links">

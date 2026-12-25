@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { SwipeApiError } from './api'
 
 /**
@@ -29,4 +30,13 @@ export function untilLoaded<T>(
     stopped = true
     clearTimeout(timer)
   }
+}
+
+/** While a page still has nothing to show, load again every few seconds. */
+export function useKeepAsking(load: () => unknown, waiting: boolean, every = 3000) {
+  useEffect(() => {
+    if (!waiting) return
+    const t = setInterval(load, every)
+    return () => clearInterval(t)
+  }, [load, waiting, every])
 }

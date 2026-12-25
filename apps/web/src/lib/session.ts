@@ -25,28 +25,52 @@ export function useBusiness() {
   return business
 }
 
-/** Live events for the signed-in business (Server-Sent Events through the proxy). */
+const EVENTS = [
+  'payment_intent.created',
+  'payment_intent.paid',
+  'payment_intent.canceled',
+  'payment.duplicate',
+  'payment.wrong_amount',
+  'payment.wrong_token',
+  'payment.expired',
+  'payment.canceled',
+  'refund.requested',
+  'refund.sent',
+  'refund.canceled',
+  'approval_request.created',
+  'approval_request.approved',
+  'approval_request.declined',
+]
+
+/**
+ * Live events for the signed-in business (Server-Sent Events through the proxy). After a gap comes
+ * one called 'missed', with nothing in it: whatever happened meanwhile has to be read again.
+ */
 export function useEvents(on: (type: string, data: unknown) => void, enabled: boolean) {
   useEffect(() => {
     if (!enabled) return
-    const es = new EventSource('/api/swipe/v1/events')
-    const types = [
-      'payment_intent.created',
-      'payment_intent.paid',
-      'payment_intent.canceled',
-      'payment.wrong_amount',
-      'payment.wrong_token',
-      'approval_request.created',
-      'approval_request.approved',
-      'approval_request.declined',
-    ]
-    const handlers = types.map((t) => {
-      const h = (e: MessageEvent) => on(t, JSON.parse(e.data))
-      es.addEventListener(t, h)
-      return [t, h] as const
-    })
+    let es: EventSource
+    let again: ReturnType<typeof setTimeout> | undefined
+    let gap = false
+    const open = () => {
+      es = new EventSource('/api/swipe/v1/events')
+      for (const t of EVENTS)
+        es.addEventListener(t, (e) => on(t, JSON.parse((e as MessageEvent).data)))
+      es.onopen = () => {
+        if (gap) on('missed', {})
+        gap = false
+      }
+      es.onerror = () => {
+        gap = true
+        // A dropped line comes back by itself. One that got an error page instead never does.
+        if (es.readyState !== EventSource.CLOSED) return
+        clearTimeout(again)
+        again = setTimeout(open, 4000)
+      }
+    }
+    open()
     return () => {
-      for (const [t, h] of handlers) es.removeEventListener(t, h)
+      clearTimeout(again)
       es.close()
     }
   }, [enabled, on])

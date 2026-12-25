@@ -9,6 +9,7 @@ import { useShopBusiness } from '@/components/shell'
 import { api, type PaymentLink, SwipeApiError } from '@/lib/api'
 import { dayAndTime, dollars, sign } from '@/lib/format'
 import { useEvents } from '@/lib/session'
+import { useKeepAsking } from '@/lib/until-loaded'
 import { paidTimes } from '../links'
 
 /** One payment link: share it, see who paid through it, turn it off. */
@@ -35,6 +36,7 @@ export function LinkPage({ id }: { id: string }) {
     useCallback(() => void load(), [load]),
     true,
   )
+  useKeepAsking(load, link === null && !missing)
 
   async function turn(active: boolean) {
     if (busy) return
