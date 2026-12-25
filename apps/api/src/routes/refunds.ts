@@ -1,5 +1,5 @@
 import { StrKey, xdr } from '@stellar/stellar-sdk'
-import { ChainRejected, isSend, Unconfirmed } from '@swipe/chain'
+import { ChainRejected, contracts, isSend, Unconfirmed } from '@swipe/chain'
 import { fromBaseUnits, toBaseUnits } from '@swipe/sdk'
 import { and, desc, eq } from 'drizzle-orm'
 import { Hono } from 'hono'
@@ -129,6 +129,8 @@ export function refundRoutes(deps: Deps) {
 
     const eventId = body.payment ?? null
     const paid = await paidWith(intent, eventId)
+    if (paid.token !== contracts.usdc && paid.token !== contracts.eurc)
+      throw new ApiError(422, 'other_coin', 'Swipe can only send back dollars and euros.')
     let asked: bigint | null = null
     if (body.amount !== undefined) {
       try {

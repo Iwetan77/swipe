@@ -43,6 +43,7 @@ export function checkoutRoutes(deps: Deps, takes: { naira?: boolean; crypto?: bo
       expires_at: j.expires_at,
       paid_at: j.paid_at,
       paid_tx: j.paid_tx,
+      amount_refunded: j.amount_refunded,
       business: { name: business.name, account: business.account },
       appearance: j.appearance,
       // Opened by a business's own app, which says how checkout looks or where to go next. A charge
