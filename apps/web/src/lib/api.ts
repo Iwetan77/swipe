@@ -345,6 +345,8 @@ export interface ChainPayment {
   ledger: number
   from: string
   amount_units: string
+  /** What arrived; null when it's neither dollars nor euros. */
+  asset?: Intent['asset'] | null
   outcome:
     | 'settled'
     | 'duplicate'

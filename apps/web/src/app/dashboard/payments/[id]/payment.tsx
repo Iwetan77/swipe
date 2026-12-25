@@ -29,6 +29,12 @@ const OUTCOME: Record<string, string> = {
   canceled: 'Arrived after you cancelled',
 }
 
+/** An extra payment as money: it may have come in another currency than the charge's. */
+const arrived = (c: ChainPayment, p: Intent) =>
+  c.asset === null
+    ? `${units(c.amount_units)} of another coin`
+    : `${sign(c.asset ?? p.asset)}${units(c.amount_units)}`
+
 /** One charge: the card, what happened to it and when, and the proof. */
 export function Payment({ id }: { id: string }) {
   const [p, setP] = useState<Intent | null>(null)
@@ -123,7 +129,7 @@ export function Payment({ id }: { id: string }) {
             state: 'off',
           },
     ...extra.map((c) => ({
-      label: `${OUTCOME[c.outcome] ?? c.outcome}, ${sign(p.asset)}${units(c.amount_units)}`,
+      label: `${OUTCOME[c.outcome] ?? c.outcome}, ${arrived(c, p)}`,
       state: 'off' as const,
     })),
   ]
@@ -184,21 +190,25 @@ export function Payment({ id }: { id: string }) {
                 </PaidStamp>
               </Foil>
             ) : (
-              <p className="detail-closed">Nothing was taken on this charge.</p>
+              <p className="detail-closed">
+                {extra.length > 0
+                  ? 'This charge wasn’t paid, but money arrived for it.'
+                  : 'Nothing was taken on this charge.'}
+              </p>
             )}
           </RechargeCard>
 
-          {extra.some((c) => c.outcome === 'duplicate' || c.outcome === 'canceled') ? (
+          {extra.length > 0 ? (
             <section className="panel panel-warn" aria-label="Money to send back">
               <h2>Money to send back</h2>
               <p>
-                The customer sent money this charge didn’t need. It is in your account. Send it back
-                to where it came from.
+                The customer sent money that didn’t pay this charge. It is in your account. Send it
+                back to where it came from.
               </p>
               <ul className="refunds">
                 {extra.map((c) => (
                   <li key={c.event_id} className="refund">
-                    <strong>{`${sign(p.asset)}${units(c.amount_units)}`}</strong>
+                    <strong>{arrived(c, p)}</strong>
                     <span>{OUTCOME[c.outcome] ?? c.outcome}</span>
                     <CopyValue label="From" value={c.from} display={shortAddress(c.from)} />
                     <a

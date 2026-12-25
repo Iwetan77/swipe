@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { CopyValue } from '@/components/copy'
 import { Qr } from '@/components/qr'
 import { useShopBusiness } from '@/components/shell'
-import { api, type Invoice, SwipeApiError } from '@/lib/api'
+import { api, type ChainPayment, type Invoice, SwipeApiError } from '@/lib/api'
 import { dollars, shortAddress, txUrl } from '@/lib/format'
 import { useEvents } from '@/lib/session'
 import { INVOICE_STATUS, shortDate } from '../invoices'
@@ -17,13 +17,20 @@ const LINK_STATUS = { active: 'Live', expired: 'Expired', paid: 'Paid', closed: 
 export function InvoicePage({ id }: { id: string }) {
   const business = useShopBusiness()
   const [inv, setInv] = useState<Invoice | null>(null)
+  /** Money that came for it but didn't pay it: the wrong amount, or too late. */
+  const [stray, setStray] = useState(false)
   const [missing, setMissing] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   const load = useCallback(async () => {
     try {
-      setInv(await api<Invoice>(`/v1/invoices/${id}`))
+      const found = await api<Invoice>(`/v1/invoices/${id}`)
+      setInv(found)
+      const { data } = await api<{ data: ChainPayment[] }>(
+        `/v1/payment_intents/${found.payment_intent}/payments`,
+      )
+      setStray(data.some((p) => p.outcome !== 'settled'))
     } catch (err) {
       if (err instanceof SwipeApiError && err.status === 404) setMissing(true)
     }
@@ -175,6 +182,18 @@ export function InvoicePage({ id }: { id: string }) {
           </p>
         ) : null}
       </article>
+
+      {stray ? (
+        <section className="panel panel-warn" aria-label="Money to send back">
+          <h2>Money arrived that didn’t pay this</h2>
+          <p>
+            It was the wrong amount, or came too late or twice. It is in your account.{' '}
+            <Link className="textlink" href={`/dashboard/payments/${inv.payment_intent}`}>
+              See it and send it back
+            </Link>
+          </p>
+        </section>
+      ) : null}
 
       {payable ? (
         <section className="panel" aria-labelledby="invdoc-send">

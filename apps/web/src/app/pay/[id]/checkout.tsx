@@ -287,9 +287,10 @@ export function Checkout({
 
   const amount = dollars(view.amount)
   const paid = view.status === 'paid'
-  const closed = view.status === 'expired' || view.status === 'canceled'
   /** Money is on its way, so nobody else should pay and there is no other way to. */
   const sent = nairaSent(naira) || cryptoSent(crypto)
+  // Their naira or coins can arrive after the charge closes. They still need to see what became of it.
+  const closed = !sent && (view.status === 'expired' || view.status === 'canceled')
   const ways: Way[] = [
     'dollars',
     ...(view.naira ? (['naira'] as const) : []),
@@ -370,7 +371,8 @@ export function Checkout({
         <Receipt view={view} ticket={ticket} />
       ) : closed ? (
         <p className="pay-closed">
-          This charge has closed. Nothing was taken. Ask {view.business.name} to start a new one.
+          This charge has closed. Ask {view.business.name} to start a new one. If you already sent
+          money for it, ask them to send it back.
         </p>
       ) : (
         <>

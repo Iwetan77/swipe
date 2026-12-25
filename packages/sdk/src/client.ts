@@ -120,6 +120,8 @@ export interface ChainPaymentRecord {
   ledger: number
   from: string
   amount_units: string
+  /** What arrived; null when it's neither USDC nor EURC. */
+  asset: 'USDC' | 'EURC' | null
   outcome: string
 }
 

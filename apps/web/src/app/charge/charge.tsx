@@ -286,7 +286,17 @@ export function Charge() {
           <h1>
             {intent?.status === 'canceled' ? 'This charge was cancelled' : 'This charge expired'}
           </h1>
-          <p>Nothing was taken. Start a new charge to try again.</p>
+          <p>
+            It wasn’t paid. If your customer says they sent the money,{' '}
+            {intent ? (
+              <Link className="textlink" href={`/dashboard/payments/${intent.id}`}>
+                check this payment
+              </Link>
+            ) : (
+              'check your payments'
+            )}
+            .
+          </p>
           <button type="button" className="btn btn-paper" onClick={reset}>
             <Icon name="refresh" size={20} /> Start again
           </button>
