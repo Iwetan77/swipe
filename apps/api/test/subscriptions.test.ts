@@ -234,6 +234,20 @@ describe('subscriptions', () => {
     })
   })
 
+  it('takes a late payment as soon as the customer has added money', async () => {
+    const t = await setup()
+    t.onChain.no = new ChainRejected('not enough balance')
+    const id = await t.begin()
+    const retry = () => t.call('POST', `/v1/subscribe/${id}/retry`, {}, '')
+    expect((await retry()).body).toMatchObject({ status: 'past_due' })
+    t.onChain.no = null
+    await retry()
+    await retry()
+    expect(t.paid).toHaveLength(1)
+    await t.land()
+    expect(await t.sub(id)).toMatchObject({ status: 'active', paid_count: 1 })
+  })
+
   it('ends after a week unpaid, and forgets the key', async () => {
     const t = await setup()
     const id = await t.begin()

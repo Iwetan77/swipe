@@ -80,16 +80,25 @@ export function subscriptionRoutes(deps: Deps) {
   /* The customer's side. They have no login here: the chain says what they agreed to. */
 
   /** What the customer sees: no name, since anyone with the account's address can ask. */
-  const theirs = (s: SubscriptionRow, business: { name: string; account: string }) => {
+  const theirs = (s: SubscriptionRow, business: { name: string }, link: { slug: string }) => {
     const { customer: _, ...rest } = subscriptionJson(s)
-    return { ...rest, business: { name: business.name }, rule_id: s.ruleId, checkout: s.intentId }
+    return {
+      ...rest,
+      business: { name: business.name },
+      /** The end of the link's address, where they can stop it. */
+      slug: link.slug,
+      rule_id: s.ruleId,
+      /** The payment being taken now, if one is. */
+      checkout: s.intentId,
+    }
   }
 
   const open = async (id: string) => {
     const [found] = await deps.db
-      .select({ sub: subscriptions, business: businesses })
+      .select({ sub: subscriptions, business: businesses, link: links })
       .from(subscriptions)
       .innerJoin(businesses, eq(businesses.id, subscriptions.businessId))
+      .innerJoin(links, eq(links.id, subscriptions.linkId))
       .where(eq(subscriptions.id, id))
     if (!found) throw new ApiError(404, 'not_found', 'No such subscription.')
     return found
@@ -185,15 +194,15 @@ export function subscriptionRoutes(deps: Deps) {
   })
 
   app.get('/v1/subscribe/:id', async (c) => {
-    const { sub, business } = await open(c.req.param('id'))
-    return c.json(theirs(sub, business))
+    const { sub, business, link } = await open(c.req.param('id'))
+    return c.json(theirs(sub, business, link))
   })
 
   /** They approved it with their passkey. Check what their account really allows, then begin. */
   app.post('/v1/subscribe/:id/start', async (c) => {
-    const { sub, business } = await open(c.req.param('id'))
+    const { sub, business, link } = await open(c.req.param('id'))
     const { rule_id } = Start.parse(await c.req.json())
-    if (sub.status !== 'pending') return c.json(theirs(sub, business))
+    if (sub.status !== 'pending') return c.json(theirs(sub, business, link))
     const [rule, state] = await Promise.all([
       deps.chain.readKeyRule(sub.account, rule_id),
       deps.chain.readSpendKey(sub.account, rule_id),
@@ -209,25 +218,38 @@ export function subscriptionRoutes(deps: Deps) {
     await beginSubscription(deps, sub, rule_id)
     // The first payment goes now, while they are looking.
     const now = await tendSubscription(deps, sub.id)
-    return c.json(theirs(now ?? sub, business))
+    return c.json(theirs(now ?? sub, business, link))
+  })
+
+  /** They added money: take what is due now, not at the next try hours away. */
+  app.post('/v1/subscribe/:id/retry', async (c) => {
+    const { sub, business, link } = await open(c.req.param('id'))
+    if (sub.status !== 'past_due') return c.json(theirs(sub, business, link))
+    limit(clientIp(c))
+    await deps.db
+      .update(subscriptions)
+      .set({ nextTryAt: deps.now() })
+      .where(and(eq(subscriptions.id, sub.id), eq(subscriptions.status, 'past_due')))
+    return c.json(theirs((await tendSubscription(deps, sub.id)) ?? sub, business, link))
   })
 
   /** They took the permission back. The chain is asked, so nobody else can say so for them. */
   app.post('/v1/subscribe/:id/ended', async (c) => {
-    const { sub, business } = await open(c.req.param('id'))
-    if (sub.status === 'ended') return c.json(theirs(sub, business))
+    const { sub, business, link } = await open(c.req.param('id'))
+    if (sub.status === 'ended') return c.json(theirs(sub, business, link))
     if (sub.ruleId !== null && (await deps.chain.readKeyRule(sub.account, sub.ruleId)) !== null)
       throw new ApiError(409, 'still_agreed', 'Your account still allows this. Try again.')
-    if (sub.status === 'pending') return c.json(theirs(sub, business))
-    return c.json(theirs(await endSubscription(deps, sub, 'customer'), business))
+    if (sub.status === 'pending') return c.json(theirs(sub, business, link))
+    return c.json(theirs(await endSubscription(deps, sub, 'customer'), business, link))
   })
 
   /** What an account pays for regularly. The rules are on the chain for anyone to read already. */
   app.get('/v1/accounts/:account/subscriptions', async (c) => {
     const rows = await deps.db
-      .select({ sub: subscriptions, business: businesses })
+      .select({ sub: subscriptions, business: businesses, link: links })
       .from(subscriptions)
       .innerJoin(businesses, eq(businesses.id, subscriptions.businessId))
+      .innerJoin(links, eq(links.id, subscriptions.linkId))
       .where(
         and(
           eq(subscriptions.account, c.req.param('account')),
@@ -235,7 +257,7 @@ export function subscriptionRoutes(deps: Deps) {
         ),
       )
       .orderBy(desc(subscriptions.createdAt))
-    return c.json({ object: 'list', data: rows.map((r) => theirs(r.sub, r.business)) })
+    return c.json({ object: 'list', data: rows.map((r) => theirs(r.sub, r.business, r.link)) })
   })
 
   return app
