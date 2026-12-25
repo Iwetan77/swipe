@@ -45,6 +45,8 @@ export function NewKey() {
   const [stage, setStage] = useState<Stage>('form')
   const [problem, setProblem] = useState<string | null>(null)
   const [made, setMade] = useState<CreatedKey | null>(null)
+  /** On the account but not confirmed to Swipe yet. Its secret exists only here, so it is kept. */
+  const [half, setHalf] = useState<{ key: CreatedKey; ruleId: number } | null>(null)
 
   const pickKind = (k: KeyKind) => {
     setKind(k)
@@ -58,8 +60,15 @@ export function NewKey() {
     e.preventDefault()
     if (!wallet) return
     setProblem(null)
+    const confirm = async (key: CreatedKey, ruleId: number) => {
+      setStage('checking')
+      await api(`/v1/keys/${key.id}/activate`, { method: 'POST', json: { rule_id: ruleId } })
+      setMade(key)
+      setStage('done')
+    }
     setStage('saving')
     try {
+      if (half) return await confirm(half.key, half.ruleId)
       const created = await api<CreatedKey>('/v1/keys', {
         method: 'POST',
         json: {
@@ -91,10 +100,8 @@ export function NewKey() {
           payees: r.payees,
         },
       })
-      setStage('checking')
-      await api(`/v1/keys/${created.id}/activate`, { method: 'POST', json: { rule_id: ruleId } })
-      setMade(created)
-      setStage('done')
+      setHalf({ key: created, ruleId })
+      await confirm(created, ruleId)
     } catch (err) {
       setStage('form')
       setProblem(problemText(err))
@@ -104,7 +111,9 @@ export function NewKey() {
   if (stage === 'done' && made)
     return <Made made={made} onDone={() => router.push(`/dashboard/keys/${made.id}`)} />
 
-  const busy = stage !== 'form'
+  const waiting = stage !== 'form'
+  // Its rules are on the account now, so the form can't change them.
+  const busy = waiting || half !== null
   return (
     <div className="keys keys-newpage">
       <Link href="/dashboard/keys" className="backlink">
@@ -233,14 +242,16 @@ export function NewKey() {
             Keys go on your account with your passkey. Open Swipe on the device you signed up with.
           </p>
         ) : (
-          <button type="submit" className="btn btn-primary btn-block" disabled={busy || !wallet}>
+          <button type="submit" className="btn btn-primary btn-block" disabled={waiting || !wallet}>
             {stage === 'saving'
               ? 'Saving…'
               : stage === 'passkey'
                 ? 'Approve with your passkey…'
                 : stage === 'checking'
                   ? 'Checking the chain…'
-                  : 'Add key with passkey'}
+                  : half
+                    ? 'Finish adding the key'
+                    : 'Add key with passkey'}
           </button>
         )}
       </form>
