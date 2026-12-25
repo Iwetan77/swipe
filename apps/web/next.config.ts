@@ -36,6 +36,8 @@ const config: NextConfig = {
       '',
   },
   poweredByHeader: false,
+  // The pay link pictures read their letters from disk, which a host's build can't see by itself.
+  outputFileTracingIncludes: { '/card/**': ['./assets/fonts/*.ttf'] },
   // The shared packages are TypeScript written for Node (imports end in .js). Webpack maps
   // those to the .ts sources; Turbopack can't yet, so the web app builds with webpack.
   webpack(cfg) {
