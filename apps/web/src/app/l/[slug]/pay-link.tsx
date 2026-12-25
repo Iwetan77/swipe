@@ -4,7 +4,7 @@ import { Icon } from '@swipe/ui'
 import { useRouter } from 'next/navigation'
 import { useEffect, useId, useRef, useState } from 'react'
 import { goodAmount } from '@/components/amount-field'
-import { PayHead, PayLoading, PayNotice, PaySheet } from '@/components/pay-sheet'
+import { PayLoading, PayNotice, PayPage } from '@/components/pay-sheet'
 import { api, type PublicLink, SwipeApiError } from '@/lib/api'
 import { dollars, sign } from '@/lib/format'
 import { hostApp } from '@/lib/host-app'
@@ -16,7 +16,16 @@ import './pay-link.css'
  * A payment link as the customer opens it: what it's for and what it costs, then who they are if
  * the business asked. Each customer gets a payment of their own, on the usual checkout.
  */
-export function PayLink({ slug, first }: { slug: string; first: PublicLink | null }) {
+export function PayLink({
+  slug,
+  first,
+  overApp,
+}: {
+  slug: string
+  first: PublicLink | null
+  /** Opened over someone's own site by swipe.js. */
+  overApp: boolean
+}) {
   const id = useId()
   const router = useRouter()
   const [link, setLink] = useState(first)
@@ -67,17 +76,26 @@ export function PayLink({ slug, first }: { slug: string; first: PublicLink | nul
     }
   }
 
+  const ticket = !(overApp || inWindow)
+
   if (missing)
     return (
-      <PayNotice title="This link doesn’t work">
+      <PayNotice ticket={ticket} title="This link doesn’t work">
         It may be incomplete. Ask whoever sent it for a new one.
       </PayNotice>
     )
-  if (!link) return error ? <PayNotice title="No connection">{error}</PayNotice> : <PayLoading />
+  if (!link)
+    return error ? (
+      <PayNotice ticket={ticket} title="No connection">
+        {error}
+      </PayNotice>
+    ) : (
+      <PayLoading ticket={ticket} />
+    )
 
   return (
-    <PaySheet
-      look={null}
+    <PayPage
+      ticket={ticket}
       leave={
         inWindow ? (
           <button type="button" className="pay-leave" onClick={() => window.close()}>
@@ -85,15 +103,12 @@ export function PayLink({ slug, first }: { slug: string; first: PublicLink | nul
           </button>
         ) : null
       }
-      head={
-        <PayHead
-          verb={link.active ? 'Pay ' : ''}
-          business={link.business.name}
-          amount={goodAmount(amount) || link.amount ? amount : '0'}
-          asset={link.asset}
-          note={link.title}
-        />
-      }
+      verb={link.active ? 'Pay ' : ''}
+      business={link.business.name}
+      amount={goodAmount(amount) || link.amount ? amount : '0'}
+      asset={link.asset}
+      note={link.title}
+      closed={!link.active}
     >
       {link.active ? (
         <form className="plink" onSubmit={go}>
@@ -148,6 +163,6 @@ export function PayLink({ slug, first }: { slug: string; first: PublicLink | nul
           {link.business.name} isn’t taking payments here any more. Ask them for a new link.
         </p>
       )}
-    </PaySheet>
+    </PayPage>
   )
 }

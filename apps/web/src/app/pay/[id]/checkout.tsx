@@ -5,10 +5,10 @@ import { Icon, Odometer } from '@swipe/ui'
 import Link from 'next/link'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AddMoney } from '@/components/add-money'
-import { CoinBurst } from '@/components/coin-burst'
+import { Foil, PaidStamp } from '@/components/card'
 import { CopyValue } from '@/components/copy'
 import { Check, External, Wallet as WalletIcon } from '@/components/icons'
-import { PayHead, PayLoading, PayNotice, PaySheet } from '@/components/pay-sheet'
+import { PayLoading, PayNotice, PayPage } from '@/components/pay-sheet'
 import { Qr } from '@/components/qr'
 import { SwipeToPay } from '@/components/swipe'
 import { api, type CheckoutView, type NairaPayment, SwipeApiError } from '@/lib/api'
@@ -29,11 +29,14 @@ export function Checkout({
   id,
   askedBy,
   first = null,
+  overApp = false,
 }: {
   id: string
   askedBy?: AskedBy
-  /** The payment as the server read it, so the page arrives in the business's colour. */
+  /** The payment as the server read it, so the page arrives already dressed. */
   first?: CheckoutView | null
+  /** Opened over someone's own site by swipe.js. */
+  overApp?: boolean
 }) {
   const [view, setView] = useState(first)
   const [missing, setMissing] = useState(false)
@@ -222,14 +225,16 @@ export function Checkout({
     }
   }
 
+  const ticket = !(overApp || host || view?.from_app)
+
   if (missing)
     return (
-      <PayNotice title="This charge isn’t available">
+      <PayNotice ticket={ticket} title="This charge isn’t available">
         The link may be incomplete. Ask the business to show the code again.
       </PayNotice>
     )
 
-  if (!view) return <PayLoading />
+  if (!view) return <PayLoading ticket={ticket} />
 
   const amount = dollars(view.amount)
   const paid = view.status === 'paid'
@@ -248,29 +253,65 @@ export function Checkout({
     ) : null
 
   return (
-    <PaySheet
-      look={view.appearance ?? null}
+    <PayPage
+      ticket={ticket}
+      look={view.appearance}
       // Mid-payment there is nowhere else to be.
       leave={phase === 'busy' ? null : leave}
-      head={
-        <PayHead
-          verb={paid ? 'Paid to ' : closed ? '' : 'Pay '}
-          business={view.business.name}
-          amount={view.amount}
-          asset={view.asset}
-          note={view.description}
-        />
+      verb={paid ? 'Paid to ' : closed ? '' : 'Pay '}
+      business={view.business.name}
+      amount={view.amount}
+      asset={view.asset}
+      note={view.description}
+      invoiceId={view.invoice_id}
+      paid={paid}
+      closed={closed}
+      before={
+        askedBy && !paid ? (
+          <aside className="pay-asked" aria-label="Who asked">
+            <span className="pay-asked-who">{askedBy.name} asked you to pay this</span>
+            {askedBy.note ? <q>{askedBy.note}</q> : null}
+          </aside>
+        ) : null
+      }
+      after={
+        <>
+          {view.invoice ? <InvoiceDetails invoice={view.invoice} asset={view.asset} /> : null}
+          {!paid && !closed && !askedBy && !host ? <AskSomeone id={view.id} /> : null}
+          {paid && host && !askedBy ? (
+            <button type="button" className="btn btn-primary" onClick={() => window.close()}>
+              Back to {view.business.name}
+            </button>
+          ) : paid && goTo ? (
+            <a className="btn btn-primary" href={goTo}>
+              Back to {view.business.name}
+            </a>
+          ) : null}
+          {paid && hasWallet && !host && !goTo ? (
+            <Link className="pay-balance pay-left" href="/wallet?do=withdraw">
+              <span>
+                {balance !== null ? 'Left in your account' : 'Your account'}
+                <small>Move your money</small>
+              </span>
+              {balance !== null ? (
+                <strong>
+                  $<Odometer value={dollars(balance)} settled />
+                </strong>
+              ) : null}
+              <Icon name="chevron" size={16} />
+            </Link>
+          ) : null}
+          {paid && ticket ? (
+            <p className="pay-said">
+              {`${sign(view.asset)}${amount}`}
+              {view.description ? ` for ${view.description}` : ''}. You can close this page.
+            </p>
+          ) : null}
+        </>
       }
     >
-      <CoinBurst paid={paid} from=".pay-sheet-in" />
-      {askedBy && !paid ? (
-        <aside className="pay-asked" aria-label="Who asked">
-          <span className="pay-asked-who">{askedBy.name} asked you to pay this</span>
-          {askedBy.note ? <q>{askedBy.note}</q> : null}
-        </aside>
-      ) : null}
       {paid ? (
-        <Receipt view={view} />
+        <Receipt view={view} ticket={ticket} />
       ) : closed ? (
         <p className="pay-closed">
           This charge has closed. Nothing was taken. Ask {view.business.name} to start a new one.
@@ -409,37 +450,12 @@ export function Checkout({
           )}
         </>
       )}
-      {view.invoice ? <InvoiceDetails invoice={view.invoice} asset={view.asset} /> : null}
-      {!paid && !closed && !askedBy && !host ? <AskSomeone id={view.id} /> : null}
-      {paid && host && !askedBy ? (
-        <button type="button" className="btn btn-primary" onClick={() => window.close()}>
-          Back to {view.business.name}
-        </button>
-      ) : paid && goTo ? (
-        <a className="btn btn-primary" href={goTo}>
-          Back to {view.business.name}
-        </a>
-      ) : null}
-      {paid && hasWallet && !host && !goTo ? (
-        <Link className="pay-balance pay-left" href="/wallet?do=withdraw">
-          <span>
-            {balance !== null ? 'Left in your account' : 'Your account'}
-            <small>Move your money</small>
-          </span>
-          {balance !== null ? (
-            <strong>
-              $<Odometer value={dollars(balance)} settled />
-            </strong>
-          ) : null}
-          <Icon name="chevron" size={16} />
-        </Link>
-      ) : null}
-    </PaySheet>
+    </PayPage>
   )
 }
 
 /** Paid, when, and where to check it for themselves. */
-function Receipt({ view }: { view: CheckoutView }) {
+function Receipt({ view, ticket }: { view: CheckoutView; ticket: boolean }) {
   // In the reader's own time zone, which only their browser knows.
   const [when, setWhen] = useState<string | null>(null)
   useEffect(() => {
@@ -447,23 +463,32 @@ function Receipt({ view }: { view: CheckoutView }) {
     const at = new Date(view.paid_at)
     setWhen(at.toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }))
   }, [view.paid_at])
+  const details = (
+    <>
+      {when}
+      {view.paid_tx ? (
+        <>
+          {' · '}
+          <a href={txUrl(view.paid_tx)} target="_blank" rel="noreferrer">
+            Proof <External size={14} />
+          </a>
+        </>
+      ) : null}
+    </>
+  )
+  if (ticket)
+    return (
+      <Foil scraped label="">
+        <PaidStamp>{details}</PaidStamp>
+      </Foil>
+    )
   return (
     <div className="pay-paid" role="status">
       <span className="pay-tick" aria-hidden="true">
         <Check size={34} />
       </span>
       <h2>Paid</h2>
-      <p>
-        {when}
-        {view.paid_tx ? (
-          <>
-            {' · '}
-            <a href={txUrl(view.paid_tx)} target="_blank" rel="noreferrer">
-              Proof <External size={14} />
-            </a>
-          </>
-        ) : null}
-      </p>
+      <p>{details}</p>
     </div>
   )
 }

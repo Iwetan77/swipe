@@ -8,7 +8,7 @@ import { Checkout } from './checkout'
 
 type Props = {
   params: Promise<{ id: string }>
-  searchParams: Promise<{ network?: string }>
+  searchParams: Promise<{ network?: string; from?: string }>
 }
 
 /** Read on the server, so the page arrives with the price and the app's look already on it. */
@@ -37,13 +37,14 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
 
 export default async function PayPage({ params, searchParams }: Props) {
   const { id } = await params
-  const first = await read(id, (await searchParams).network)
+  const { network, from } = await searchParams
+  const first = await read(id, network)
   const theme = first?.appearance?.theme
   return (
     <>
       {/* biome-ignore lint/security/noDangerouslySetInnerHtml: one of two fixed lines, never input */}
       {theme ? <script dangerouslySetInnerHTML={{ __html: wearScript(theme) }} /> : null}
-      <Checkout id={id} first={first} />
+      <Checkout id={id} first={first} overApp={from === 'app'} />
     </>
   )
 }

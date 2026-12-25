@@ -28,13 +28,14 @@ export function PayForSomeone({ link }: { link: string }) {
 
   if (missing)
     return (
-      <PayNotice title="This link doesn’t work">
+      <PayNotice ticket title="This link doesn’t work">
         It may be incomplete. Ask whoever sent it for a new one.
       </PayNotice>
     )
-  if (!view) return <PayLoading />
+  if (!view) return <PayLoading ticket />
   return (
     <PayNotice
+      ticket
       title={view.status === 'expired' ? 'This link has expired' : 'This payment has closed'}
     >
       {view.status === 'expired'

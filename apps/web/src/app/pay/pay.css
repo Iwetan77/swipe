@@ -1,9 +1,120 @@
 /*
- * Where customers pay. It opens from other people's apps, so it wears their colour, corners and
- * light or dark when they ask for it: the name and the price on top, one plain sheet below with
- * the way to pay. The stickers, outlines and coins of Swipe's own app stay in the app, so the
- * shared controls are redrawn flat here by swapping their tokens.
+ * Where customers pay, dressed for whoever sent them. A shop that charges with Swipe hands over
+ * Swipe's ticket (.pay-ticket). Someone's own app gets a plain sheet (.pay) that wears its colour,
+ * corners and light or dark: Swipe's stickers, outlines and coins stay out of it, so the shared
+ * controls are redrawn flat by swapping their tokens. The steps of paying are the same in both.
  */
+
+.pay-ticket {
+  /* What separates and rounds the parts both pages share. */
+  --line: 2px;
+  --rule: 2px dashed var(--hair);
+  --round: 14px;
+
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 16px;
+  width: min(100%, 460px);
+  margin: 0 auto;
+  padding: max(16px, env(safe-area-inset-top)) 16px max(28px, env(safe-area-inset-bottom));
+}
+
+.pay-ticket-top {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.payee {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.payee h1 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--ink-2);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.payee h1 span {
+  color: var(--ink);
+  font-weight: 800;
+}
+
+.pay-said {
+  color: var(--ink-2);
+  text-align: center;
+  text-wrap: balance;
+}
+
+.pay-foot {
+  color: var(--ink-2);
+  font-size: 14px;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.pay-home {
+  justify-self: center;
+}
+
+.rcard-skeleton {
+  height: 420px;
+  background:
+    linear-gradient(var(--tang), var(--tang)) 0 0 / 100% 210px no-repeat,
+    var(--white);
+  opacity: 0.5;
+}
+
+.pay-ticket .pay-notice {
+  padding: 28px 22px;
+  border: var(--outline);
+  border-radius: var(--radius-card);
+  background: var(--white);
+  box-shadow: var(--lip);
+}
+
+.pay-ticket .pay-asked {
+  border: 2.5px solid var(--edge);
+  background: var(--gold-soft);
+  box-shadow: var(--lip-sm);
+}
+
+/* Under the ticket, not on it: words to tap, in the middle. */
+.pay-ticket .pay-ask-open {
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 16px;
+  border: 0;
+}
+
+.pay-ticket .pay-ask-open > span {
+  margin: 0;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-decoration-color: var(--tang);
+  text-underline-offset: 4px;
+}
+
+.pay-ticket .pay-ask-open > svg:last-child {
+  display: none;
+}
+
+/* What's left is a sticker of its own. */
+.pay-ticket .pay-left {
+  border: var(--outline);
+  border-radius: var(--radius);
+  background: var(--white);
+  box-shadow: var(--lip);
+}
 
 .pay {
   --act: var(--act-day);
@@ -11,6 +122,8 @@
   --display: var(--sans);
   --edge: color-mix(in srgb, var(--ink) 24%, transparent);
   --hair: color-mix(in srgb, var(--ink) 13%, transparent);
+  --line: 1px;
+  --rule: 1px solid var(--hair);
   --outline: 1px solid var(--edge);
   --lip: none;
   --lip-sm: none;
@@ -412,7 +525,7 @@
 
 .pay-wallet {
   padding-top: 6px;
-  border-top: 1px solid var(--hair);
+  border-top: var(--rule);
 }
 
 .pay-row {
@@ -423,7 +536,7 @@
   min-height: 64px;
   padding: 8px 0 0;
   border: 0;
-  border-top: 1px solid var(--hair);
+  border-top: var(--rule);
   background: none;
   color: var(--ink);
   font: inherit;
@@ -520,7 +633,7 @@
 }
 
 .pay-invoice {
-  border: 1px solid var(--hair);
+  border: var(--line) solid var(--hair);
   border-radius: var(--radius);
   background: var(--white);
 }
@@ -566,7 +679,7 @@
   justify-content: space-between;
   gap: 12px;
   padding: 10px 0;
-  border-top: 1px solid var(--hair);
+  border-top: var(--rule);
 }
 
 .pay-invoice-memo {
@@ -582,7 +695,7 @@
   min-height: 56px;
   padding: 8px 0 0;
   border: 0;
-  border-top: 1px solid var(--hair);
+  border-top: var(--rule);
   background: none;
   color: var(--ink);
   font: inherit;
@@ -650,7 +763,7 @@
   justify-content: space-between;
   gap: 2px 12px;
   padding-top: 12px;
-  border-top: 1px solid var(--hair);
+  border-top: var(--rule);
   font-weight: 700;
 }
 
@@ -712,7 +825,7 @@
   justify-content: space-between;
   gap: 12px;
   padding: 10px 14px;
-  border: 1px solid var(--hair);
+  border: var(--line) solid var(--hair);
   border-radius: var(--round);
   color: var(--ink-2);
   font-weight: 600;

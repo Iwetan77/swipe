@@ -8,7 +8,7 @@ import { PayLink } from './pay-link'
 
 type Props = {
   params: Promise<{ slug: string }>
-  searchParams: Promise<{ network?: string }>
+  searchParams: Promise<{ network?: string; from?: string }>
 }
 
 /** The link, read on the server so a chat app's preview names the business and the price. */
@@ -43,5 +43,6 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
 
 export default async function Page({ params, searchParams }: Props) {
   const { slug } = await params
-  return <PayLink slug={slug} first={await read(slug, (await searchParams).network)} />
+  const { network, from } = await searchParams
+  return <PayLink slug={slug} first={await read(slug, network)} overApp={from === 'app'} />
 }
