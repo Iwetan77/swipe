@@ -114,6 +114,10 @@ test('an app and a payment link take payments', async ({ browser }) => {
   // It opens in the shop's own green and corners, as the shop's code asks.
   await expect(first.locator('.pay')).toHaveCSS('background-color', 'rgb(31, 90, 67)')
   await expect(first.locator('.swipe-thumb')).toHaveCSS('border-radius', '10px')
+  // So does the box Swipe shows over the shop's page meanwhile.
+  const show = page.getByRole('button', { name: 'Show the window' })
+  await expect(show).toHaveCSS('background-color', 'rgb(31, 90, 67)')
+  await expect(show).toHaveCSS('border-radius', '10px')
   // The shop asked for light, so someone who keeps Swipe dark sees it light, and stays dark after.
   const night = await browser.newContext(PHONE)
   await night.addInitScript(() => localStorage.setItem('swipe.look', 'dark'))

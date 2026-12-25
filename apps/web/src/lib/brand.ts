@@ -45,3 +45,16 @@ export function brandStyle({ color = SWIPE_COLOUR, radius = 12 }: Appearance) {
     '--round': `${radius}px`,
   } as CSSProperties
 }
+
+/** The same look for the box swipe.js shows over the app's own page. */
+export function boxLook(look: Appearance) {
+  const s = brandStyle(look) as Record<string, string>
+  const dark = look.theme === 'dark'
+  return {
+    sheet: dark ? NIGHT : '#ffffff',
+    words: dark ? '#fff3e2' : INK,
+    act: s[dark ? '--act-night' : '--act-day'],
+    'on-act': s[dark ? '--on-act-night' : '--on-act-day'],
+    round: s['--round'],
+  }
+}

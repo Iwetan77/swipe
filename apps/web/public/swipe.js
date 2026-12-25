@@ -58,8 +58,8 @@
   }
 
   /**
-   * Covers your page while checkout is open. Plain black on white in your page's own font, so it
-   * sits well on any site. In a shadow root, so neither side's styles leak.
+   * Covers your page while checkout is open. In your page's own font and the `appearance` you gave the
+   * payment, or plain black on white. In a shadow root, so neither side's styles leak.
    */
   function cover(onShow, onCancel) {
     const host = document.createElement('div')
@@ -67,17 +67,19 @@
     const sheet = new CSSStyleSheet()
     sheet.replaceSync(`
       dialog { box-sizing: border-box; width: min(340px, calc(100vw - 32px)); padding: 24px;
-        border: 0; border-radius: 16px; background: #fff; color: #1a1a1a;
+        border: 0; border-radius: calc(var(--round, 10px) * 1.6);
+        background: var(--sheet, #fff); color: var(--words, #1a1a1a);
         box-shadow: 0 16px 48px rgb(0 0 0 / .28); font-size: 16px; font-weight: 500;
         line-height: 1.4; text-align: center }
       dialog::backdrop { background: rgb(22 18 14 / .55) }
       h2 { margin: 0 0 6px; font-size: 21px; line-height: 1.15; letter-spacing: -.02em }
-      p { margin: 0 0 18px; color: #595959 }
-      button { box-sizing: border-box; width: 100%; min-height: 48px; border-radius: 10px;
+      p { margin: 0 0 18px; opacity: .74 }
+      button { box-sizing: border-box; width: 100%; min-height: 48px; border-radius: var(--round, 10px);
         font: inherit; font-weight: 650; cursor: pointer }
-      button:focus-visible { outline: 3px solid #1a1a1a; outline-offset: 2px }
-      .show { border: 0; background: #1a1a1a; color: #fff }
-      .stop { margin-top: 6px; border: 0; background: none; color: #595959 }
+      button:focus-visible { outline: 3px solid var(--words, #1a1a1a); outline-offset: 2px }
+      .show { border: 0; background: var(--act, #1a1a1a); color: var(--on-act, #fff);
+        transition: background-color .2s }
+      .stop { margin-top: 6px; border: 0; background: none; color: inherit; opacity: .74 }
     `)
     root.adoptedStyleSheets = [sheet]
     const dialog = document.createElement('dialog')
@@ -104,9 +106,14 @@
     root.append(dialog)
     document.body.append(host)
     dialog.showModal()
-    return () => {
-      dialog.close()
-      host.remove()
+    return {
+      wear(look) {
+        for (const [k, v] of Object.entries(look)) dialog.style.setProperty(`--${k}`, v)
+      },
+      uncover() {
+        dialog.close()
+        host.remove()
+      },
     }
   }
 
@@ -150,7 +157,7 @@
         let id = /^\/pay\/([^/]+)/.exec(url.pathname)?.[1] ?? null
         let successUrl = null
         let paid = false
-        const uncover = cover(
+        const { wear, uncover } = cover(
           () => win.focus(),
           () => win.close(),
         )
@@ -159,6 +166,7 @@
           if (e.origin !== HOME || e.source !== win) return
           if (e.data?.type !== 'swipe:open' && e.data?.type !== 'swipe:paid') return
           id = e.data.payment_intent
+          if (e.data.look) wear(e.data.look)
           if (e.data.type !== 'swipe:paid') return
           paid = true
           successUrl = e.data.success_url

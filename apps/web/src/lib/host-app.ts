@@ -1,4 +1,5 @@
 import type { CheckoutView } from './api'
+import { boxLook } from './brand'
 
 /*
  * When a business's app opens Swipe with public/swipe.js, checkout runs in a small window of its
@@ -27,6 +28,8 @@ export function tellHost(view: CheckoutView) {
       type: view.status === 'paid' ? 'swipe:paid' : 'swipe:open',
       payment_intent: view.id,
       success_url: view.success_url,
+      // So the box over the app's page matches the checkout beside it.
+      look: view.appearance ? boxLook(view.appearance) : null,
     },
     '*',
   )
