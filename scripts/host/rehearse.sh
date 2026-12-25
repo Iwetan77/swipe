@@ -3,6 +3,8 @@
 # host's own start script against a throwaway S3 server, then:
 #
 #   - cuts the power (SIGKILL), wipes the disk, starts again: the business is still there;
+#   - leaves it alone: it must not keep adding files to the bucket;
+#   - puts the copy where the first version kept it, starts again: it is brought over;
 #   - changes something and stops it politely (SIGTERM) at once, wipes the disk, starts again:
 #     the last change is there too;
 #   - starts with an empty disk and a bucket it can't reach: it must refuse to run.
@@ -84,6 +86,23 @@ start
 up
 business | grep -q '"name":"Ada"' || fail "the business did not survive a power cut"
 say "power cut and wiped disk: the business is still there"
+
+# Every file in the bucket is fetched again to be merged, and a free plan counts those.
+files() { find "$dir/s3/swipe/swipe-api-2" -name '*.ltx' | wc -l; }
+sleep 10
+before="$(files)"
+sleep 20
+added="$(($(files) - before))"
+[ "$added" -le 2 ] || fail "with nothing going on, it added $added files to the bucket in 20 seconds"
+say "with nothing going on, it leaves the bucket alone"
+
+stop_group "$api" KILL
+wipe
+mv "$dir/s3/swipe/swipe-api-2" "$dir/s3/swipe/swipe-api"
+start
+up
+business | grep -q '"name":"Ada"' || fail "the business was not brought over from the first folder"
+say "a copy in the first folder is brought over to the new one"
 
 business -X PATCH -H 'content-type: application/json' -d '{"name":"Ada Bakery"}' > /dev/null
 kill -TERM "$api"
