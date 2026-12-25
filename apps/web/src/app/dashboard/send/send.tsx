@@ -4,10 +4,10 @@ import { Icon } from '@swipe/ui'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useState } from 'react'
+import { Balance } from '@/components/balance'
 import { PageHead, useShopBusiness } from '@/components/shell'
 import { Withdraw } from '@/components/withdraw'
 import { api } from '@/lib/api'
-import { dollars } from '@/lib/format'
 import { connectAccount, holdsAccount } from '@/lib/wallet'
 
 /** The shop's takings on their way out, to one place. Many people at once is a payout. */
@@ -31,14 +31,8 @@ export function ShopSend() {
       <Link href="/dashboard" className="backlink">
         <Icon name="back" size={16} /> Today
       </Link>
-      <PageHead
-        title="Move money out"
-        sub={
-          balance === null
-            ? 'To your bank, a crypto wallet or a person'
-            : `$${dollars(balance)} in your account`
-        }
-      />
+      <PageHead title="Move money out" />
+      <Balance amount={balance} />
       <section className="panel" aria-label="Move money out">
         {here === false ? (
           <p>

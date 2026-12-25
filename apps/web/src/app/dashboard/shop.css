@@ -269,8 +269,17 @@
   gap: 12px;
 }
 
-.shop-add .panel {
+.shop-add .panel,
+.shop-balance {
   max-width: 520px;
+}
+
+.shop-balance {
+  margin-bottom: 26px;
+}
+
+.shop-balance .rcard-loading {
+  min-height: 176px;
 }
 
 .shop-send-also {

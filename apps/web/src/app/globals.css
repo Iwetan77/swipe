@@ -541,6 +541,15 @@ textarea {
   font-weight: 700;
 }
 
+/* Nothing below the face: it rounds off the card itself. */
+.rcard-face:last-child {
+  border-radius: calc(var(--radius-card) - 3px);
+}
+
+.rcard-meta:empty {
+  display: none;
+}
+
 .rcard-meta {
   position: relative;
   z-index: 1;
