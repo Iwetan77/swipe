@@ -5,6 +5,7 @@ import type {
   CctpSource,
   Credited,
   KeyRule,
+  OnChainInvoice,
   OwnerAction,
   PayoutLine,
   PayoutLineResult,
@@ -24,6 +25,8 @@ export interface ChainPort {
     invoice: { id: bigint; token: string; amount: bigint; expiresAt: bigint },
   ): Promise<{ hash: string }>
   cancelInvoice(business: ScopedBusiness, id: bigint): Promise<{ hash: string }>
+  /** An invoice as the registry has it; null if it has none by that number. */
+  readInvoice(merchant: string, id: bigint): Promise<OnChainInvoice | null>
   /** Prove the business added our invoicing key: a signed dry run must pass. */
   checkInvoicingKey(business: ScopedBusiness): Promise<boolean>
   /** Build `pay` for a payer and return the unsigned auth entries to sign. */
@@ -36,6 +39,12 @@ export interface ChainPort {
     func: xdr.HostFunction,
     auth: xdr.SorobanAuthorizationEntry[],
   ): Promise<{ hash: string; route: string; ledger?: number }>
+  /** The transaction that carried exactly this signed send since `since`; null if none did. */
+  findSend(
+    func: xdr.HostFunction,
+    auth: xdr.SorobanAuthorizationEntry[],
+    since: number,
+  ): Promise<string | null>
   /** Where a transaction stands on the chain. */
   txState(hash: string): Promise<'success' | 'failed' | 'unknown'>
   /** Pay an open invoice from Swipe's own balance. Safe to repeat: it can be paid only once. */

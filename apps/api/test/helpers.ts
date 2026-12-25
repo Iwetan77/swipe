@@ -15,6 +15,7 @@ export function fakeChain(overrides: Partial<ChainPort> = {}) {
   const chain: ChainPort = {
     createInvoice: recorded('createInvoice', { hash: 'h-create' }),
     cancelInvoice: recorded('cancelInvoice', { hash: 'h-cancel' }),
+    readInvoice: async () => null,
     checkInvoicingKey: async () => true,
     preparePay: async () => ({ func: 'AAAA', auth: [], latestLedger: 1 }),
     submitSponsored: recorded('submitSponsored', { hash: 'h-pay', route: 'test', ledger: 7 }),
@@ -25,6 +26,7 @@ export function fakeChain(overrides: Partial<ChainPort> = {}) {
     usdcOf: async () => 25_000_000n,
     contractWasm: async () => null,
     txState: async () => 'unknown',
+    findSend: async () => null,
     sendTestDollars: recorded('sendTestDollars', { hash: 'h-faucet' }),
     readSpendKey: async () => null,
     readKeyRule: async () => null,

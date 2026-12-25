@@ -1,17 +1,19 @@
 import { ChannelsClient } from '@openzeppelin/relayer-plugin-channels'
 import {
   Account,
+  Address,
   FeeBumpTransaction,
   type Keypair,
   Operation,
   rpc,
   type Transaction,
   TransactionBuilder,
-  type xdr,
+  xdr,
 } from '@stellar/stellar-sdk'
 import { entryAddress } from './kit.js'
 import { network } from './network.js'
 import { server } from './rpc.js'
+import { accountOf } from './send.js'
 import { inTurn, leastBusy, signFor } from './turns.js'
 
 export { server }
@@ -92,14 +94,75 @@ export async function submitSponsored(
 /** What a refusal says when the same approval got there first, in the simulation or in the ledger. */
 const USED = /Error\(Auth, ExistingValue\)|^failed on chain/
 
+/** Whether a transaction is this call with these very signatures. Each signature works only once. */
+function carries(
+  envelope: xdr.TransactionEnvelope,
+  func: xdr.HostFunction,
+  auth: xdr.SorobanAuthorizationEntry[],
+): boolean {
+  const sent = TransactionBuilder.fromXdr(envelope.toXdr('base64'), network.passphrase)
+  const [op] = (sent instanceof FeeBumpTransaction ? sent.innerTransaction : sent).operations
+  if (op?.type !== 'invokeHostFunction' || op.func.toXdr('base64') !== func.toXdr('base64'))
+    return false
+  const carried = new Set((op.auth ?? []).map((a) => a.toXdr('base64')))
+  return auth.length > 0 && auth.every((a) => carried.has(a.toXdr('base64')))
+}
+
+/**
+ * The transaction that carried exactly this signed transfer since `since`, for when its answer was
+ * lost. Null means none did, up to the latest ledger. It looks only at transfers between the two
+ * accounts, so it stays exact however busy the network is.
+ */
+export async function findSend(
+  func: xdr.HostFunction,
+  auth: xdr.SorobanAuthorizationEntry[],
+  since: number,
+): Promise<string | null> {
+  if (func.type !== 'hostFunctionTypeInvokeContract') throw new Error('not a transfer')
+  const { contractAddress, args } = func.invokeContract
+  const [from, to] = args.slice(0, 2).map((a) => accountOf(Address.fromScVal(a).toString()))
+  if (!from || !to) throw new Error('not a transfer')
+  const topic = (a: string) => new Address(a).toScVal().toXdr('base64')
+  const filters: rpc.Api.EventFilter[] = [
+    {
+      type: 'contract',
+      contractIds: [Address.fromScAddress(contractAddress).toString()],
+      topics: [[xdr.ScVal.scvSymbol('transfer').toXdr('base64'), topic(from), topic(to), '**']],
+    },
+  ]
+  const [latest, health] = await Promise.all([server().getLatestLedger(), server().getHealth()])
+  const back = Math.ceil((Date.now() - since) / 4000) + 10
+  const startLedger = latest.sequence - back
+  if (startLedger < health.oldestLedger) throw new Error('too long ago to look up')
+  const looked = new Set<string>()
+  let cursor: string | undefined
+  for (let page = 0; page < 40; page++) {
+    const got: rpc.Api.GetEventsResponse = await server().getEvents(
+      cursor ? { filters, cursor, limit: 100 } : { filters, startLedger, limit: 100 },
+    )
+    for (const e of got.events) {
+      if (looked.has(e.txHash)) continue
+      looked.add(e.txHash)
+      const tx = await server().getTransaction(e.txHash)
+      if (tx.status === 'SUCCESS' && carries(tx.envelopeXdr, func, auth)) return e.txHash
+    }
+    // A full page may have more behind it, and one answer covers only so many ledgers.
+    if (got.events.length < 100 && ledgerOf(got.cursor) >= latest.sequence) return null
+    if (!got.cursor || got.cursor === cursor) return null
+    cursor = got.cursor
+  }
+  throw new Error('too many transfers to look through')
+}
+
+/** The ledger an event cursor has read up to: its first part is the ledger, 32 bits up. */
+const ledgerOf = (cursor: string) => Number(BigInt(cursor.split('-')[0] ?? '0') >> 32n)
+
 /** The transaction that carried exactly this signed call since `started`, if one succeeded. */
 async function landed(
   func: xdr.HostFunction,
   auth: xdr.SorobanAuthorizationEntry[],
   started: number,
 ): Promise<Submitted | null> {
-  const call = func.toXdr('base64')
-  const signed = auth.map((a) => a.toXdr('base64'))
   // Ledgers close about every five seconds. Start a little early rather than miss it.
   const back = Math.ceil((Date.now() - started) / 4000) + 4
   const startLedger = (await server().getLatestLedger()).sequence - back
@@ -110,11 +173,7 @@ async function landed(
     )
     for (const t of got.transactions) {
       if (t.status !== 'SUCCESS') continue
-      const sent = TransactionBuilder.fromXdr(t.envelopeXdr.toXdr('base64'), network.passphrase)
-      const [op] = (sent instanceof FeeBumpTransaction ? sent.innerTransaction : sent).operations
-      if (op?.type !== 'invokeHostFunction' || op.func.toXdr('base64') !== call) continue
-      const carried = new Set((op.auth ?? []).map((a) => a.toXdr('base64')))
-      if (signed.length > 0 && signed.every((a) => carried.has(a)))
+      if (carries(t.envelopeXdr, func, auth))
         return { hash: t.txHash, route: 'channels', ledger: t.ledger }
     }
     if (got.transactions.length < 200) return null

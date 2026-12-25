@@ -243,14 +243,18 @@ export async function cancelIntent(deps: Deps, businessId: string, id: string): 
         BigInt(row.invoiceId),
       )
     } catch (err) {
-      // NotOpen: the invoice was paid (or closed) on-chain a moment ago; the watcher settles it.
-      if (err instanceof ChainRejected)
+      if (!(err instanceof ChainRejected)) throw err
+      const now = await deps.chain.readInvoice(b.account, BigInt(row.invoiceId)).catch(() => null)
+      // Paid a moment ago; the watcher settles it.
+      if (now?.status === 'Paid')
         throw new ApiError(
           409,
           'not_open',
           'This payment just went through; it can’t be cancelled.',
         )
-      throw err
+      // An earlier cancel whose answer was lost has already done it.
+      if (now?.status !== 'Cancelled')
+        throw new ApiError(409, 'not_canceled', 'That didn’t cancel. It’s still open; try again.')
     }
   }
 
@@ -416,19 +420,23 @@ export function registerOnChain(deps: Deps, business: Business, row: IntentRow):
 
 async function register(deps: Deps, business: Business, row: IntentRow): Promise<boolean> {
   if (business.invoicingRuleId === null) return false
-  await deps.chain.createInvoice(
-    {
-      account: business.account,
-      ruleId: business.invoicingRuleId,
-      secret: business.invoicingSecret,
-    },
-    {
-      id: BigInt(row.invoiceId),
-      token: row.token,
-      amount: BigInt(row.amount),
-      expiresAt: BigInt(Math.floor(row.expiresAt / 1000)),
-    },
-  )
+  const id = BigInt(row.invoiceId)
+  const amount = BigInt(row.amount)
+  try {
+    await deps.chain.createInvoice(
+      {
+        account: business.account,
+        ruleId: business.invoicingRuleId,
+        secret: business.invoicingSecret,
+      },
+      { id, token: row.token, amount, expiresAt: BigInt(Math.floor(row.expiresAt / 1000)) },
+    )
+  } catch (err) {
+    if (!(err instanceof ChainRejected)) throw err
+    // An earlier try may have landed though its answer was lost. The same invoice is the one.
+    const there = await deps.chain.readInvoice(business.account, id).catch(() => null)
+    if (there?.token !== row.token || there.amount !== amount) throw err
+  }
   await deps.db.update(paymentIntents).set({ onChain: true }).where(eq(paymentIntents.id, row.id))
   return true
 }

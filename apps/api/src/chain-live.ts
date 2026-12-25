@@ -13,6 +13,7 @@ import {
   evmHead,
   fetchAttestation,
   findPayout,
+  findSend,
   isAllFrozen,
   isMainnet,
   latestLedger,
@@ -21,6 +22,7 @@ import {
   preparePay,
   preparePayout,
   prepareSend,
+  readInvoice,
   readKeyRule,
   readPayoutResults,
   readSpendKey,
@@ -41,6 +43,7 @@ import { sponsorKeypair } from './config.js'
 export const liveChain: ChainPort = {
   contractWasm,
   txState,
+  findSend,
   sendTestDollars: (to, units) => sendTestDollars(sponsorKeypair(), to, units),
 
   async settleInvoice(terms) {
@@ -78,6 +81,15 @@ export const liveChain: ChainPort = {
     ),
 
   cancelInvoice: (business, id) => cancelInvoiceScoped(business, id, sponsorKeypair()),
+
+  async readInvoice(merchant, id) {
+    try {
+      return await readInvoice(merchant, id, sponsorKeypair().publicKey())
+    } catch (err) {
+      if (err instanceof ChainRejected && err.message === 'NotFound') return null
+      throw err
+    }
+  },
 
   async checkInvoicingKey(business) {
     // Sign a `create` for an id nobody will use, and ask the chain whether it would accept it.

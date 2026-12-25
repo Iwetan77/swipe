@@ -1,4 +1,4 @@
-import { ChainRejected } from '@swipe/chain'
+import { ChainRejected, type OnChainInvoice } from '@swipe/chain'
 import { eq } from 'drizzle-orm'
 import { describe, expect, it } from 'vitest'
 import { createApp } from '../src/app.js'
@@ -8,6 +8,14 @@ import { ACCOUNT, fakeChain, testDeps } from './helpers.js'
 
 // 2027-01-15 10:00 UTC, which is 11:00 in Lagos.
 const NOW = Date.UTC(2027, 0, 15, 10, 0)
+
+const PAID: OnChainInvoice = {
+  token: 'C',
+  amount: 30_000_000n,
+  expiresAt: 0n,
+  status: 'Paid',
+  payer: ACCOUNT,
+}
 
 async function setup(overrides: Partial<ChainPort> = {}) {
   const { chain, calls } = fakeChain(overrides)
@@ -87,15 +95,33 @@ describe('cancel', () => {
     expect(calls.filter((c) => c.fn === 'cancelInvoice')).toHaveLength(1)
   })
 
+  it('closes a charge the chain had already cancelled', async () => {
+    const { call, charge } = await setup({
+      cancelInvoice: async () => {
+        throw new ChainRejected('invoice registry refused: NotOpen')
+      },
+      readInvoice: async () => ({ ...PAID, status: 'Cancelled' }),
+    })
+    const res = await call(`/v1/payment_intents/${await charge('3.00')}/cancel`, { method: 'POST' })
+    expect(((await res.json()) as { status: string }).status).toBe('canceled')
+  })
+
   it('refuses when the chain says the invoice is no longer open', async () => {
+    const inv: OnChainInvoice = { ...PAID }
     const { call, charge, deps } = await setup({
       cancelInvoice: async () => {
         throw new ChainRejected('invoice registry refused: NotOpen')
       },
+      readInvoice: async () => inv,
     })
     const id = await charge('3.00')
-    const res = await call(`/v1/payment_intents/${id}/cancel`, { method: 'POST' })
+    const cancel = () => call(`/v1/payment_intents/${id}/cancel`, { method: 'POST' })
+    const res = await cancel()
     expect(res.status).toBe(409)
+    expect(JSON.stringify(await res.json())).toContain('just went through')
+    // Refused for some other reason: it is still open, and must not be called paid.
+    inv.status = 'Open'
+    expect(JSON.stringify(await (await cancel()).json())).toContain('still open')
     const [row] = await deps.db.select().from(paymentIntents).where(eq(paymentIntents.id, id))
     expect(row?.status).toBe('requires_payment')
   })
