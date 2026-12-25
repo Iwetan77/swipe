@@ -148,6 +148,33 @@ describe('adding money', () => {
     expect(batches[0]).toBe(batches[1])
   })
 
+  it('tries a refused credit again later, under a new number, and never calls it added', async () => {
+    const batches: bigint[] = []
+    let short = true
+    const s = setup({
+      chain: {
+        creditOnce: async (batch) => {
+          const seen = batches.includes(batch)
+          batches.push(batch)
+          // The first number ran and paid nobody; the contract remembers that.
+          if (seen) return { credited: false, hash: null }
+          return short ? { credited: false, hash: 'h-refused' } : { credited: true, hash: 'h-paid' }
+        },
+      },
+    })
+    const t = await s.open()
+    await s.post(`/v1/topups/${t.id}/simulate`)
+    await s.worker.tick()
+    await s.worker.tick()
+    expect((await s.get(t.id)).status).toBe('crediting')
+    expect(batches).toHaveLength(1)
+    short = false
+    s.clock.now += 61_000
+    await s.worker.tick()
+    expect(await s.get(t.id)).toMatchObject({ status: 'credited', credit_tx: 'h-paid' })
+    expect(new Set(batches).size).toBe(2)
+  })
+
   it('credits what arrived, not what was expected', async () => {
     const says: { now: TopupState } = { now: { state: 'waiting' } }
     const s = setup({ crypto: service(says) })

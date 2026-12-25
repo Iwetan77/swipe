@@ -13,9 +13,19 @@ const LATE_MS = 24 * 60 * 60_000
 /** Nothing the service says changes these. */
 const FINAL: TopupRow['status'][] = ['crediting', 'credited', 'refunded']
 
-/** The payout contract's number for this top-up: the same one every time it is tried. */
-export const batchOf = (id: string) =>
-  createHash('sha256').update(`topup:${id}`).digest().readBigUInt64BE()
+/**
+ * The payout contract's number for one try at crediting this top-up. A number runs once, so a try
+ * whose answer was lost keeps its number, and only a try the token refused is followed by another.
+ */
+export const batchOf = (id: string, attempt = 0) =>
+  createHash('sha256')
+    .update(attempt === 0 ? `topup:${id}` : `topup:${id}:${attempt}`)
+    .digest()
+    .readBigUInt64BE()
+
+/** After a refused credit, how long until the next: a minute, then twice as long, up to an hour. */
+const REST_MS = 60_000
+const MOST_REST_MS = 60 * 60_000
 
 /** Record where the money is. `units` is what arrived, and is only given once it is final. */
 export async function applyTopup(
@@ -46,6 +56,8 @@ export function startTopupWorker(
 ) {
   const askEvery = opts.askEveryMs ?? 10_000
   const asked = new Map<string, number>()
+  /** Credits the token refused, and when to try each again. */
+  const resting = new Map<string, { until: number; next: number }>()
   let busy = false
 
   async function ask(row: TopupRow) {
@@ -79,11 +91,21 @@ export function startTopupWorker(
   }
 
   async function credit(row: TopupRow) {
-    const done = await deps.chain.creditOnce(batchOf(row.id), row.account, BigInt(row.units))
-    if (!done.credited)
-      // Left in "crediting" for a person to look at: its number is spent, so it can't be retried.
-      throw new Error(`credit refused in ${done.hash}; pay ${row.account} by hand`)
+    const rest = resting.get(row.id)
+    if (rest && deps.now() < rest.until) return
+    let done = null
+    for (let attempt = 0; !done?.credited; attempt++) {
+      done = await deps.chain.creditOnce(batchOf(row.id, attempt), row.account, BigInt(row.units))
+      // Refused just now, most likely because Swipe is short of dollars: nothing has moved.
+      if (!done.credited && done.hash) {
+        const wait = rest?.next ?? REST_MS
+        const next = Math.min(wait * 2, MOST_REST_MS)
+        resting.set(row.id, { until: deps.now() + wait, next })
+        throw new Error(`credit to ${row.account} refused in ${done.hash}; trying again later`)
+      }
+    }
     asked.delete(row.id)
+    resting.delete(row.id)
     await deps.db
       .update(topups)
       .set({ status: 'credited', creditTx: done.hash, updatedAt: deps.now() })
