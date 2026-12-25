@@ -225,7 +225,9 @@ export function Checkout({
     }
   }
 
-  const ticket = !(overApp || host || view?.from_app)
+  // A server from before `from_app` still sends what an app asked for.
+  const fromApp = view?.from_app ?? Boolean(view?.appearance || view?.cancel_url)
+  const ticket = !(overApp || host || fromApp)
 
   if (missing)
     return (

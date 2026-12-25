@@ -73,6 +73,13 @@ check(charge.checkout_url.startsWith(`${web}/pay/`), `a charge: ${charge.checkou
 const checkout = await fetch(charge.checkout_url)
 check(checkout.ok, 'its checkout opens')
 check((await checkout.text()).includes(`--brand:${look.color}`), 'it wears the look the app chose')
+const counter = await shop.paymentIntents.create(
+  { amount: '1', description: 'Live check, at the counter' },
+  { idempotencyKey: `counter-${Date.now()}` },
+)
+const ticket = await (await fetch(counter.checkout_url)).text()
+check(ticket.includes('class="pay-ticket"'), 'a charge made in Swipe opens as the ticket')
+await shop.paymentIntents.cancel(counter.id)
 
 const kit = passkeyKit(new VirtualPasskey())
 const customer = await createPasskeyAccount(kit, `payer-${Date.now()}`, sponsor)
