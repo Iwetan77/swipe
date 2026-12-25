@@ -242,6 +242,32 @@ test('an app and a payment link take payments', async ({ browser }) => {
   await balanceIs(kofi.locator('.pay-left'), '3.25')
   await fresh.close()
 
+  // ---- Someone with a coin and no account pays with it, leaving halfway to send it ----
+  const wallet = await browser.newContext(PHONE)
+  const efe = await wallet.newPage()
+  tell(efe, 'crypto')
+  await efe.goto(url as string)
+  await efe.getByLabel('Your name').fill('Efe')
+  await efe.getByRole('button', { name: 'Continue to pay $1.75' }).click()
+  await efe.getByRole('button', { name: 'Crypto', exact: true }).click()
+  await efe.getByLabel('Find a coin or a network').fill('sol solana')
+  await efe.getByRole('button', { name: /^SOL/ }).first().click()
+  await efe.screenshot({ path: `${SHOTS}/checkout-crypto-390.png`, fullPage: true })
+  await efe.getByRole('button', { name: 'Pay with SOL' }).click()
+  await expect(efe.getByText('Only SOL on Solana.')).toBeVisible({ timeout: 60_000 })
+  await efe.screenshot({ path: `${SHOTS}/checkout-crypto-send-390.png`, fullPage: true })
+  await efe.reload()
+  await efe.getByRole('button', { name: 'I’ve sent it' }).click({ timeout: 60_000 })
+  await expect(efe.getByText('SOL received')).toBeVisible()
+  // With coins on their way, this charge can't also be paid another way.
+  await expect(efe.getByRole('button', { name: 'Dollars', exact: true })).toBeDisabled()
+  await expect(efe.locator('.paid-word')).toBeVisible({ timeout: 120_000 })
+  await wallet.close()
+  // The shop got dollars, and can see what they were paid with.
+  await owner.goto('/dashboard/payments')
+  await owner.locator('.row').filter({ hasText: '$1.75' }).first().click()
+  await expect(owner.getByText(/^Paid with [\d.]+ SOL on Solana/)).toBeVisible()
+
   // ---- Off means off ----
   await owner.goto('/dashboard/links')
   await owner.locator('.link-row').click()
