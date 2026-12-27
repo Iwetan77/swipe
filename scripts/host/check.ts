@@ -4,9 +4,12 @@
  *   - the API is healthy, on testnet, and its watcher is following the chain;
  *   - the web app answers, reaches that API, and never says where it runs;
  *   - a new business charges $1 in a look of its own, a new customer gets test dollars and pays through the web app's
- *     own address, and the charge turns paid from the chain.
+ *     own address, and the charge turns paid from the chain;
+ *   - another customer pays with a coin (the practice side, where no real coins move), and the
+ *     business gets exact dollars;
+ *   - the business sends half of the first payment back, signed with its own passkey.
  *
- * It leaves that one business and payment behind. The passkeys are software ones, so it proves
+ * It leaves that one business and its payments behind. The passkeys are software ones, so it proves
  * everything but a real fingerprint: try that by hand, on a phone.
  */
 import { Keypair, xdr } from '@stellar/stellar-sdk'
@@ -46,21 +49,27 @@ const proxy = `${web}/api/swipe`
 const seen = (await (await fetch(`${proxy}/v1/network`)).json()) as { ready?: boolean }
 check(seen.ready, 'the web app reaches the API')
 
-const sponsor = Keypair.random()
-await friendbot(sponsor.publicKey())
-const ownerKit = passkeyKit(new VirtualPasskey())
-const owner = await createPasskeyAccount(ownerKit, `check-${Date.now()}`, sponsor)
+/** A new account with a software passkey. Each brings its own sponsor, so two can be made at once. */
+async function newAccount(name: string) {
+  const sponsor = Keypair.random()
+  await friendbot(sponsor.publicKey())
+  const kit = passkeyKit(new VirtualPasskey())
+  const { contractId } = await createPasskeyAccount(kit, `${name}-${Date.now()}`, sponsor)
+  return { kit, contractId, sponsor }
+}
+const customerSoon = newAccount('payer')
+const owner = await newAccount('check')
 const reg = await Swipe.register(
   { name: 'Live check', account: owner.contractId },
   { baseUrl: api },
 )
 const { rule } = reg.invoicing_key
 const added = await addScopedKey(
-  ownerKit,
+  owner.kit,
   rule.context.contract,
   reg.invoicing_key.public_key,
   rule.name,
-  sponsor,
+  owner.sponsor,
 )
 const shop = new Swipe({ apiKey: reg.api_key, baseUrl: api })
 await shop.business.activate(added.ruleId)
@@ -81,25 +90,31 @@ const ticket = await (await fetch(counter.checkout_url)).text()
 check(ticket.includes('class="pay-ticket"'), 'a charge made in Swipe opens as the ticket')
 await shop.paymentIntents.cancel(counter.id)
 
-const kit = passkeyKit(new VirtualPasskey())
-const customer = await createPasskeyAccount(kit, `payer-${Date.now()}`, sponsor)
-const post = async <T>(path: string, body: unknown): Promise<T> => {
-  const res = await fetch(`${proxy}${path}`, {
+const customer = await customerSoon
+const post = async <T>(path: string, body: unknown, key?: string): Promise<T> => {
+  // The pages' own way in ignores keys, so a call with one goes to the public address.
+  const res = await fetch(`${key ? api : proxy}${path}`, {
     method: 'POST',
-    headers: { 'content-type': 'application/json' },
+    headers: {
+      'content-type': 'application/json',
+      ...(key ? { authorization: `Bearer ${key}` } : {}),
+    },
     body: JSON.stringify(body),
   })
   const text = await res.text()
-  check(res.ok, `POST ${path.replace(charge.id, '…')}${res.ok ? '' : `: ${res.status} ${text}`}`)
+  const shown = path.replace(/(pi|cp|re|rf)_[0-9a-z]+/, '…')
+  check(res.ok, `POST ${shown}${res.ok ? '' : `: ${res.status} ${text}`}`)
   return JSON.parse(text) as T
 }
 await post('/v1/faucet', { account: customer.contractId })
-const call = await post<{ func: string; auth: string[]; latest_ledger: number }>(
-  `/v1/checkout/${charge.id}/prepare`,
-  { payer: customer.contractId },
-)
+interface Call {
+  func: string
+  auth: string[]
+  latest_ledger: number
+}
+const call = await post<Call>(`/v1/checkout/${charge.id}/prepare`, { payer: customer.contractId })
 const signed = await signForAccount(
-  kit,
+  customer.kit,
   customer.contractId,
   call.auth.map((a) => xdr.SorobanAuthorizationEntry.fromXdr(a, 'base64')),
   call.latest_ledger + 60,
@@ -110,4 +125,52 @@ await post(`/v1/checkout/${charge.id}/submit`, {
 })
 const paid = await shop.paymentIntents.waitForPaid(charge.id)
 check(paid.status === 'paid' && paid.paid_tx, `paid: ${paid.paid_tx ? txUrl(paid.paid_tx) : ''}`)
-console.log('\nhost:check: the live site takes payments')
+
+const coins = (await (await fetch(`${proxy}/v1/topups/coins`)).json()) as {
+  data: { id: string; symbol: string; chain: string }[]
+}
+const coin = coins.data[0]
+check(coin, 'there are coins to pay with')
+const byCoin = await shop.paymentIntents.create(
+  { amount: '1', description: 'Live check, with a coin' },
+  { idempotencyKey: `coin-${Date.now()}` },
+)
+const sending = await post<{ id: string; live: boolean }>(`/v1/checkout/${byCoin.id}/crypto`, {
+  coin: coin.id,
+})
+check(!sending.live, 'no real coins move')
+await post(`/v1/crypto/${sending.id}/simulate`, {})
+const got = await shop.paymentIntents.waitForPaid(byCoin.id)
+check(
+  got.status === 'paid' && got.paid_tx,
+  `paid with ${coin.symbol} on ${coin.chain}: ${got.paid_tx ? txUrl(got.paid_tx) : ''}`,
+)
+
+const asked = await shop.refunds.create(
+  { payment_intent: charge.id, amount: '0.5', reason: 'Live check' },
+  { idempotencyKey: `refund-${Date.now()}` },
+)
+check(asked.status === 'requested', 'a refund waits for its owner')
+const back = await post<Call>(`/v1/refunds/${asked.id}/prepare`, {}, reg.api_key)
+const approved = await signForAccount(
+  owner.kit,
+  owner.contractId,
+  back.auth.map((a) => xdr.SorobanAuthorizationEntry.fromXdr(a, 'base64')),
+  back.latest_ledger + 60,
+)
+await post(
+  `/v1/refunds/${asked.id}/submit`,
+  { func: back.func, auth: approved.map((e) => e.toXdr('base64')) },
+  reg.api_key,
+)
+let refund = await shop.refunds.retrieve(asked.id)
+for (let i = 0; i < 20 && refund.status === 'sending'; i++) {
+  await new Promise((r) => setTimeout(r, 2000))
+  refund = await shop.refunds.retrieve(asked.id)
+}
+check(refund.status === 'refunded' && refund.tx, `refunded: ${refund.tx ? txUrl(refund.tx) : ''}`)
+check(
+  Number((await shop.paymentIntents.retrieve(charge.id)).amount_refunded) === 0.5,
+  'the payment shows half of it went back',
+)
+console.log('\nhost:check: the live site takes payments, in dollars and coins, and sends them back')
