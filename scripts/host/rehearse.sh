@@ -4,7 +4,8 @@
 #
 #   - cuts the power (SIGKILL), wipes the disk, starts again: the business is still there;
 #   - leaves it alone: it must not keep adding files to the bucket;
-#   - puts the copy where the first version kept it, starts again: it is brought over;
+#   - puts the copy where the first version kept it, starts again: it is brought over, also when
+#     there are more files than it may fetch;
 #   - changes something and stops it politely (SIGTERM) at once, wipes the disk, starts again:
 #     the last change is there too;
 #   - starts with an empty disk and a bucket it can't reach: it must refuse to run.
@@ -51,9 +52,10 @@ s3=$!
 # A new sponsor key: the server funds it from Friendbot by itself.
 sponsor="$(cd apps/api && node -p "require('@stellar/stellar-sdk').Keypair.random().secret()")"
 url="http://127.0.0.1:$API_PORT_"
+fits=1000
 start() {
   # Set but empty, so a developer's .env can't fill them in.
-  setsid env API_PORT= OZ_RELAYER_API_KEY= KEEP_AWAKE_URL= PORT="$API_PORT_" WEB_URL=https://swipe.example \
+  setsid env BACKUP_FITS="$fits" API_PORT= OZ_RELAYER_API_KEY= KEEP_AWAKE_URL= PORT="$API_PORT_" WEB_URL=https://swipe.example \
     STELLAR_NETWORK=testnet SWIPE_SPONSOR_SECRET="$sponsor" PROXY_SECRET=rehearse \
     CLIENT_IP_HEADER=cf-connecting-ip DATABASE_PATH="$dir/disk/swipe.db" \
     BACKUP_ENDPOINT="${1:-http://127.0.0.1:$S3_PORT}" BACKUP_BUCKET=swipe \
@@ -103,6 +105,27 @@ start
 up
 business | grep -q '"name":"Ada"' || fail "the business was not brought over from the first folder"
 say "a copy in the first folder is brought over to the new one"
+
+# Every change is a file. Allow fewer than there are, and it must still start, a little behind.
+for n in 1 2 3 4 5 6; do
+  business -X PATCH -H 'content-type: application/json' -d "{\"name\":\"Ada $n\"}" > /dev/null
+  sleep 6
+done
+stop_group "$api" KILL
+wipe
+rm -rf -- "$dir/s3/swipe/swipe-api"
+mv "$dir/s3/swipe/swipe-api-2" "$dir/s3/swipe/swipe-api"
+fits=3
+: > "$dir/s3.log"
+start
+up
+grep -q 'more than 3: going back to' "$dir/api.log" || fail "it did not notice there was too much to fetch"
+fetched="$(grep -acE 'GET .*/swipe-api/.*\.ltx' "$dir/s3.log" || true)"
+[ "$fetched" -ge 1 ] && [ "$fetched" -le 3 ] || fail "it fetched $fetched files, and 3 were allowed"
+now="$(business | node -p 'JSON.parse(require("fs").readFileSync(0)).name')"
+[[ "$now" == Ada* && "$now" != "Ada 6" ]] || fail "it is not a little behind: $now"
+say "with too much to fetch, it starts from the last full copy (at \"$now\") with $fetched downloads"
+fits=1000
 
 business -X PATCH -H 'content-type: application/json' -d '{"name":"Ada Bakery"}' > /dev/null
 kill -TERM "$api"
