@@ -32,12 +32,42 @@ config="$PWD/scripts/host/litestream.yml"
 # used up the free plan's downloads every day. It is still read when the new one is empty.
 export BACKUP_PATH=swipe-api-2
 first=swipe-api
-restore() { "$litestream" restore -config "$config" -if-replica-exists "$DATABASE_PATH"; }
+restore() { "$litestream" restore -config "$config" -if-replica-exists "$@" "$DATABASE_PATH"; }
+
+# The first folder can hold more files than a day's free downloads (2,500), and running out halfway
+# leaves nothing. So look at the plan first, which only lists: when it is too long, take the last
+# full copy and the oldest changes after it that fit. Only for this one move, never the new folder:
+# going on from an earlier point there would put two histories in one place.
+fits="${BACKUP_FITS:-1000}"
+restore_first() {
+  local plan upto
+  export BACKUP_PATH="$first"
+  if ! plan="$("$litestream" restore -config "$config" -dry-run -json "$DATABASE_PATH" 2>&1)"; then
+    # Nothing there is an answer. Anything else means the bucket can't be read, so stop.
+    if grep -q 'no matching backup files available' <<< "$plan"; then
+      export BACKUP_PATH=swipe-api-2
+      return
+    fi
+    echo "$plan" >&2
+    exit 1
+  fi
+  upto="$(node -e '
+    const said = require("fs").readFileSync(0, "utf8")
+    const { files } = JSON.parse(said.slice(said.indexOf("{")))
+    const most = Number(process.argv[1])
+    if (files.length <= most) process.exit()
+    const last = files[most - 1]
+    console.error(`host: ${files.length} files to fetch, more than ${most}: going back to ${last.timestamp}`)
+    console.log(last.max_txid)
+  ' "$fits" <<< "$plan")"
+  restore ${upto:+-txid "$upto"}
+  export BACKUP_PATH=swipe-api-2
+}
 
 if [ ! -f "$DATABASE_PATH" ]; then
   echo "host: bringing the database back from $BACKUP_BUCKET"
   restore
-  if [ ! -f "$DATABASE_PATH" ]; then BACKUP_PATH="$first" restore; fi
+  if [ ! -f "$DATABASE_PATH" ]; then restore_first; fi
   if [ -f "$DATABASE_PATH" ]; then echo "host: restored"; else echo "host: no copy yet, starting fresh"; fi
 fi
 exec "$litestream" replicate -config "$config" -exec "$api"
