@@ -9,6 +9,9 @@ import { type EventPage, latestLedger, readEvents } from './source.js'
 const CURSOR = 'watcher.cursor'
 const GAP = 'watcher.gap'
 
+/** The ledger an RPC cursor stands in. Its first part is the ledger number shifted left by 32. */
+const ledgerOf = (cursor: string) => Number(BigInt(cursor.split('-')[0] || 0) >> 32n)
+
 export interface WatcherOptions {
   intervalMs: number
   /** Where to start on a fresh database; defaults to a few ledgers back. */
@@ -61,6 +64,7 @@ export function startWatcher(deps: Deps, opts: WatcherOptions) {
 
   async function tick() {
     let from = await position()
+    // A long way behind, this takes several ticks. Until then `state` says it is not keeping up.
     for (let page = 0; page < 50; page++) {
       const res = await readFrom(from)
       // A load-balanced RPC can answer from a node that's behind. Ignore answers older than
@@ -69,12 +73,19 @@ export function startWatcher(deps: Deps, opts: WatcherOptions) {
       highestLatest = Math.max(highestLatest, res.latestLedger)
       for (const p of res.payments) await apply(p)
       await place.set(res.cursor)
-      if ('cursor' in from && from.cursor === res.cursor) break
-      if (res.payments.length === 0 && 'cursor' in from) break
+      // A page with nothing for us is not the end: most of what goes by is other people's. The end
+      // is when the page reached the newest ledger, or didn't move.
+      if (
+        ledgerOf(res.cursor) >= res.latestLedger ||
+        ('cursor' in from && from.cursor === res.cursor)
+      ) {
+        caughtUpAt = deps.now()
+        // Only now: a charge that looks unpaid may have been paid in a ledger not read yet.
+        await expireOld()
+        return
+      }
       from = { cursor: res.cursor }
     }
-    caughtUpAt = deps.now()
-    await expireOld()
   }
 
   async function apply(p: PaymentEvent) {
