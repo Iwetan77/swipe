@@ -53,7 +53,8 @@ shown to anyone names the server the API runs on. Only Vercel's settings know it
 4. **Web app.** In Vercel: import this repo with `apps/web` as the root directory, name the project
    after your address, and set for Production: `WEB_URL` (`ADDRESS`), `API_URL` (the Render address)
    and `PROXY_SECRET` (the same value as in step 3).
-5. **Check.** `pnpm host:check ADDRESS` takes a real payment through the live site.
+5. **Check.** `pnpm host:check ADDRESS` takes a real payment through the live site, one with a practice
+   coin, and sends half of the first back.
 
 To use the live site from a terminal: `export SWIPE_API_URL=ADDRESS`.
 
