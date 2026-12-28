@@ -19,7 +19,7 @@ import {
   type NairaPayment,
   SwipeApiError,
 } from '@/lib/api'
-import { NotChecked } from '@/lib/focus'
+import { NotChecked, onTouchNeeded } from '@/lib/focus'
 import { dollars, grouped, isTestnet, shortAddress, sign } from '@/lib/format'
 import { type HostApp, hostApp, tellHost } from '@/lib/host-app'
 import { useShake } from '@/lib/shake'
@@ -275,6 +275,12 @@ export function Checkout({
       throw err
     }
   }
+
+  // A shake can come before any touch, and some phones only check a face after one.
+  useEffect(
+    () => onTouchNeeded((n) => setStep(n ? 'Tap the screen to finish' : 'Confirm it’s you…')),
+    [],
+  )
 
   // Only while the swipe itself is on screen and free: a shake is another way to finish it.
   const shake = useShake(
