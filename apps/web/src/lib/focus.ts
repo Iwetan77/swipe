@@ -1,7 +1,8 @@
 /*
  * A phone won't ask for a face or fingerprint while something else holds its attention: a call,
- * a notification pulled down, another app sliding over. The browser refuses at once, so Swipe
- * waits for the person to come back to the page and asks again.
+ * a notification pulled down, another app sliding over. An iPhone also refuses on a page nobody
+ * has touched yet, which is how a page opened from a chat and then shaken begins. The browser
+ * refuses at once, so Swipe waits for the person to come back or touch the page, and asks again.
  *
  * Browsers give one answer, "not allowed", both when someone closes the check and when the phone
  * never showed it. How fast the answer came tells them apart, and each gets its own words.
@@ -32,16 +33,38 @@ const unfocused = (err: unknown) =>
 
 const refused = (err: unknown) => /^(NotAllowed|Abort)Error$/.test((err as Error)?.name ?? '')
 
-function backOnPage(): Promise<void> {
+const listeners = new Set<(needed: boolean) => void>()
+
+/** Hear when a check is waiting for the person to touch the page, and when it no longer is. */
+export function onTouchNeeded(fn: (needed: boolean) => void): () => void {
+  listeners.add(fn)
+  return () => {
+    listeners.delete(fn)
+  }
+}
+const tell = (needed: boolean) => {
+  for (const fn of listeners) fn(needed)
+}
+
+const inFront = () => document.hasFocus() && document.visibilityState === 'visible'
+
+/** Until a touch, or (when `orFront`) until the page is in front again by itself. */
+function touched(orFront: boolean): Promise<void> {
   return new Promise((resolve, reject) => {
-    const began = Date.now()
-    window.focus()
-    const t = setInterval(() => {
-      const back = document.hasFocus() && document.visibilityState === 'visible'
-      if (!back && Date.now() - began < WAIT_MS) return
+    const end = (settle: () => void) => {
       clearInterval(t)
-      back ? resolve() : reject(new NotChecked('busy'))
+      window.removeEventListener('pointerup', touch, true)
+      tell(false)
+      settle()
+    }
+    const touch = () => end(resolve)
+    const began = Date.now()
+    const t = setInterval(() => {
+      if (orFront && inFront()) end(resolve)
+      else if (Date.now() - began > WAIT_MS) end(() => reject(new NotChecked('busy')))
     }, 250)
+    window.addEventListener('pointerup', touch, true)
+    tell(true)
   })
 }
 
@@ -61,22 +84,25 @@ async function patiently<T>(ask: () => Promise<T>): Promise<T> {
         continue
       }
       if (attempt === 4) throw new NotChecked('busy')
-      await backOnPage()
-      // The page can say it's back a moment before the phone agrees.
-      await new Promise((r) => setTimeout(r, 300 * attempt))
+      // The page can say it's in front a moment before the phone agrees, so that is believed once.
+      // Refused again, only a touch settles it.
+      if (attempt > 1 || !inFront()) await touched(attempt === 1)
+      else await new Promise((r) => setTimeout(r, 300))
     }
   }
 }
 
-let done = false
-
-/** Make this page's passkey requests wait for the person instead of failing. Safe to call twice. */
-export function patientPasskeys() {
-  if (done || typeof navigator === 'undefined' || !navigator.credentials) return
-  done = true
-  const c = navigator.credentials
-  const get = c.get.bind(c)
-  const create = c.create.bind(c)
-  c.get = (options) => patiently(() => get(options))
-  c.create = (options) => patiently(() => create(options))
+interface Asks {
+  startRegistration: (options: never) => Promise<unknown>
+  startAuthentication: (options: never) => Promise<unknown>
 }
+
+/**
+ * The same passkey calls, waiting for the person instead of failing. They are wrapped here and not
+ * on `navigator.credentials`: Safari may drop that object and make a new one, without what was added.
+ */
+export const patient = <T extends Asks>(calls: T): T => ({
+  ...calls,
+  startRegistration: (options: never) => patiently(() => calls.startRegistration(options)),
+  startAuthentication: (options: never) => patiently(() => calls.startAuthentication(options)),
+})

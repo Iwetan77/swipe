@@ -18,7 +18,7 @@ import {
   type SmartAccountKit,
 } from 'smart-account-kit'
 import { api, type Refund, SwipeApiError, type Withdrawal } from './api'
-import { NotChecked, patientPasskeys } from './focus'
+import { NotChecked, patient } from './focus'
 
 /*
  * The visitor's passkey account, in their browser. The passkey lives on their device; the
@@ -43,8 +43,12 @@ const SHOPS = 'swipe.shops'
 let instance: SmartAccountKit | null = null
 
 export const kit = () => {
-  patientPasskeys()
-  instance ??= passkeyKit(undefined, new LocalStorageAdapter())
+  if (!instance) {
+    instance = passkeyKit(undefined, new LocalStorageAdapter())
+    // The kit reads this field at every passkey check, but only lets it be set with its own type.
+    const asks = instance as unknown as { webAuthn: Parameters<typeof patient>[0] }
+    asks.webAuthn = patient(asks.webAuthn)
+  }
   return instance
 }
 
