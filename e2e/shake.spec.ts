@@ -65,13 +65,27 @@ test('a customer shakes their phone to pay', async ({ browser }) => {
   await customer.getByRole('button', { name: 'Shake to pay instead' }).click()
   await expect(customer.getByText('Or shake to pay')).toBeVisible()
 
-  // A fresh page, not touched once: one shake, there and back, and it is paid.
+  // A fresh page: one shake, there and back.
   await customer.reload()
   await expect(customer.locator('.swipe[data-ready]')).toBeVisible()
   await sway(customer, 3, 1500)
   await expect(customer.getByText('Or shake to pay')).toBeVisible()
+  // This phone is like an iPhone on a page nobody has touched: no face check before a touch.
+  await customer.evaluate(() => {
+    const proto = CredentialsContainer.prototype
+    const real = proto.get
+    let touched = false
+    window.addEventListener('pointerup', () => (touched = true), true)
+    proto.get = function (options) {
+      if (touched) return real.call(this, options)
+      return Promise.reject(new DOMException('The document is not focused.', 'NotAllowedError'))
+    }
+  })
   await sway(customer, 25, 250)
   await expect(customer.locator('.swipe')).toHaveAttribute('data-phase', 'busy')
+  await expect(customer.getByText('Tap the screen to finish')).toBeVisible({ timeout: 60_000 })
+  await customer.screenshot({ path: `${SHOTS}/shake-tap-390.png` })
+  await customer.touchscreen.tap(195, 200)
   await expect(customer.getByText('You can close this page.')).toBeVisible({ timeout: 240_000 })
   await expect(owner.locator('.paid-word')).toBeVisible({ timeout: 60_000 })
   await clinked(owner)
